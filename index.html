@@ -3037,6 +3037,7 @@ if(!DUSK){const root=new THREE.Group();root.userData.noAir=true;scene.add(root);
       tu.tag=makeHealthTag(.1,.028);tu.tag.sp.position.set(s*46,y+5.5,zr);scene.add(tu.tag.sp);}}}   /* dusk: no Blue HQ; bases[1] = the boss */
 /* dusk ammo recharge pad at the south end of the main avenue (user 2026-11-26): reloads gun, cannon and missiles and repairs the hull (hull repair added user 2026-11-27) */
 const DUSK_PAD_POS=new THREE.Vector3(0,0,186);let DUSK_PAD=null;
+if(DUSK)player.pos.copy(DUSK_PAD_POS);   /* Dusk: the mech starts (and respawns) in the centre of the recharging pad (user 2026-11-28) */
 if(DUSK){const g=new THREE.Group();g.position.copy(DUSK_PAD_POS);g.userData.noAir=true;scene.add(g);
   const plate=new THREE.Mesh(new THREE.CylinderGeometry(7.4,7.7,.3,6),new THREE.MeshStandardMaterial({color:0x2a2d33,metalness:.7,roughness:.45}));plate.position.y=.15;plate.receiveShadow=true;g.add(plate);
   const inner=new THREE.Mesh(new THREE.CylinderGeometry(6.4,6.4,.06,48),new THREE.MeshStandardMaterial({color:0x1a1c20,metalness:.6,roughness:.5}));inner.position.y=.31;g.add(inner);
@@ -4217,7 +4218,7 @@ function computeAim(){
 
 function updatePlayer(dt,t){
   const P=player;
-  if(!P.alive){P.spin=0;P.respawn-=dt;if(P.respawn<=0){P.alive=true;P.hp=P.maxHp;P.pos.set(0,0,BASE_Z[BLUE]-18);P.vel.set(0,0,0);P.vy=0;P.onGround=true;empCD=0;P.rig.root.visible=true;P.mg=Math.max(P.mg,MG_MAX/2);P.sh=Math.max(P.sh,SH_MAX/2);P.ms=Math.max(P.ms,MS_MAX/2);yaw=Math.PI;}return;}
+  if(!P.alive){P.spin=0;P.respawn-=dt;if(P.respawn<=0){P.alive=true;P.hp=P.maxHp;if(DUSK)P.pos.copy(DUSK_PAD_POS);else P.pos.set(0,0,BASE_Z[BLUE]-18);P.vel.set(0,0,0);P.vy=0;P.onGround=true;empCD=0;P.rig.root.visible=true;P.mg=Math.max(P.mg,MG_MAX/2);P.sh=Math.max(P.sh,SH_MAX/2);P.ms=Math.max(P.ms,MS_MAX/2);yaw=Math.PI;}return;}
   P.mode=lerp(P.mode,P.modeTarget,clamp(dt*4,0,1));
   yaw+=((keys.ArrowLeft?1:0)-(keys.ArrowRight?1:0))*2.3*dt;
   pitch=clamp(pitch+((keys.ArrowDown?1:0)-(keys.ArrowUp?1:0))*1.1*dt,-.7118,.65);
