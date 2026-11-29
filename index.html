@@ -1424,9 +1424,26 @@ function updateRiders(dt){if(!DUSK)return;const P=player;
 const CLUB={x0:-104.6,x1:-103.3,z0:-198,z1:-156,door:-177};
 function spawnClub(){for(const [k,dz] of[[0,-2.9],[1,2.9]]){const u=makeThug('bouncer',-109.1,CLUB.door+dz,0,k);u.mesh.scale.setScalar(1.28);u.hp=u.maxHp=60;u.r=1.1;u.hy=1.45;u.face0=u.heading=Math.PI/2;}
   for(let k=0;k<6;k++){const u=makeThug('lady',rand(CLUB.x0,CLUB.x1),rand(CLUB.z0,CLUB.z1),0,k);u.hp=u.maxHp=20;u.walkSp=rand(.9,1.25);u.face0=Math.PI/2;u.wait=rand(0,4);
-    if(k%3===0){u.inside=rand(2,10);u.mesh.visible=false;u.pos.set(-113,0,CLUB.door);}}}   /* a couple start inside the club */
+    if(k%3===0){u.inside=rand(2,10);u.mesh.visible=false;u.pos.set(-113,0,CLUB.door);}}   /* a couple start inside the club */
+  for(let k=0;k<6;k++){const sp=CB_SPOTS[k*2%CB_SPOTS.length],u=makeThug('biker',sp.x+rand(-.6,.6),sp.z+rand(-1,1),0,k+3);u.club=true;u.walkSp=rand(1.1,1.5);u.wait=rand(0,6);
+    if(k%3===1){u.inside=rand(1,8);u.mesh.visible=false;u.pos.set(-113,0,CLUB.door);}}}
 /* in / out of the double doors (user 2026-11-29): carpet end -> up the red carpet between the bouncers -> through the doors; out the same way */
 const CLUB_CARPET=new THREE.Vector3(-103.6,0,-177),CLUB_DOOR=new THREE.Vector3(-109.7,0,-177);
+/* club biker gang (user 2026-11-29): 6 bikers hang around the club frontage + lot, walk in and out of the double doors; when the mech comes near
+   the club they all come out and shoot at it (same guns/damage/drops as the FULL THROTTLE gang) */
+const CB_GATE=new THREE.Vector3(-105,0,-153.5),CB_SPOTS=[[-104.5,-160],[-105.5,-166],[-104.8,-189],[-105.2,-195],[-106,-170],[-112,-140],[-114,-146],[-110,-134],[-116,-150]].map(([x,z])=>new THREE.Vector3(x,0,z));
+const cbLot=v=>v.z>-153.5;
+function cbClamp(v){if(cbLot(v)){v.x=clamp(v.x,-125,-103.2);v.z=Math.min(v.z,-131.5);}else{v.x=clamp(v.x,-109.6,-103.2);v.z=Math.max(v.z,-198.5);}return v;}
+function cbRoute(from,to){const r=[];if(cbLot(from)!==cbLot(to))r.push(CB_GATE);r.push(to);return r;}
+function clubDist(p){return Math.hypot(Math.max(-126-p.x,0,p.x+103),Math.max(-199-p.z,0,p.z+131));}
+function cbWalk(u,w,sp,dt){const dx=w.x-u.pos.x,dz=w.z-u.pos.z,d=Math.hypot(dx,dz);if(d<.35){u.vel.set(0,0,0);return true;}u.vel.set(dx/d*sp,0,dz/d*sp);u.pos.addScaledVector(u.vel,dt);return false;}
+function clubBikerMove(u,P,dt){const alert=P.alive&&clubDist(P.pos)<38;u.aggro=alert;
+  if(u.inside>0){if(alert)u.inside=0;else{u.inside-=dt;u.vel.set(0,0,0);if(u.inside>0)return true;}u.mesh.visible=true;u.pos.copy(CLUB_DOOR);u.plan=[CLUB_CARPET];u.goIn=false;u.wait=0;}
+  if(alert){u.plan=null;if(u.los){u.vel.set(0,0,0);return false;}const t=cbClamp(_th2.copy(P.pos));cbWalk(u,cbLot(u.pos)!==cbLot(t)?CB_GATE:t,3.4,dt);return false;}
+  if(u.wait>0){u.wait-=dt;u.vel.set(0,0,0);return false;}
+  if(!u.plan||!u.plan.length){if(Math.random()<.35){u.plan=cbRoute(u.pos,CLUB_CARPET);u.plan.push(CLUB_DOOR);u.goIn=true;}else{u.plan=cbRoute(u.pos,CB_SPOTS[Math.floor(Math.random()*CB_SPOTS.length)]);u.goIn=false;}}
+  if(cbWalk(u,u.plan[0],u.walkSp,dt)){u.plan.shift();if(!u.plan.length){if(u.goIn){u.goIn=false;u.inside=rand(4,11);u.mesh.visible=false;u.pos.set(-113,0,CLUB.door);return true;}u.wait=rand(3,10);}}
+  return false;}
 function clubMove(u,P,dt){if(u.role==='bouncer'){u.vel.set(0,0,0);return false;}
   const near=P.alive&&Math.hypot(P.pos.x-u.pos.x,P.pos.z-u.pos.z)<16;
   if(near&&!u.scared){u.scared=true;u.wait=0;u.to=new THREE.Vector3(rand(CLUB.x0,CLUB.x1),0,P.pos.z>CLUB.door?CLUB.z0+rand(0,3):CLUB.z1-rand(0,3));}else if(!near)u.scared=false;
@@ -1626,7 +1643,7 @@ function updateThugs(dt,t){const P=player;
     u.think-=dt;if(u.think<=0){u.think=.3;u.los=P.alive&&d<range&&losClear(_th.set(u.pos.x,u.pos.y+1.6,u.pos.z),center(P,_th2),P.r);}
     let moving=false;
     if(u.role==='bouncer'||u.role==='lady'){moving=clubMove(u,P,dt);u.los=false;}
-    else if(u.role==='biker'){if(bikerMove(u,P,dt))continue;moving=u.vel.lengthSq()>.2;if(!u.aggro)u.los=false;}
+    else if(u.role==='biker'){if(u.club?clubBikerMove(u,P,dt):bikerMove(u,P,dt))continue;moving=u.vel.lengthSq()>.2;if(!u.aggro)u.los=false;}
     else if(u.role!=='guard'&&P.alive&&!(u.los&&(u.role!=='molotov'||d>7))){const sp=d>45?5.2:3.3;moveGround(u,P.pos,u.role==='molotov'?22:30,sp,dt);moving=u.vel.lengthSq()>.2;}
     else u.vel.set(0,0,0);
     const face=u.face0!==undefined?(moving?Math.atan2(u.vel.x,u.vel.z):P.alive&&d<40?Math.atan2(dx,dz):u.face0):moving&&!u.los?Math.atan2(u.vel.x,u.vel.z):u.los||u.role!=='biker'?Math.atan2(dx,dz):u.heading;let df=face-u.heading;df=Math.atan2(Math.sin(df),Math.cos(df));u.heading+=clamp(df,-6*dt,6*dt);
@@ -2097,6 +2114,7 @@ function tStripClub(){const cx=-117.5,cz=-177,RY=Math.PI/2,W=(lx,ly,lz)=>[cx+lz,
   /* neon women: one in every upper arch, two big ones on the side wall facing the parking lot */
   const COLS=['#ff4fd8','#b45cff','#ff6ab0','#7ac8ff','#ff4fd8','#b45cff'],TX=LADY_POSES.map((p,i)=>neonLadyTex(p,COLS[i]));
   AX.forEach((x,i)=>neonMesh(TX[i%TX.length],1.5,3,x,6.85,FZ+.16,0,i*1.3));
+  {const LC=['#8ad8ff','#ffffff','#fff07a'],TX2=LADY_POSES.map((p,i)=>neonLadyTex(p,LC[i%3]));AX.forEach((x,i)=>neonMesh(TX2[(i+3)%TX2.length],1.55,3.1,x,2.5,FZ+.16,0,i*1.7+.4));}   /* lower pink arches too (user 2026-11-29) */
   [[-3.6,2],[3.6,4]].forEach(([z,i],j)=>neonMesh(TX[i],2.2,4.4,-(L/2+.12),6.75,z,-Math.PI/2,j*2.1));   /* moved up for the graffiti */
   /* "Play Nice" graffiti on the lot-side wall (user 2026-11-29): fat bubble letters, rainbow fill, black outline, white shine, drips, spray dust, stars */
   {const tex=signTex((g,Wd,Hd)=>{g.clearRect(0,0,Wd,Hd);let sd=31;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;
