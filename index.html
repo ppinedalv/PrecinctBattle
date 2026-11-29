@@ -1212,7 +1212,7 @@ function thugGeos(role,vi){if(role==='biker')return bikerGeos(vi);const k=role+v
   return (_THG[k]=g);}
 const CORPSES=[];
 function thugDown(e,team){if(e.G&&e.G.corpse){for(const ch of e.mesh.children)ch.visible=false;const cm=new THREE.Mesh(e.G.corpse,THUG_MAT);cm.castShadow=true;e.mesh.add(cm);e.mesh.rotation.y+=rand(-.4,.4);}CORPSES.push({g:e.mesh,t:0,y:e.mesh.position.y});bloodUnder(e.mesh.position.x,e.mesh.position.y,e.mesh.position.z,e.mesh.rotation.y,rand(1.8,2.6));if(e.flame)e.flame.visible=false;for(const l of e.legs){l.rotation.x=0;l.children[0].rotation.x=.15;}if(e.arm)e.arm.rotation.x=0;if(e.fore)e.fore.rotation.x=-.15;
-  if(e.role==='biker'){dropCrate(_t.set(e.pos.x-1.3,0,e.pos.z),'repair');dropCrate(_t.set(e.pos.x+1.3,0,e.pos.z),['bullets','cannon','missile'][Math.floor(Math.random()*3)]);}   /* biker: repair + power-up (user 2026-11-28) */
+  if(e.role==='biker'){const r=Math.random();dropCrate(e.pos,r<.3?'bullets':r<.55?'cannon':r<.8?'missile':'repair');}   /* biker: one drop, mostly ammo (bullets 30%, cannon 25%, missiles 25%, repair 20%; user 2026-11-28) */
   else if((team===BLUE||PVP)&&Math.random()<.4)dropCrate(e.pos);
   while(CORPSES.length>45){const c=CORPSES.shift();scene.remove(c.g);}}
 function updateCorpses(dt){updateBlood(dt);for(const c of CORPSES){if(c.t>=1)continue;c.t=Math.min(1,c.t+dt*2.4);const k=c.t*c.t;c.g.rotation.x=-Math.PI/2*k;c.g.position.y=c.y+.16*k;}}
