@@ -174,7 +174,7 @@ body.playing #buildTag{display:none}
   <div class="tb" id="tMute" data-key="KeyM" data-tap="1">🔊</div>
   <div class="tb" id="tPause" data-key="KeyP" data-tap="1">II</div>
 </div>
-<div id="buildTag">BUILD 1128-1410</div>
+<div id="buildTag">BUILD 1128-2107</div>
 <div id="rotate"><img src="icons/icon-180.png" alt=""><div>TURN YOUR PHONE SIDEWAYS</div></div>
 
 <div id="hud">
@@ -1094,6 +1094,23 @@ function torsoItems(shirt,belt,dark){return [{geo:rboxL(.38,.17,.24,.06),col:bel
   {geo:rboxL(.5,.12,.27,.06),col:shirt,m:_pm(0,1.51,0)},{geo:UBOX,col:dark,m:_ps(0,1.28,.133,.018,.48,.01)},{geo:UBOX,col:0xb8a040,m:_ps(0,.99,.122,.06,.06,.01)}];}
 /* civilians (instanced) */
 function buildPeds(){DUSK_DYN.pedGroups=[];buildPedGroup(34,false);buildPedGroup(6,true);DUSK_DYN.peds=DUSK_DYN.pedGroups[0];}
+/* ---- biker gang at the FULL THROTTLE lot (user 2026-11-28): black leather vests over bare arms, blue jeans, black boots, some in bandanas.
+   Back patch = ORIGINAL club "DEVIL'S THROTTLE" (user chose an original name, not the real club in the reference). 18 men in 3 instanced
+   groups (black bandana / red bandana + shades / bare head + beard). Walkers use the normal ped paths, standers hold their ground. */
+let _PATCH_T=null;function patchTex(){if(_PATCH_T)return _PATCH_T;const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');const C=128;
+  g.beginPath();g.arc(C,C,124,0,7);g.fillStyle='#c0201a';g.fill();g.beginPath();g.arc(C,C,114,0,7);g.fillStyle='#f2eee4';g.fill();g.beginPath();g.arc(C,C,82,0,7);g.lineWidth=3;g.strokeStyle='#1a1a1a';g.stroke();
+  const arc=(t,r,a0,top)=>{g.font='bold 30px Georgia,serif';g.fillStyle='#111';g.textAlign='center';g.textBaseline='middle';const step=.27,n=t.length;for(let i=0;i<n;i++){const a=a0+(i-(n-1)/2)*step*(top?1:-1);
+    g.save();g.translate(C+Math.cos(a)*r,C+Math.sin(a)*r);g.rotate(a+(top?Math.PI/2:-Math.PI/2));g.fillText(t[i],0,0);g.restore();}};
+  arc("DEVIL'S",98,-Math.PI/2,true);arc('THROTTLE',98,Math.PI/2,false);
+  g.fillStyle='#7a0e0a';for(const s of[-1,1]){g.beginPath();g.moveTo(C+s*22,C-38);g.quadraticCurveTo(C+s*46,C-62,C+s*34,C-80);g.quadraticCurveTo(C+s*36,C-56,C+s*10,C-44);g.fill();}   /* horns */
+  g.fillStyle='#d4221a';g.beginPath();g.moveTo(C,C+62);g.bezierCurveTo(C-30,C+56,C-46,C+20,C-44,C-12);g.bezierCurveTo(C-42,C-42,C-20,C-52,C,C-52);g.bezierCurveTo(C+20,C-52,C+42,C-42,C+44,C-12);g.bezierCurveTo(C+46,C+20,C+30,C+56,C,C+62);g.fill();   /* face */
+  for(const s of[-1,1]){g.beginPath();g.moveTo(C+s*42,C-14);g.lineTo(C+s*60,C-26);g.lineTo(C+s*44,C+2);g.fill();}   /* pointed ears */
+  g.fillStyle='#ffd23a';for(const s of[-1,1]){g.beginPath();g.moveTo(C+s*8,C-10);g.lineTo(C+s*30,C-20);g.lineTo(C+s*26,C-6);g.fill();}   /* slanted eyes */
+  g.fillStyle='#111';for(const s of[-1,1]){g.beginPath();g.moveTo(C+s*4,C-18);g.lineTo(C+s*34,C-32);g.lineTo(C+s*32,C-26);g.lineTo(C+s*6,C-13);g.fill();g.beginPath();g.arc(C+s*19,C-12,3,0,7);g.fill();}   /* brows + pupils */
+  g.beginPath();g.moveTo(C-26,C+14);g.quadraticCurveTo(C,C+40,C+26,C+14);g.quadraticCurveTo(C,C+28,C-26,C+14);g.fillStyle='#fff';g.fill();g.lineWidth=2.5;g.strokeStyle='#111';g.stroke();   /* grin */
+  g.fillStyle='#111';g.beginPath();g.moveTo(C-8,C+46);g.lineTo(C+8,C+46);g.lineTo(C,C+74);g.fill();   /* goatee */
+  _PATCH_T=new THREE.CanvasTexture(c);_PATCH_T.colorSpace=THREE.SRGBColorSpace;_PATCH_T.anisotropy=4;return _PATCH_T;}
+
 function buildPedGroup(N,fem){const L=duskLayout(),peds=[];
   const mk=(items,n)=>{const m=new THREE.InstancedMesh(mergeColored(items),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.8,metalness:0}),n);m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);m.castShadow=true;m.frustumCulled=false;m.userData.noAir=true;scene.add(m);return m;};
   const W_HAIR=0x2a1a12;   /* women (user 2026-11-26): slimmer build, long hair, dress, bare arms, purse */
@@ -1216,7 +1233,7 @@ function updatePedGroup(D,dt){const {peds,torso,head,legs,shins,arms,fores,hands
   peds.forEach((p,i)=>{const P=p.P,len=Math.hypot(P.bx-P.ax,P.bz-P.az);let lie=0,y0=0,sw=0,bob=0,spread=0;
     if(!p.dead){let x=P.ax+(P.bx-P.ax)*p.t,z=P.az+(P.bz-P.az)*p.t;
       let near=1e9,nx=0,nz=0;for(const m of[player,rival]){if(!m.alive)continue;const d=Math.hypot(m.pos.x-x,m.pos.z-z);if(d<near){near=d;nx=m.pos.x;nz=m.pos.z;}}
-      if(near<18){if((p.run<=.05||Math.random()<dt*.4)&&(!p.fem||onScreen(x,z)))screamAt(x,z,p.fem);p.run=2.5;const ux=(P.bx-P.ax)/len,uz=(P.bz-P.az)/len;p.dir=((x-nx)*ux+(z-nz)*uz)>=0?1:-1;}else p.run=Math.max(0,p.run-dt*.5);
+      if(near<18&&!p.stand){if((p.run<=.05||Math.random()<dt*.4)&&(!p.fem||onScreen(x,z)))screamAt(x,z,p.fem);p.run=2.5;const ux=(P.bx-P.ax)/len,uz=(P.bz-P.az)/len;p.dir=((x-nx)*ux+(z-nz)*uz)>=0?1:-1;}else p.run=Math.max(0,p.run-dt*.5);
       const sp=p.sp*(1+p.run*1.6);p.t+=p.dir*sp*dt/len;if(p.t>1){p.t=1;p.dir=-1;}if(p.t<0){p.t=0;p.dir=1;}
       x=P.ax+(P.bx-P.ax)*p.t;z=P.az+(P.bz-P.az)*p.t;const ux=(P.bx-P.ax)/len*p.dir,uz=(P.bz-P.az)/len*p.dir;p.x=x-uz*p.off;p.z=z+ux*p.off;p.yaw=Math.atan2(ux,uz);
       p.ph+=dt*sp*4.2;sw=Math.sin(p.ph)*(.45+p.run*.12);bob=Math.abs(Math.cos(p.ph))*.04;
@@ -1224,15 +1241,32 @@ function updatePedGroup(D,dt){const {peds,torso,head,legs,shins,arms,fores,hands
       else{_pc.set(p.x,1.1,p.z);for(const q of projs)if(q.team===BLUE&&segHit(q.prev,q.pos,_pc,.85)){pedDie(p);break;}}}   /* shot */
     if(p.dead){if(p.fall>=1&&p.still)return;p.fall=Math.min(1,p.fall+dt*2.4);const k=p.fall*p.fall;lie=-Math.PI/2*k;y0=.16*k;spread=k;if(p.fall>=1)p.still=true;}
     _pe.set(lie,p.yaw,0);_pq.setFromEuler(_pe);_pR.compose(_pp.set(p.x,y0+bob,p.z),_pq,_p1);
-    torso.setMatrixAt(i,_pR);head.setMatrixAt(i,_pR);
+    torso.setMatrixAt(i,_pR);head.setMatrixAt(i,_pR);if(D.patch)D.patch.setMatrixAt(i,_pR);
     for(const s of[-1,1]){const j=i*2+(s>0?1:0);
       _pL.compose(_pp.set(s*.1,.92,0),_pq.setFromEuler(_pe.set(s*sw,0,s*.12*spread)),_p1);_pO.multiplyMatrices(_pR,_pL);legs.setMatrixAt(j,_pO);
       {const kn=p.dead?.25*spread:(.08+(p.run>.5?1.25:.7)*Math.max(0,-s*Math.cos(p.ph)));_pK.compose(_pp.set(0,-.46,0),_pq.setFromEuler(_pe.set(kn,0,0)),_p1);_pK2.multiplyMatrices(_pO,_pK);shins.setMatrixAt(j,_pK2);}   /* knee bends while the leg swings forward */
       {const a=-s*sw*.9;_pL.compose(_pp.set(s*.29,1.47,0),_pq.setFromEuler(_pe.set(a,0,s*(.07+.9*spread))),_p1);_pO.multiplyMatrices(_pR,_pL);arms.setMatrixAt(j,_pO);
         elbowSet(fores,hands,j,_pO,p.dead?-.12*spread:-((p.run>.5?1.25:.3)+(p.run>.5?.35:.5)*Math.max(0,-a)));}}});   /* elbow bends more as the arm swings forward; runners keep it bent */
-  for(const m of[torso,head,legs,shins,arms,fores,hands])m.instanceMatrix.needsUpdate=true;}
+  for(const m of[torso,head,legs,shins,arms,fores,hands])m.instanceMatrix.needsUpdate=true;if(D.patch)D.patch.instanceMatrix.needsUpdate=true;}
 /* armed thugs (merged per variant) */
-function thugGeos(role,vi){const k=role+vi;if(_THG[k])return _THG[k];
+function bikerGeos(vi){const k='biker'+vi;if(_THG[k])return _THG[k];const v=vi%3,SKIN=[0xe0b088,0xc89870,0xf0c8a0,0x8a5a3a,0xd8a878,0xb07a50][vi%6],JEANS=0x3a5888,BOOT=0x0e0e10,GUN=0x0d0d0f,VEST=0x151517;
+  const BAND=col=>[{geo:USPH,col,m:_ps(0,1.835,-.012,.222,.165,.242)},{geo:UBOX,col,m:_ps(0,1.805,.11,.3,.05,.03)},{geo:UBOX,col,m:_pm(.05,1.74,-.245,0,0,.4).multiply(_ps(0,0,0,.05,.13,.03))},{geo:UBOX,col,m:_ps(-.04,1.73,-.245,.05,.14,.03)}];
+  const HEAD=[[...BAND(0x111113),{geo:rboxL(.32,.3,.1,.04),col:0xb8a888,m:_pm(0,1.62,-.15)},{geo:UBOX,col:0x8a7a62,m:_ps(0,1.732,.116,.11,.025,.02)},{geo:UBOX,col:0x8a7a62,m:_ps(.05,1.7,.112,.02,.06,.02)},{geo:UBOX,col:0x8a7a62,m:_ps(-.05,1.7,.112,.02,.06,.02)}],   /* black bandana, long grey-blond hair, horseshoe moustache */
+    [...BAND(0xb0221c),{geo:UBOX,col:0x050505,m:_ps(0,1.797,.116,.17,.045,.02)},{geo:USPH,col:0x2a1a10,m:_ps(0,1.67,.055,.16,.15,.14)},{geo:rboxL(.3,.32,.1,.04),col:0x2a1a10,m:_pm(0,1.62,-.15)}],   /* red bandana, shades, full beard */
+    [{geo:USPH,col:0x3a3430,m:_ps(0,1.83,-.02,.215,.17,.235)},{geo:rboxL(.3,.26,.1,.04),col:0x3a3430,m:_pm(0,1.63,-.15)},{geo:USPH,col:0x6a6460,m:_ps(0,1.67,.055,.16,.15,.14)}]][v];   /* bare head, grey beard */
+  const torso=[{geo:rboxL(.38,.17,.24,.06),col:0x2a1a10,m:_pm(0,.99,0)},{geo:UBOX,col:0x9a9aa0,m:_ps(0,.99,.122,.07,.06,.01)},{geo:TORSO_G(),col:VEST,m:_pm(0,1.28,0).multiply(_ps(0,0,0,1.06,1,1.08))},
+    {geo:rboxL(.44,.1,.27,.05),col:VEST,m:_pm(0,1.53,0)},{geo:UBOX,col:SKIN,m:_ps(0,1.33,.15,.13,.5,.012)},{geo:UBOX,col:SKIN,m:_ps(0,1.62,0,.14,.06,.2)},...headItems(SKIN,0x3a3430,0x0e0e0e,HEAD)];   /* leather vest open over the bare chest */
+  const shin=[...shinItems(JEANS,BOOT).map(x=>x.col===0xd8d8d0?{...x,col:0x0a0a0a}:x),{geo:limbG(.16,.08,.082,0,1,1.08),col:BOOT,m:_pm(0,-.38,.01)}];   /* black boots */
+  const b=torso.slice();for(const [s,ux,uz,fx,fz,hz] of[[1,.25,.12,.15,.36,.5],[-1,-.25,.16,-.12,.44,.62]]){b.push({geo:rboxL(.13,.33,.14,.05),col:SKIN,m:_pm(ux,1.37,uz,-1.05,0,s*.15)},{geo:rboxL(.11,.31,.12,.045),col:SKIN,m:_pm(fx,1.4,fz,-1.5,s*.35,0)},{geo:USPH,col:SKIN,m:_ps(s*.03,1.42,hz,.075,.09,.075)});}   /* bare arms holding the gun */
+  b.push({geo:UBOX,col:GUN,m:_ps(0,1.45,.55,.075,.12,.5)},{geo:UCYL,col:GUN,m:_pm(0,1.47,.88,Math.PI/2).multiply(_ps(0,0,0,.04,.35,.04))},{geo:UBOX,col:GUN,m:_ps(0,1.33,.55,.055,.2,.09)});
+  const g={body:mergeColored(b),leg:mergeColored(thighItems(JEANS)),shin:mergeColored(shin)};
+  {const c=torso.slice();for(const s of[-1,1]){const S=_pm(s*.29,1.47,0,0,0,s*(1.95+.15*s)),E=S.clone().multiply(_pm(0,-.31,0,0,0,s*.45));
+      for(const a of upperItems(SKIN,.15))c.push({geo:a.geo,col:a.col,m:S.clone().multiply(a.m)});for(const a of foreItems(SKIN,.13))c.push({geo:a.geo,col:a.col,m:E.clone().multiply(a.m)});c.push({geo:USPH,col:SKIN,m:E.clone().multiply(_ps(0,-.35,.02,.075,.1,.065))});
+      const H=_pm(s*.1,.92,0,0,0,s*.38),K=H.clone().multiply(_pm(0,-.46,0,.12,0,-s*.1));for(const a of thighItems(JEANS))c.push({geo:a.geo,col:a.col,m:H.clone().multiply(a.m)});for(const a of shin)c.push({geo:a.geo,col:a.col,m:K.clone().multiply(a.m)});}
+    const G0=_pm(1.35,1.75,-.12,0,0,-.5);c.push({geo:UBOX,col:GUN,m:G0.clone().multiply(_ps(0,0,0,.12,.5,.075))},{geo:UCYL,col:GUN,m:G0.clone().multiply(_ps(0,.4,0,.04,.35,.04))});g.corpse=mergeColored(c);}
+  return (_THG[k]=g);}
+let _PATCH_M=null;const PATCH_G=(()=>{const g=new THREE.PlaneGeometry(.34,.34);g.rotateY(Math.PI);g.translate(0,1.31,-.162);return g;})();
+function thugGeos(role,vi){if(role==='biker')return bikerGeos(vi);const k=role+vi;if(_THG[k])return _THG[k];
   const MO=role==='molotov',SHIRT=MO?0x18181b:[0x2a2c30,0x6a1c1c,0x22365a,0x3d4a2a,0x5a4a32][vi],PANTS=MO?0x111113:[0x1e2a3c,0x2a2a2a,0x3a3328,0x232326,0x2c3440][vi],SKIN=[0xc89870,0x8a5a3a,0xf0c8a0,0x5a3a26,0xb07a50][vi],HAND=MO?0x0e0e10:SKIN,GUN=0x0d0d0f,DK=0x141416;   /* Molotov throwers: all black hoodie, pants, gloves, ski-mask (user 2026-11-27) */
   const cap=role==='guard'?[{geo:USPH,col:0x22262c,m:_ps(0,1.86,0,.235,.17,.25)},{geo:UBOX,col:0x22262c,m:_ps(0,1.84,.02,.48,.03,.5)}]
     :role==='gun'?[{geo:USPH,col:DK,m:_ps(0,1.84,-.01,.215,.15,.235)},{geo:UBOX,col:DK,m:_ps(0,1.835,.17,.2,.025,.16)}]
@@ -1262,7 +1296,8 @@ function thugGeos(role,vi){const k=role+vi;if(_THG[k])return _THG[k];
   return (_THG[k]=g);}
 const CORPSES=[];
 function thugDown(e,team){if(e.G&&e.G.corpse){for(const ch of e.mesh.children)ch.visible=false;const cm=new THREE.Mesh(e.G.corpse,THUG_MAT);cm.castShadow=true;e.mesh.add(cm);e.mesh.rotation.y+=rand(-.4,.4);}CORPSES.push({g:e.mesh,t:0,y:e.mesh.position.y});bloodUnder(e.mesh.position.x,e.mesh.position.y,e.mesh.position.z,e.mesh.rotation.y,rand(1.8,2.6));if(e.flame)e.flame.visible=false;for(const l of e.legs){l.rotation.x=0;l.children[0].rotation.x=.15;}if(e.arm)e.arm.rotation.x=0;if(e.fore)e.fore.rotation.x=-.15;
-  if((team===BLUE||PVP)&&Math.random()<.4)dropCrate(e.pos);
+  if(e.role==='biker'){dropCrate(_t.set(e.pos.x-1.3,0,e.pos.z),'repair');dropCrate(_t.set(e.pos.x+1.3,0,e.pos.z),['bullets','cannon','missile'][Math.floor(Math.random()*3)]);}   /* biker: repair + power-up (user 2026-11-28) */
+  else if((team===BLUE||PVP)&&Math.random()<.4)dropCrate(e.pos);
   while(CORPSES.length>45){const c=CORPSES.shift();scene.remove(c.g);}}
 function updateCorpses(dt){updateBlood(dt);for(const c of CORPSES){if(c.t>=1)continue;c.t=Math.min(1,c.t+dt*2.4);const k=c.t*c.t;c.g.rotation.x=-Math.PI/2*k;c.g.position.y=c.y+.16*k;}}
 
@@ -1270,8 +1305,9 @@ const BOTTLE_G=new THREE.LatheGeometry([[0,0],[.08,0],[.09,.02],[.09,.27],[.08,.
 function molotovItems(y0){const m=(x,y,z,rz,sx,sy,sz)=>new THREE.Matrix4().compose(new THREE.Vector3(x,y0+y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(0,0,rz)),new THREE.Vector3(sx,sy,sz));   /* green wine bottle + beige rag stuffed in the neck */
   return [{geo:BOTTLE_G,col:0x2e7d3c,m:m(0,0,0,0,1,1,1)},{geo:UBOX,col:0xd8c8a0,m:m(0,.53,0,.15,.05,.13,.035)},{geo:UBOX,col:0xcbb98e,m:m(.03,.6,0,-.45,.04,.1,.03)},{geo:UBOX,col:0xd8c8a0,m:m(.05,.43,.01,.25,.035,.16,.02)},{geo:UBOX,col:0xe8dcc0,m:m(0,.15,.091,0,.1,.12,.004)}];}
 const MOLO_G=(()=>{const g=mergeColored(molotovItems(-.25));return g;})(),MOLO_MAT=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.15,metalness:.25});
-function makeThug(role,x,z,y=0){const vi=Math.floor(Math.random()*5),G=thugGeos(role,vi),grp=new THREE.Group();
+function makeThug(role,x,z,y=0,vIn){const vi=vIn??Math.floor(Math.random()*5),G=thugGeos(role,vi),grp=new THREE.Group();
   const body=new THREE.Mesh(G.body,THUG_MAT);body.castShadow=true;grp.add(body);const legs=[];
+  if(role==='biker'){if(!_PATCH_M)_PATCH_M=new THREE.MeshStandardMaterial({map:patchTex(),alphaTest:.5,roughness:.9});grp.add(new THREE.Mesh(PATCH_G,_PATCH_M));}   /* DEVIL'S THROTTLE back patch */
   grp.rotation.order='YXZ';for(const s of[-1,1]){const l=new THREE.Mesh(G.leg,THUG_MAT);l.position.set(s*.1,.92,0);l.castShadow=true;const sh=new THREE.Mesh(G.shin,THUG_MAT);sh.position.y=-.46;sh.castShadow=true;l.add(sh);grp.add(l);legs.push(l);}
   let arm=null,fore=null,flame=null;if(G.arm){arm=new THREE.Group();arm.position.set(.29,1.47,0);const am=new THREE.Mesh(G.arm,THUG_MAT);am.castShadow=true;arm.add(am);fore=new THREE.Group();fore.position.y=-.31;fore.rotation.x=-.5;const fm=new THREE.Mesh(G.fore,THUG_MAT);fm.castShadow=true;fore.add(fm);arm.add(fore);
     flame=new THREE.Sprite(FLAME_SPR);flame.center.set(.5,.05);flame.position.set(.02,-.03,.05);flame.scale.set(.3,.55,1);fore.add(flame);grp.add(arm);}
@@ -1286,6 +1322,26 @@ function spawnThug(){const L=duskLayout(),P=player;
     return makeThug(Math.random()<.6?'gun':'molotov',x,z);}
   return null;}
 const _th=new THREE.Vector3(),_th2=new THREE.Vector3();
+/* bikers (user 2026-11-28): stay in the FULL THROTTLE lot, wander between spots and in/out of the bar door; when the mech comes near the lot
+   they ALL turn on it: the ones that can see it stand and shoot, the rest close in (never leaving the lot). Each one dropped leaves a repair + power-up. */
+const BAR_DOOR=new THREE.Vector3(180.4,0,-166),BAR_OUT=new THREE.Vector3(178.2,0,-166),BAR_WP={s:new THREE.Vector3(178.6,0,-148.4),n:new THREE.Vector3(178.6,0,-183.6)};
+const LOT_SPOTS=[[178.6,-160],[178.6,-172],[178.4,-150],[178.8,-181],[180.8,-137],[192.3,-137],[186,-141],[196,-133],[189,-131],[176.6,-133],[175.8,-176],[175.6,-158],[175.8,-168],[178.6,-185.5],[190,-139]].map(([x,z])=>new THREE.Vector3(x,0,z));
+const lotZone=v=>v.x>180.2&&v.z>-151?'s':v.x>180.2&&v.z<-181?'n':'f';
+function lotClamp(v){v.x=clamp(v.x,170,199);v.z=clamp(v.z,-187,-129);if(v.x>180.2&&v.z<-150.6&&v.z>-181.4)v.x=180.2;return v;}
+function lotRoute(from,to){const a=lotZone(from),b=lotZone(to),r=[];if(a!==b){if(a!=='f')r.push(BAR_WP[a]);if(b!=='f')r.push(BAR_WP[b]);}r.push(to);return r;}
+function lotDist(p){const dx=Math.max(170-p.x,0,p.x-199),dz=Math.max(-187-p.z,0,p.z+129);return Math.hypot(dx,dz);}
+function bikerWalk(u,w,sp,dt){const dx=w.x-u.pos.x,dz=w.z-u.pos.z,d=Math.hypot(dx,dz);if(d<.35){u.vel.set(0,0,0);return true;}u.vel.set(dx/d*sp,0,dz/d*sp);u.pos.addScaledVector(u.vel,dt);lotClamp(u.pos);return false;}
+function bikerMove(u,P,dt){const alert=P.alive&&lotDist(P.pos)<38;u.aggro=alert;
+  if(u.inside>0){if(alert)u.inside=0;else{u.inside-=dt;u.vel.set(0,0,0);if(u.inside>0)return true;}u.mesh.visible=true;u.pos.copy(BAR_OUT);u.plan=null;u.wait=0;}   /* comes back out of the door */
+  if(alert){u.plan=null;if(u.los){if(!u.runner){u.vel.set(0,0,0);return false;}   /* runners (user 2026-11-28): dash between spots near them while they keep shooting */
+      u.runT=(u.runT||0)-dt;if(u.runT<=0||!u.runTo){u.runT=rand(1.2,2.6);u.runTo=lotClamp(new THREE.Vector3(u.pos.x+rand(-9,9),0,u.pos.z+rand(-9,9)));}
+      if(bikerWalk(u,u.runTo,rand(4.2,5.2),dt))u.runT=0;return false;}
+    bikerWalk(u,lotClamp(_th2.copy(P.pos)),3.4,dt);return false;}
+  if(u.wait>0){u.wait-=dt;u.vel.set(0,0,0);return false;}
+  if(!u.plan||!u.plan.length){if(Math.random()<.4){u.plan=lotRoute(u.pos,BAR_OUT);u.plan.push(BAR_DOOR);u.goIn=true;}else{u.plan=lotRoute(u.pos,LOT_SPOTS[Math.floor(Math.random()*LOT_SPOTS.length)]);u.goIn=false;}}
+  if(bikerWalk(u,u.plan[0],u.walkSp,dt)){u.plan.shift();if(!u.plan.length){if(u.goIn){u.inside=rand(4,11);u.mesh.visible=false;u.pos.set(184,0,-166);return true;}u.wait=rand(4,12);}}
+  return false;}
+function spawnBikers(){for(let k=0;k<18;k++){const sp=LOT_SPOTS[k%LOT_SPOTS.length],u=makeThug('biker',sp.x+rand(-1,1),sp.z+rand(-1,1),0,k);u.walkSp=rand(1.1,1.5);u.runner=k%2===0;u.wait=rand(0,6);u.inside=k%5===0?rand(1,8):0;if(u.inside>0)u.mesh.visible=false;}}
 function throwMolotov(u,P){const hand=u.fore.localToWorld(_th.set(0,-.49,0)).clone(),T=clamp(Math.hypot(P.pos.x-u.pos.x,P.pos.z-u.pos.z)/17,.8,1.9),G=22;
   const tx=P.pos.x+P.vel.x*T*.55+rand(-2.2,2.2),tz=P.pos.z+P.vel.z*T*.55+rand(-2.2,2.2),ty=Math.max(0,P.pos.y);
   const m=new THREE.Group();const btl=new THREE.Mesh(MOLO_G,MOLO_MAT);btl.scale.setScalar(1.5);m.add(btl);
@@ -1463,16 +1519,17 @@ function updateThugs(dt,t){const P=player;
     for(let n=0;n<3;n++)if(Math.random()<dt*14*(.4+.6*k)){const c=[0x1c1c1e,0x2a2a2d,0x3a3a3e][Math.floor(Math.random()*3)];
       dustP(P.pos.x+rand(-1.1,1.1),P.pos.y+P.hy+rand(-.6,1.4),P.pos.z+rand(-1.1,1.1),{color:c,life:rand(1.6,2.6),a:rand(.8,1.4),b:rand(3.5,6),drag:.6,rot:rand(-.6,.6),alpha:.2+.45*k,vx:rand(-.4,.4),vy:rand(1.5,3),vz:rand(-.4,.4)});}
     if(P.smokeT>3.5&&Math.random()<.3)puff(_c.set(P.pos.x+rand(-1,1),P.pos.y+P.hy+rand(-.5,1),P.pos.z+rand(-1,1)),Math.random()<.5?0xff6a1a:0xffb040,rand(.3,.6),rand(1,2),rand(.3,.5),0,rand(1,3),0);}updateCorpses(dt);updateFlames(dt);updateBlast(dt);
-  if(BOSS&&BOSS.alive&&P.alive){DUSK_DYN.thugT=(DUSK_DYN.thugT??3)-dt;if(DUSK_DYN.thugT<=0){DUSK_DYN.thugT=lerp(6,2.2,(DIFF.level-1)/9);if(THUGS.filter(u=>u.alive&&u.role!=='guard').length<thugCap())spawnThug();}}
+  if(BOSS&&BOSS.alive&&P.alive){DUSK_DYN.thugT=(DUSK_DYN.thugT??3)-dt;if(DUSK_DYN.thugT<=0){DUSK_DYN.thugT=lerp(6,2.2,(DIFF.level-1)/9);if(THUGS.filter(u=>u.alive&&u.role!=='guard'&&u.role!=='biker').length<thugCap())spawnThug();}}
   for(let i=THUGS.length-1;i>=0;i--){const u=THUGS[i];if(!u.alive){THUGS.splice(i,1);continue;}
     if(u.frozen>0){u.frozen-=dt;continue;}
     if(P.alive&&P.pos.y<2&&Math.abs(u.pos.y-P.pos.y)<2&&Math.hypot(P.pos.x-u.pos.x,P.pos.z-u.pos.z)<2.2){kill(u,BLUE,true);continue;}   /* stepped on / walked through (user 2026-11-27: 2.2, was 1.9) */
-    const dx=P.pos.x-u.pos.x,dz=P.pos.z-u.pos.z,d=Math.hypot(dx,dz),range=u.role==='molotov'?32:u.role==='guard'?80:55;
+    const dx=P.pos.x-u.pos.x,dz=P.pos.z-u.pos.z,d=Math.hypot(dx,dz),range=u.role==='molotov'?32:u.role==='guard'||u.role==='biker'?80:55;
     u.think-=dt;if(u.think<=0){u.think=.3;u.los=P.alive&&d<range&&losClear(_th.set(u.pos.x,u.pos.y+1.6,u.pos.z),center(P,_th2),P.r);}
     let moving=false;
-    if(u.role!=='guard'&&P.alive&&!(u.los&&(u.role!=='molotov'||d>7))){const sp=d>45?5.2:3.3;moveGround(u,P.pos,u.role==='molotov'?22:30,sp,dt);moving=u.vel.lengthSq()>.2;}
+    if(u.role==='biker'){if(bikerMove(u,P,dt))continue;moving=u.vel.lengthSq()>.2;if(!u.aggro)u.los=false;}
+    else if(u.role!=='guard'&&P.alive&&!(u.los&&(u.role!=='molotov'||d>7))){const sp=d>45?5.2:3.3;moveGround(u,P.pos,u.role==='molotov'?22:30,sp,dt);moving=u.vel.lengthSq()>.2;}
     else u.vel.set(0,0,0);
-    const face=u.los||!moving?Math.atan2(dx,dz):Math.atan2(u.vel.x,u.vel.z);let df=face-u.heading;df=Math.atan2(Math.sin(df),Math.cos(df));u.heading+=clamp(df,-6*dt,6*dt);
+    const face=moving&&!u.los?Math.atan2(u.vel.x,u.vel.z):u.los||u.role!=='biker'?Math.atan2(dx,dz):u.heading;let df=face-u.heading;df=Math.atan2(Math.sin(df),Math.cos(df));u.heading+=clamp(df,-6*dt,6*dt);
     u.ph+=dt*(moving?u.vel.length()*2.6:0);const sw=moving?Math.sin(u.ph)*.6:0;u.legs[0].rotation.x=sw;u.legs[1].rotation.x=-sw;{const ka=moving?(u.vel.length()>4?1.2:.75):0,c=Math.cos(u.ph);u.legs[0].children[0].rotation.x=moving?.08+ka*Math.max(0,-c):0;u.legs[1].children[0].rotation.x=moving?.08+ka*Math.max(0,c):0;}   /* knees */
     u.mesh.position.copy(u.pos);u.mesh.rotation.y=u.heading;
     if(!u.los||!P.alive){u.burst=0;if(u.arm)u.arm.rotation.x=lerp(u.arm.rotation.x,0,dt*6);continue;}
@@ -1738,6 +1795,103 @@ function tPlayground(cx,cz,ry){tFrame(cx,0,cz,ry,()=>{
   for(const [x,z] of[[-9.5,8],[9.5,-8]]){tBox('matte',0x6b4b30,.5,.08,2.6,x,.55,z);tBox('matte',0x6b4b30,.08,.5,2.6,x+Math.sign(x)*.25,.85,z);for(const dz of[-1,1])tBox('metal',DK,.45,.55,.08,x,.28,z+dz*1.1);}
   tCyl('metal',0x2f6e3a,.35,1,9.5,.5,12);tCyl('metal',DK,.37,.06,9.5,1.03,12);});
   addBlock(cx,cz,8,15,4.6);}
+/* ---- biker bar "FULL THROTTLE" (user 2026-11-28, replaces the east playground; original design in the style of the user's photos:
+   dark board-and-batten wood, tall false front with lower wings, rust metal porch roof, garage openings, parked motorcycles).
+   Local frame: front faces local +z (built with ry=-PI/2 so it faces the street to the west). All batched (no extra draw calls). */
+/* parked cruisers (user photo: blacked-out, fat tyres, black disc wheels with a silver rim stripe, big fenders, ape-hangers, round headlight).
+   Two instanced meshes (black/chrome parts + painted parts) so each bike can be crushed on its own (user 2026-11-28). */
+const BIKES={list:[],fixed:null,paint:null,deb:[]};
+function tBike(x,z,ry,col){BIKES.list.push({x,z,ry,col,alive:true});}
+function bikeItems(){const F=[],Pn=[],PAINT=-1,BK=0x0f1012,CH=0xb9bec6,SV=0xd8dce0,mk=(x,y,z,rx,ry,rz,sx,sy,sz)=>new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz)),new THREE.Vector3(sx,sy,sz));
+  const B=(c,w,h,d,x,y,z,ry=0,rx=0,rz=0)=>(c===PAINT?Pn:F).push({geo:UBOX,col:c===PAINT?0xffffff:c,m:mk(x,y,z,rx,ry,rz,w,h,d)}),C=(c,r,h,x,y,z,rx=0,ry=0,rz=0)=>F.push({geo:UCYL,col:c,m:mk(x,y,z,rx,ry,rz,r*2,h,r*2)});
+  for(const wz of[-.85,.85]){C(BK,.46,.3,0,.46,wz,0,0,Math.PI/2);C(SV,.36,.31,0,.46,wz,0,0,Math.PI/2);C(0x1a1b1e,.32,.33,0,.46,wz,0,0,Math.PI/2);}
+  B(PAINT,.34,.1,.8,0,.98,.86,0,-.35);B(PAINT,.36,.1,.9,0,.95,-.8,0,.3);B(0x1c1d20,.36,.42,.55,0,.6,-.05);for(const sx of[-.2,.2])C(0x2a2b2e,.12,.2,sx,.78,.05,0,0,Math.PI/2);C(CH,.14,.08,.22,.66,.08,0,0,Math.PI/2);
+  B(PAINT,.42,.32,.72,0,1.08,.2,0,-.1);B(BK,.38,.14,.6,0,.98,-.42);for(const sx of[-.13,.13])B(BK,.07,1.05,.07,sx,.9,.68,0,-.42);B(BK,.36,.36,.22,0,1.32,.98);C(0xfff1c8,.13,.05,0,1.32,1.1,Math.PI/2);
+  for(const sx of[-.28,.28]){B(BK,.06,.75,.06,sx,1.75,.78);B(BK,.04,.35,.04,sx*1.25,2.15,.78,0,0,sx>0?-.5:.5);B(BK,.16,.08,.03,sx*1.55,2.32,.78);}B(BK,.62,.06,.06,0,2.1,.78);B(BK,.3,.05,.05,0,1.42,.8);C(0x18191c,.07,1.3,.22,.38,-.45,Math.PI/2);
+  return {F,Pn};}
+function buildBikeMeshes(){const L=BIKES.list,N=L.length;if(!N)return;const {F,Pn}=bikeItems();BIKES.fixedGeo=mergeColored(F);BIKES.paintGeo=mergeColored(Pn);
+  BIKES.mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.35,metalness:.45});
+  const mk=g=>{const m=new THREE.InstancedMesh(g,BIKES.mat,N);m.castShadow=true;m.frustumCulled=false;m.userData.noAir=true;scene.add(m);return m;};BIKES.fixed=mk(BIKES.fixedGeo);BIKES.paint=mk(BIKES.paintGeo);
+  const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),c=new THREE.Color(),A=new THREE.Vector3(0,1,0);
+  L.forEach((b,i)=>{M.compose(new THREE.Vector3(b.x,0,b.z),Q.setFromAxisAngle(A,b.ry),new THREE.Vector3(1,1,1));BIKES.fixed.setMatrixAt(i,M);BIKES.paint.setMatrixAt(i,M);c.setHex(0xffffff);BIKES.fixed.setColorAt(i,c);c.setHex(b.col);BIKES.paint.setColorAt(i,c);});}
+const _BZ=new THREE.Matrix4().makeScale(0,0,0),BIKE_DEB_G=[new THREE.BoxGeometry(1,1,1),new THREE.CylinderGeometry(.5,.5,1,12)];
+function crushBike(i){const b=BIKES.list[i];b.alive=false;BIKES.fixed.setMatrixAt(i,_BZ);BIKES.paint.setMatrixAt(i,_BZ);BIKES.fixed.instanceMatrix.needsUpdate=BIKES.paint.instanceMatrix.needsUpdate=true;
+  /* flattened, twisted wreck where it stood */
+  const wr=new THREE.Group();wr.position.set(b.x,0,b.z);wr.rotation.y=b.ry+rand(-.3,.3);wr.userData.noAir=true;
+  for(const [geo,col] of[[BIKES.fixedGeo,0xffffff],[BIKES.paintGeo,b.col]]){const g=geo.clone(),q=g.attributes.position,tw=rand(-.6,.6);
+    for(let k=0;k<q.count;k++){let x=q.getX(k),y=q.getY(k),z=q.getZ(k);y=y*.24+.04*Math.sin(x*11+z*7)+.03;x=x*1.5+.25*Math.sin(z*3+tw)+tw*z*.25;z=z*1.08+.06*Math.sin(x*9);q.setXYZ(k,x,y,z);}
+    g.computeVertexNormals();const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,color:col,roughness:.5,metalness:.4}));m.castShadow=true;wr.add(m);}
+  scene.add(wr);
+  /* pieces flying off: wheels, rims, tank, fenders, bars, mirror, chrome bits */
+  const PC=[[1,0x0f1012,.9,.3,.9],[1,0x0f1012,.9,.3,.9],[1,0xd8dce0,.6,.32,.6],[0,b.col,.42,.3,.7],[0,b.col,.36,.1,.8],[0,0x0f1012,.62,.06,.06],[0,0x0f1012,.16,.08,.04],[0,0xb9bec6,.2,.2,.3],[0,0x1c1d20,.36,.3,.4],[1,0xb9bec6,.12,.9,.12],[0,0x0f1012,.38,.12,.5],[0,b.col,.2,.08,.3],[0,0xb9bec6,.1,.1,.2],[0,0x0f1012,.1,.5,.1]];
+  for(const [gi,col,sx,sy,sz] of PC){const m=new THREE.Mesh(BIKE_DEB_G[gi],new THREE.MeshStandardMaterial({color:col,roughness:.45,metalness:.5}));m.scale.set(sx,sy,sz);m.position.set(b.x+rand(-.5,.5),rand(.4,1.2),b.z+rand(-.8,.8));if(gi)m.rotation.z=Math.PI/2;m.castShadow=true;m.userData.noAir=true;scene.add(m);
+    const a=Math.random()*6.283,v=rand(2.5,7);BIKES.deb.push({m,vx:Math.cos(a)*v,vy:rand(3,8),vz:Math.sin(a)*v,sx:rand(-9,9),sy:rand(-9,9),sz:rand(-9,9),h:Math.min(sx,sy,sz)/2,t:0,rest:false});}
+  _c.set(b.x,1,b.z);dustBurst(b.x,0,b.z,.5);for(let k=0;k<10;k++)puff(_c.set(b.x+rand(-.6,.6),rand(.3,1),b.z+rand(-.6,.6)),Math.random()<.5?0xffd890:0xffffff,rand(.06,.14),.05,rand(.25,.5),rand(-5,5),rand(2,6),rand(-5,5));
+  sfx('hit',_c,1.8);playBoom(_c,1.5)||sfx('boom',_c,.25);camShake=Math.max(camShake,.25);}
+function updateBikes(dt){if(!BIKES.fixed)return;const P=player;
+  if(P.alive&&!P.onGround&&P.vy<=0&&P.pos.y<2.6){const R=1.1+P.r*.6;BIKES.list.forEach((b,i)=>{if(b.alive&&Math.hypot(P.pos.x-b.x,P.pos.z-b.z)<R)crushBike(i);});}   /* landing on a bike from a jump crushes it */
+  for(let i=BIKES.deb.length-1;i>=0;i--){const d=BIKES.deb[i];d.t+=dt;if(d.t>40){scene.remove(d.m);d.m.material.dispose();BIKES.deb.splice(i,1);continue;}if(d.rest)continue;const m=d.m;
+    d.vy-=22*dt;m.position.x+=d.vx*dt;m.position.y+=d.vy*dt;m.position.z+=d.vz*dt;m.rotation.x+=d.sx*dt;m.rotation.y+=d.sy*dt;m.rotation.z+=d.sz*dt;
+    if(m.position.y<d.h){m.position.y=d.h;d.vy*=-.25;d.vx*=.45;d.vz*=.45;d.sx*=.4;d.sy*=.4;d.sz*=.4;if(Math.abs(d.vy)<1&&Math.hypot(d.vx,d.vz)<.6){d.rest=true;m.rotation.x=Math.round(m.rotation.x/(Math.PI/2))*(Math.PI/2);m.rotation.z=Math.round(m.rotation.z/(Math.PI/2))*(Math.PI/2);}}}}
+function tBikerBar(cx,cz){const RY=-Math.PI/2,W=(lx,ly,lz)=>[cx-lz,ly,cz+lx];
+  tFrame(cx,0,cz,RY,()=>{const WD=[0x3a2416,0x33200f,0x40291a,0x2e1c10],BAT=0x22150b,RED=0xc4241c,RUST=0x7a3b25,L=30,D=13,FZ=D/2;
+    /* gravel lot in front + porch deck */
+    tBox('matte',0x3d2a1c,L,.3,4,0,.15,FZ+2);
+    /* hall, taller middle section, false fronts (wings 9, centre 13.5) */
+    tBox('matte',WD[0],L,6.5,D,0,3.25,0);tBox('matte',WD[1],12,10,D,0,5,0);
+    for(const sx of[-1,1])tBox('matte',WD[2],9,9,.5,sx*10.5,4.5,FZ+.25);tBox('matte',WD[3],12.4,13.5,.6,0,6.75,FZ+.3);
+    /* board-and-batten: vertical battens on every front face */
+    for(let x=-14.7;x<=14.8;x+=.75){const top=Math.abs(x)<6.2?13.4:8.9;tBox('matte',BAT,.12,top,.08,x,top/2,FZ+.64);}
+    for(const sx of[-1,1])for(let z=-6.2;z<=6.3;z+=.8)tBox('matte',BAT,.08,6.4,.12,sx*15.04,3.2,z);
+    /* red trim along the false-front outlines */
+    for(const sx of[-1,1]){tBox('glow',RED,9,.16,.1,sx*10.5,9,FZ+.68);tBox('glow',RED,.16,9,.1,sx*14.95,4.5,FZ+.68);}
+    tBox('glow',RED,12.4,.18,.1,0,13.5,FZ+.68);for(const sx of[-1,1])tBox('glow',RED,.18,13.5,.1,sx*6.2,6.75,FZ+.68);
+    tBox('matte',0x1f140c,10.6,5.6,.08,0,10.1,FZ+.7);for(const [w,h,y] of[[10.8,.14,12.9],[10.8,.14,7.3]])tBox('glow',RED,w,h,.1,0,y,FZ+.74);   /* sign board + red frame */
+    /* upper wing windows (warm light) */
+    for(const sx of[-1,1])for(const x of[8.5,12.5]){tBox('matte',0x1a120b,1.5,1.8,.1,sx*x,6.9,FZ+.7);tBox('glow',0x8a5a2a,1.2,1.5,.05,sx*x,6.9,FZ+.74);tBox('matte',BAT,1.2,.08,.06,sx*x,6.9,FZ+.78);tBox('matte',BAT,.08,1.5,.06,sx*x,6.9,FZ+.78);}
+    /* rust metal porch roof on wood posts */
+    tBox('metal',RUST,L,.14,4.4,0,4.55,FZ+2.4,0,.12);for(let x=-14.6;x<=14.7;x+=.55)tBox('metal',0x5e2c1b,.05,.05,4.4,x,4.63,FZ+2.4,0,.12);
+    for(let x=-14;x<=14.1;x+=5.6)tBox('matte',0x2a1a0e,.3,4.4,.3,x,2.2,FZ+4.2);
+    for(let x=-14;x<=14;x+=1.4)tBox('glow',0xffc070,.12,.12,.12,x,4.15,FZ+4.3);   /* string lights */
+    /* two garage openings with half-raised roll-up doors, glass double door in the middle */
+    for(const sx of[-1,1]){const gx=sx*9.6;tBox('matte',0x0b0907,6,3.8,.1,gx,1.9,FZ+.68);tBox('glow',0x3a2412,5.6,1.2,.06,gx,1.5,FZ+.7);
+      tBox('metal',0x8d8b85,6,1,.1,gx,3.35,FZ+.72);for(let y=2.95;y<=3.8;y+=.22)tBox('metal',0x6f6d68,6,.04,.06,gx,y,FZ+.78);tBox('matte',BAT,6.4,.25,.12,gx,3.95,FZ+.74);}
+    tBox('matte',0x1a120b,3.4,3.2,.1,0,1.6,FZ+.68);for(const sx of[-.8,.8])tBox('glow',0x24303a,1.4,2.8,.05,sx,1.55,FZ+.72);tBox('matte',BAT,.12,3,.08,0,1.6,FZ+.76);
+    for(const sx of[-1,1])tBox('glow',0x6a4626,2,1.1,.05,sx*3.6,2.2,FZ+.72);   /* front windows */
+    /* barrels + a picnic table by the porch */
+    for(const [x,z] of[[-13.6,FZ+3.2],[13.6,FZ+3.4],[12.8,FZ+3.1]]){tCyl('matte',0x4e321e,.42,1,x,.8,z);for(const y of[.45,1.1])tCyl('metal',0x2a2a2a,.44,.06,x,y,z);}
+    });
+  /* sign: two lines of big red letters, glowing a little at dusk */
+  /* sign: own textures (the shared sign atlas is full, user 2026-11-28): two lines of big red letters on dark planks, glowing a little */
+  {const big=signTex((g,Wd,Hd)=>{g.fillStyle='#22160d';g.fillRect(0,0,Wd,Hd);for(let y=0;y<Hd;y+=Hd/9){g.fillStyle=['#2a1a0f','#1f140c','#26180e'][Math.round(y)%3];g.fillRect(0,y,Wd,Hd/9-2);}
+      g.textAlign='center';g.textBaseline='middle';for(const [t,y,f] of[['FULL',Hd*.3,'900 150px Arial Black,Arial'],['THROTTLE',Hd*.74,'900 132px Arial Black,Arial']]){g.font=f;g.shadowColor='#ff2a18';g.shadowBlur=22;g.fillStyle='#e3261c';g.fillText(t,Wd/2,y);g.shadowBlur=0;g.lineWidth=3;g.strokeStyle='#ff6a50';g.strokeText(t,Wd/2,y);}},1024,540),
+    m=new THREE.Mesh(new THREE.PlaneGeometry(10.6,5.6),new THREE.MeshBasicMaterial({map:big}));m.position.set(...W(0,10.1,D_FZ+.76));m.rotation.y=RY;m.userData.noAir=true;scene.add(m);
+    const op=new THREE.Mesh(new THREE.PlaneGeometry(1.6,.6),new THREE.MeshBasicMaterial({map:neonText('OPEN','#ff3a2a','900 64px Arial',256,96),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));op.position.set(...W(-3.6,2.25,D_FZ+.8));op.rotation.y=RY;op.userData.noAir=true;scene.add(op);DUSK_DYN.neon.push({m:op.material,base:1,ph:1});
+    DUSK_GLOWS.push([...W(0,10,D_FZ+1.4),0xff3020,9]);}
+  for(let x=-12;x<=12;x+=6)DUSK_GLOWS.push([...W(x,4,D_FZ+4.3),0xffb060,4]);
+  addBlock(cx,cz,13,30,7);addBlock(cx,cz,13,12,10);
+  /* big biker lot (user 2026-11-28): paved over the whole east strip, front + south + north of the bar, rows of parked motorcycles */
+  let bs=9191;const br=()=>(bs=(bs*16807)%2147483647)/2147483647;const BC=[0x0f1012,0x0f1012,0x0f1012,0x0f1012,0x5e0f0f,0x16223e,0x0f1012,0x3a3c40,0x0f1012,0x6a1212];
+  const lot=(x0,x1,z0,z1)=>tBox('matte',0x2c2c2f,x1-x0,.07,z1-z0,(x0+x1)/2,.045,(z0+z1)/2);
+  lot(169.5,177,-188,-144);lot(169.5,199.5,-144,-129);   /* front of the bar + south lot (north lot removed for trees, user 2026-11-28) */
+  const row=(x,z0,z1,face)=>{for(let z=z0;z<=z1;z+=1.45){tBox('matte',0xe8e6df,2.6,.02,.08,x,.09,z-.72);if(br()<.4)continue;tBike(x,z,face+(br()-.5)*.25,BC[Math.floor(br()*BC.length)]);}};
+  row(172.6,-186.5,-146.5,-Math.PI/2);   /* one row in front of the porch (fewer bikes, user 2026-11-28) */
+  {const zA=-142.5,zB=-131;row(173.2,zA,zB,Math.PI/2);row(184.4,zA,zB,Math.PI/2);row(195.8,zA,zB,-Math.PI/2);}
+  /* trees where the north lot was (user 2026-11-28) */
+  for(let z=-189;z>-202;z-=br()*2.5+4)for(const x of[172+br()*3,179+br()*4,186+br()*4,193+br()*4]){if(br()<.2)continue;tTree(x,z,.85+br()*.45,br()<.35?1:0);}
+  /* tall wooden lot sign at the street edge (user 2026-11-28): dark planks on two posts, flashing red neon border + FULL THROTTLE on both faces */
+  {const SX=169.6,SZ=-144.6;for(const dz of[-2.6,2.6])tBox('matte',0x2a1a0e,.35,7.4,.35,SX,3.7,SZ+dz);for(let y=4.5;y<7.4;y+=.36)tBox('matte',[0x3a2416,0x33200f,0x40291a][Math.round(y*3)%3],.3,.33,6.6,SX,y,SZ);
+    tBox('matte',0x22150b,.34,.18,6.9,SX,7.45,SZ);tBox('matte',0x22150b,.34,.18,6.9,SX,4.42,SZ);
+    const nt=(draw)=>signTex(draw,512,256),bord=nt((g,W,H)=>{g.clearRect(0,0,W,H);for(const [b,a] of[[24,.4],[10,.7],[3,1]]){g.shadowColor='#ff2418';g.shadowBlur=b;g.globalAlpha=a;g.strokeStyle='#ff3a2a';g.lineWidth=7;g.strokeRect(14,14,W-28,H-28);}
+        g.globalAlpha=1;g.shadowBlur=10;g.fillStyle='#ffd0c8';for(let k=0;k<22;k++){const u=k/22;for(const [x,y] of[[14+u*(W-28),14],[W-14-u*(W-28),H-14]]){g.beginPath();g.arc(x,y,5,0,7);g.fill();}}}),
+      word=nt((g,W,H)=>{g.clearRect(0,0,W,H);g.textAlign='center';g.textBaseline='middle';for(const [t,y,f] of[['FULL',H*.33,'900 86px Arial Black,Arial'],['THROTTLE',H*.7,'900 78px Arial Black,Arial']]){g.font=f;
+        for(const [b,a] of[[26,.4],[12,.7],[4,1]]){g.shadowColor='#ff2418';g.shadowBlur=b;g.globalAlpha=a;g.strokeStyle='#ff3a2a';g.lineWidth=6;g.strokeText(t,W/2,y);}g.globalAlpha=1;g.shadowBlur=6;g.fillStyle='#ffe4de';g.fillText(t,W/2,y);}});
+    for(const side of[-1,1])for(const [tx,ph,kind] of[[bord,0,'fast'],[word,1,'slow']]){const m=new THREE.Mesh(new THREE.PlaneGeometry(6.4,3.2),new THREE.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
+      m.position.set(SX+side*.2,5.95,SZ);m.rotation.y=side*Math.PI/2;m.userData.noAir=true;scene.add(m);(DUSK_DYN.flash||(DUSK_DYN.flash=[])).push({m:m.material,kind,ph});}
+    DUSK_GLOWS.push([SX-.8,5.9,SZ,0xff2a1a,9]);}
+  for(const [x,z] of[[181,-136],[191.5,-136]]){tCyl('metal',0x3a3d42,.12,6,x,3,z);tBox('metal',0x3a3d42,.9,.25,.5,x,6,z);tBox('glow',0xffd9a0,.7,.06,.4,x,5.86,z);DUSK_GLOWS.push([x,5.7,z,0xffc890,7]);}   /* lot lamps */
+  buildBikeMeshes();}
+const D_FZ=6.5;
 /* red and white dead-end barricade across a street + both sidewalks (user 2026-11-27). Faces local +z (toward the town); W = total width */
 function deadEnd(cx,cz,ry,W){const n=Math.round(W/2);tFrame(cx,0,cz,ry,()=>{for(let k=0;k<=3;k++)tBox('metal',0x3a3d42,.2,1.6,.2,-W/2+1+k*(W-2)/3,.8,0);
     for(const y of[.7,1.3])for(let k=0;k<n;k++)tBox('matte',k%2?0xf2f2ee:0xd8261e,W/n,.4,.12,-W/2+(k+.5)*W/n,y,.12);
@@ -1769,8 +1923,10 @@ function buildBossCompound(){const root=new THREE.Group();root.userData.noAir=tr
   wallRun(-CW_X,CW_BZ,CW_X,CW_BZ,-1);   /* back wall, right behind the data center */
   duskDeadEnds();
   /* grass strips outside the side walls (beyond Mission Ave / Willow St): a playground in the middle of each + trees around it (user 2026-11-27) */
-  for(const s of[-1,1]){const PX=s*185,PZ=-166;tPlayground(PX,PZ,0);
-    for(let z=-130;z>-203;z-=dr(4.5,7))for(const x of[s*dr(172.5,175),s*dr(181,189),s*dr(195,197.5)]){if(Math.abs(x-PX)<12.5&&Math.abs(z-PZ)<18.5)continue;if(drand()<.25)continue;tTree(x,z,dr(.85,1.3),drand()<.35?1:0);}}
+  for(const s of[-1,1]){const PX=s*185,PZ=-166;if(s>0)tBikerBar(187,PZ);else tPlayground(PX,PZ,0);   /* east playground -> biker bar (user 2026-11-28) */
+    for(let z=-130;z>-203;z-=dr(4.5,7))for(const x of[s*dr(172.5,175),s*dr(181,189),s*dr(195,197.5)]){if(Math.abs(x-PX)<12.5&&Math.abs(z-PZ)<18.5)continue;if(drand()<.25)continue;
+      if(s>0){const n={};for(const k in TB)n[k]=TB[k].length;tTree(x,z,dr(.85,1.3),drand()<.35?1:0);for(const k in TB)TB[k].length=n[k];continue;}   /* east strip = biker lot: no trees, but same random draws so the rest of the town keeps its layout */
+      tTree(x,z,dr(.85,1.3),drand()<.35?1:0);}}
   for(const s of[-1,1])tBox('glow',0xff3a2a,.8,.4,.2,s*10.4,15.2,WALL_Z+2.1);
   for(const s of[-1,1])for(const dx of[-1.4,1.4]){const wx=s*13+dx,fz=WALL_Z+3.52;   /* gate tower windows (guards stand in them) */
     tBox('matte',0x0e0f12,1.9,1.8,.1,wx,12.4,fz);tBox('glow',0x6a4a2a,1.7,1.6,.04,wx,12.4,fz-.04);tBox('metal',0x3a3e45,2.2,.18,.5,wx,11.1,fz+.2);tBox('metal',0x3a3e45,2.2,.14,.2,wx,13.4,fz+.05);
@@ -1993,7 +2149,7 @@ function gateBreach(e){const T=GATE_BLOCK;let i=buildings.indexOf(T);if(i>=0)bui
   for(let k=0;k<8;k++)setTimeout(()=>{explosion(_bt.set(rand(-9,9),rand(1,14),WALL_Z+rand(-1,3)),rand(4,8));},k*130);
   setTimeout(()=>{explosion(_bt.set(0,7,WALL_Z+2),12);camShake=Math.max(camShake,1.2);},1000);
   feed('GATE BREACHED! Get in there and destroy the boss!','b');}
-function duskBegin(){const l=diffLevel;for(const a of BOSS_RIG.arms)a.ent.hitsMax=10+l;   /* stronger arms (user 2026-11-26): 15 hits at level 5 */GATE.hitsMax=12+l;   /* stronger gate (user 2026-11-26): 17 missile / cannon hits at level 5, 22 at level 10 */BOSS.hitsMax=Math.round(60+l*6);   /* boss takes more hits (user 2026-11-27): 66 at level 1, 90 at 5, 120 at 10 (was 44 / 60 / 80) */
+function duskBegin(){const l=diffLevel;spawnBikers();for(const a of BOSS_RIG.arms)a.ent.hitsMax=10+l;   /* stronger arms (user 2026-11-26): 15 hits at level 5 */GATE.hitsMax=12+l;   /* stronger gate (user 2026-11-26): 17 missile / cannon hits at level 5, 22 at level 10 */BOSS.hitsMax=Math.round(60+l*6);   /* boss takes more hits (user 2026-11-27): 66 at level 1, 90 at 5, 120 at 10 (was 44 / 60 / 80) */
   const n=[2,2,3,3,4,4,5,6,7,8][l-1];for(let i=0;i<n;i++)spawnVan(i);DUSK_DYN.vanN=n;   /* gang vans rise every level (user 2026-11-27; was 2..5) */
   for(let i=0;i<2;i++)spawnIceTruck();   /* exactly 2 ice-cream trucks in town at a time on every level (user 2026-11-27); each one that dies respawns 25 s later */
   rival.alive=false;rival.lives=0;rival.respawn=Infinity;rival.rig.root.visible=false;
@@ -2339,11 +2495,12 @@ function updateDusk(dt,t){updateSeaMonster(dt);updateIceMusic(dt);updateBossMelt
   const st=(p,c)=>{const m=TL_MAT[p+c];if(m)m.color.setHex(on[c]&&((p==='A'&&((c==='g'&&ph<6)||(c==='y'&&ph>=6&&ph<8)||(c==='r'&&ph>=8)))||(p==='B'&&((c==='r'&&ph<8)||(c==='g'&&ph>=8&&ph<14)||(c==='y'&&ph>=14))))?on[c]:off[c]);};
   for(const p of['A','B'])for(const c of['r','y','g'])st(p,c);
   for(const n of DUSK_DYN.neon){if(n.off>0){n.off-=dt;n.m.opacity=.15;continue;}if(Math.random()<.004)n.off=rand(.05,.25);n.m.opacity=.9+.1*Math.sin(t*9+n.ph);}
+  for(const f of DUSK_DYN.flash||[])f.m.opacity=f.kind==='fast'?((Math.floor(t*3+f.ph)%2)?1:.06):(((t*.8+f.ph*.1)%1.5)<1.1?1:.05);   /* biker lot sign: border blinks, letters flash on/off (user 2026-11-28) */
   for(const tb of BOSS_RIG.tubes){tb.tx.offset.x-=dt*(1.6+Math.sin(t*3+tb.ph)*.4);tb.core.material.opacity=BOSS_RIG.dead?(tb.core.visible?.6+.4*Math.random():0):.75+.25*Math.random();if(tb.surge&&tb.halos&&tb.core.visible){const f=1.6+Math.random()*1.4;tb.halos[0].material.uniforms.op.value=.55*f;tb.halos[1].material.uniforms.op.value=.22*f;}if(tb.halos&&!BOSS_RIG.dead){const f=.8+.2*Math.sin(t*7+tb.ph)+rand(-.08,.08);tb.halos[0].material.uniforms.op.value=.55*f;tb.halos[1].material.uniforms.op.value=.22*f;}}
   for(const d of BOSS_RIG.doors){const u=d.userData;if(u.fall>0&&u.fall<1){u.fall=Math.min(1,u.fall+dt*1.4);const e=u.fall*u.fall;d.rotation.x=e*Math.PI/2*.98;d.position.z=WALL_Z+e*1.2;d.position.x=u.s*(5+e*1.5);}}
   if(BOSS_RIG.dead>0&&BOSS_RIG.dead<2){BOSS_RIG.dead=Math.min(2,BOSS_RIG.dead+dt*.4);const k=BOSS_RIG.dead-1,e=k*k*(3-2*k);BOSS_RIG.brain.scale.set(BRAIN_S*(1+.1*e),BRAIN_S*(1-.42*e),BRAIN_S*(1+.08*e));BOSS_RIG.brain.position.y=BRAIN_Y-1.0*e;BOSS_RIG.brainMat.color.lerpColors(new THREE.Color(0x6a3a44),new THREE.Color(0x8a4a5a),e*.5);BOSS_RIG.brain.rotation.z=e*.08;   /* brain slumps and spreads as it melts */
     for(const a of BOSS_RIG.arms)a.segs.forEach(g=>{g.rotation.x=lerp(g.rotation.x,.32,dt*2);});}
-  updatePeds(dt);updateLabCrew(dt);updateVans(dt);updateIceTrucks(dt);updateThugs(dt,t);updateCars();}
+  updatePeds(dt);updateLabCrew(dt);updateVans(dt);updateIceTrucks(dt);updateThugs(dt,t);updateCars();updateBikes(dt);}
 
 { /* start screen: battlefield picker (reloads the page, the world is built at load) */
   const fc=$('fCity'),fd=$('fDusk');if(fc&&fd){fc.classList.toggle('on',!DUSK);fd.classList.toggle('on',DUSK);
@@ -3999,8 +4156,8 @@ function freeCrate(c){scene.remove(c.g);scene.remove(c.ring);   /* free each cra
   const mats=new Set(),geos=new Set();
   for(const root of[c.g,c.ring])root.traverse(o=>{if(o.material)mats.add(o.material);if(o.geometry&&!shared.has(o.geometry))geos.add(o.geometry);});
   for(const m of mats)m.dispose();for(const g of geos)g.dispose();}
-function dropCrate(pos){
-  const r=Math.random(),kind=r<.3?'bullets':r<.5?'cannon':r<.68?'missile':'repair',P=PICKUPS[kind],c=P.color;
+function dropCrate(pos,kIn){
+  const r=Math.random(),kind=kIn||(r<.3?'bullets':r<.5?'cannon':r<.68?'missile':'repair'),P=PICKUPS[kind],c=P.color;
   const g=new THREE.Group();g.position.set(pos.x,1.8,pos.z);scene.add(g);
   const glass=new THREE.Mesh(PK_GEO.glass,new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.14,blending:THREE.AdditiveBlending,depthWrite:false}));g.add(glass);
   const wire=new THREE.LineSegments(PK_GEO.wire,new THREE.LineBasicMaterial({color:c,transparent:true,opacity:.7,blending:THREE.AdditiveBlending,depthWrite:false}));g.add(wire);
@@ -4956,7 +5113,7 @@ function scanAirSolids(){scene.updateMatrixWorld(true);const skip=new Set([playe
   AIR_SOLIDS=buildings.concat(extra);return extra;}
 const AIR_EXTRA=scanAirSolids();
 if(DUSK&&/[?&]bossdie=/.test(location.search)){const sec=+(location.search.match(/bossdie=(\d+)/)||[0,20])[1];setTimeout(()=>{window.__game.bossDie();console.log('BOSSDIE');for(const w of[3,6,10,18])setTimeout(()=>console.log('MELT '+w+' '+JSON.stringify(window.__game.meltInfo())),w*1000);},sec*1000);}   /* test hook: ?bossdie=N kills the boss after N s */
-window.__game={audBad:()=>({bad:audBad,ok:SCRUB_OK,cut:audCut,log:audCutLog,trk:AUD_TRK.length}),icm:()=>({i:ICM.i,lvl:+ICM.lvl.toFixed(2),ctx:!!actx}),crushTruck:()=>{const t=DUSK_DYN.trucks&&DUSK_DYN.trucks.find(v=>v.alive);if(t)crushIceTruck(t);return t?{x:t.pos.x,z:t.pos.z}:null;},bossDie:()=>{if(BOSS&&!BOSS_RIG.dead)bossDeath(BOSS);return !!BOSS_RIG.melt;},meltInfo:()=>{const M=BOSS_RIG.melt;return M?{t:+M.t.toFixed(2),glass:!!GLASS_FLY,eyesClosed:!!(BOSS_RIG.pupils&&!BOSS_RIG.pupils[0].g.visible)}:null;},scene,fscreams:()=>FEMALE_BUFS.filter(Boolean).length,screams:()=>SCREAM_BUFS.filter(Boolean).length,women:()=>DUSK_DYN.pedGroups&&DUSK_DYN.pedGroups[1].peds,lab:()=>DUSK_DYN.lab&&DUSK_DYN.lab.crew,shoot:(f,t)=>fire('bullet',BLUE,f,t.clone().sub(f),5,{byPlayer:true,gatling:true}),dmg:(e,a,h=true)=>damage(e,a,BLUE,true,h),info:()=>({calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),portals,hoverLeg:HOVER_LEG,studio:()=>{for(const o of outposts)if(o.tag)o.tag.sp.removeFromParent();for(const b of bases)if(b.tag)b.tag.sp.removeFromParent();scene.fog=null;scene.background=new THREE.Color(0xffffff);for(const c of scene.children)if(c!==player.rig.root&&!c.isLight)c.visible=false;scene.add(new THREE.HemisphereLight(0xffffff,0x8a90a0,1.6));const k=new THREE.DirectionalLight(0xffffff,1.6);k.position.set(player.pos.x-20,player.pos.y+30,player.pos.z-25);k.target=player.rig.root;scene.add(k);},   // debug: white studio render of the player mech
+window.__game={bikers:()=>THUGS.filter(u=>u.role==='biker').map(u=>({x:+u.pos.x.toFixed(1),z:+u.pos.z.toFixed(1),in:u.inside>0,ag:!!u.aggro,los:!!u.los,alive:u.alive})),bikeInfo:()=>({n:BIKES.list.length,alive:BIKES.list.filter(b=>b.alive).length,deb:BIKES.deb.length}),bikeAt:i=>BIKES.list[i],crateN:()=>crates.length,thugs:()=>THUGS,audBad:()=>({bad:audBad,ok:SCRUB_OK,cut:audCut,log:audCutLog,trk:AUD_TRK.length}),icm:()=>({i:ICM.i,lvl:+ICM.lvl.toFixed(2),ctx:!!actx}),crushTruck:()=>{const t=DUSK_DYN.trucks&&DUSK_DYN.trucks.find(v=>v.alive);if(t)crushIceTruck(t);return t?{x:t.pos.x,z:t.pos.z}:null;},bossDie:()=>{if(BOSS&&!BOSS_RIG.dead)bossDeath(BOSS);return !!BOSS_RIG.melt;},meltInfo:()=>{const M=BOSS_RIG.melt;return M?{t:+M.t.toFixed(2),glass:!!GLASS_FLY,eyesClosed:!!(BOSS_RIG.pupils&&!BOSS_RIG.pupils[0].g.visible)}:null;},scene,fscreams:()=>FEMALE_BUFS.filter(Boolean).length,screams:()=>SCREAM_BUFS.filter(Boolean).length,women:()=>DUSK_DYN.pedGroups&&DUSK_DYN.pedGroups[1].peds,lab:()=>DUSK_DYN.lab&&DUSK_DYN.lab.crew,shoot:(f,t)=>fire('bullet',BLUE,f,t.clone().sub(f),5,{byPlayer:true,gatling:true}),dmg:(e,a,h=true)=>damage(e,a,BLUE,true,h),info:()=>({calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),portals,hoverLeg:HOVER_LEG,studio:()=>{for(const o of outposts)if(o.tag)o.tag.sp.removeFromParent();for(const b of bases)if(b.tag)b.tag.sp.removeFromParent();scene.fog=null;scene.background=new THREE.Color(0xffffff);for(const c of scene.children)if(c!==player.rig.root&&!c.isLight)c.visible=false;scene.add(new THREE.HemisphereLight(0xffffff,0x8a90a0,1.6));const k=new THREE.DirectionalLight(0xffffff,1.6);k.position.set(player.pos.x-20,player.pos.y+30,player.pos.z-25);k.target=player.rig.root;scene.add(k);},   // debug: white studio render of the player mech
   gt:()=>gt,spawnT:baseSpawn,diff:()=>({level:diffLevel,...DIFF}),rival,lock:()=>lockTarget,emp:()=>({charges:empCharges,cd:empCD}),dropCrate,crates,buildings,projs,hqButtons,hoverBots,deployHoverBot,laserBeams,camera,setCamHold:v=>{camHold=v;},setCamDist:d=>{camDistBase=d;},setFace:a=>{faceOff=a;},player,ents,outposts,bases,keys,setAim:(y,p)=>{yaw=y;pitch=p;},press:(k,v)=>{keys[k]=v;},mouse:(l,r)=>{mouseL=l;mouseR=r;}};
 
 // ---------------- headlight pool on the ground ahead of the player's mech (iPhone build)
@@ -5019,7 +5176,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll
 document.addEventListener('gesturestart',e=>e.preventDefault());
 window.__pb={get player(){return player},get yaw(){return yaw},get pitch(){return pitch},get keys(){return keys},get started(){return started},get over(){return over},hit:a=>damage(player,a,RED,false,true),get paused(){return paused},get scene(){return scene},get pool(){return HEAD_POOL}};   // read-only test hook
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
-function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1128-1410'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
+function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1128-2107'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});checkUpdate();
 }
 </script>
