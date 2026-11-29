@@ -269,6 +269,7 @@ const DUSK_EW=[{z:128,w:14},{z:62,w:14},{z:-4,w:14},{z:-72,w:14}];              
 const WALL_Z=-128,TOWN_Z0=-126,DSW=3;   /* compound wall line, south face of the wall, sidewalk width */
 const BOSS_Z=-163,DC_Z=-192,DC_FRONT=-184;
 const DONUT_OLD={x0:13,x1:34,z0:-118,z1:-96};   /* donut shop moved to Andrea Mariano Ave / Billie St (user 2026-11-29); the layout pass still reserves the old lot so every house keeps its random look, then swaps (end of duskLayout) */
+const AUTO={x0:-41.5,x1:-13,z0:6,z1:26.5};   /* FULL SERVICE AUTO CARE: replaces the 2 corner houses at Andrea Mariano Ave / Maple Ave, SW corner (user 2026-11-29) */
 const BANK={x0:-54.5,x1:-13,z0:138,z1:165};   /* GOLDEN ISLAND BANK + lot: replaces the 3 corner houses at Andrea Mariano Ave / East 15th St, NW corner (user 2026-11-29) */
 const LIQUOR={x0:12,x1:30,z0:6,z1:28},SMOKE={x0:-30,x1:-12,z0:30,z1:52};
 let dsd=777;const drand=()=>(dsd=(dsd*16807)%2147483647)/2147483647;const dr=(a,b)=>a+drand()*(b-a);
@@ -388,6 +389,51 @@ function buildBank(){const TAN=0xc8a57a,TAN2=0xcfae84,STONE=0xd9ccb2,JOINT=0xb3a
   /* 2 lot lights */
   for(const [lx,lz] of[[-24,151.3],[-14.5,151.3]]){tCyl('metal',0x3a3d42,.12,7,lx,3.5,lz);tBox('metal',0x2a2c30,1.4,.25,.5,lx,7,lz);tBox('glow',0xf4f7ff,1.2,.05,.4,lx,6.86,lz);DUSK_GLOWS.push([lx,6.6,lz,0xf4f7ff,6]);}
   DUSK_GLOWS.push([-44,2,TF-1.2,0xfff0d8,5]);}
+/* ---- FULL SERVICE AUTO CARE (user 2026-11-29): original building in the style of the user's tire-shop photo: blue standing-seam metal hip roof,
+   blue fascia band with white lettering over a red stripe, red brick piers between 3 service bays with red banners (TIRES, OIL CHANGE open; BRAKES
+   closed roll-up door), grey block office with a blue gable, tire racks out front and stacks of tires on the lot corner. Faces Maple Ave (-z). */
+function tTire(x,y,z,flat,ry=0){if(flat){tAdd('matte',torusG(.3,.13,16),0x161618,x,y,z,Math.PI/2,0,0);tCyl('metal',0x9aa0a6,.2,.1,x,y,z);}
+  else{tAdd('matte',torusG(.3,.13,16),0x161618,x,y,z,0,ry,0);tCyl('metal',0x9aa0a6,.2,.1,x,y,z,Math.PI/2,ry);}}
+function ownSign(text,fg,bg,w,h,x,y,z,ry){const W=512,H=Math.max(64,Math.round(512*h/w));   /* sign with its own texture (the shared sign atlas is full) */
+  const t=signTex((g)=>{g.fillStyle=bg;g.fillRect(0,0,W,H);const fs=Math.min(H*.66,W*.9/(text.length*.66));g.font='900 '+Math.round(fs)+'px Arial Black,Arial';g.textAlign='center';g.textBaseline='middle';g.fillStyle=fg;g.fillText(text,W/2,H/2+fs*.05,W*.94);},W,H);
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t}));m.position.set(x,y,z);m.rotation.y=ry;m.userData.noAir=true;scene.add(m);}
+function buildAutoCare(){const BL=0x1f56c8,BLG=0x1747b0,RED=0xc8141e,FZ=14,BZ=19.8,H=5.4,BAYS=[[-35,'TIRES'],[-30,'OIL CHANGE'],[-25,'BRAKES']];
+  /* main bay block: brick back, brick piers, header */
+  brickBox(16,H,24-BZ,-30,H/2,(BZ+24)/2);addBlock(-30,19,16,10,H);
+  for(const x of[-37.5,-32.5,-27.5,-22.5])brickBox(1,H,BZ-FZ,x,H/2,(FZ+BZ)/2);
+  brickBox(16,H-3.6,BZ-FZ,-30,(H+3.6)/2,(FZ+BZ)/2);
+  tBox('glow',BLG,16.6,1.1,.25,-30,4.85,FZ-.13);tBox('glow',RED,16.6,.12,.06,-30,4.24,FZ-.24);   /* blue fascia band + red stripe */
+  litSign('FULL SERVICE AUTO CARE','#ffffff','#1747b0',10.5,.72,-30,4.85,FZ-.27,Math.PI);
+  /* bays: interior, ceiling light, red banner */
+  for(const [x,lab] of BAYS){tBox('matte',0x3a3c40,4,3.6,.05,x,1.8,BZ-.03);tBox('matte',0x8a8780,4,.02,BZ-FZ,x,.012,(FZ+BZ)/2);tBox('matte',0x2a2b2e,4,.04,BZ-FZ,x,3.58,(FZ+BZ)/2);tBox('glow',0xf4f7ff,.3,.04,3.6,x,3.54,(FZ+BZ)/2);
+    ownSign(lab,'#ffffff','#c8141e',3.5,.52,x,3.88,FZ-.03,Math.PI);DUSK_GLOWS.push([x,2.6,FZ+1,0xf4f7ff,4]);}
+  /* TIRES bay: tire stacks, tire changer, balancer */
+  for(const [x,z,n] of[[-36.4,19,6],[-36.4,18.2,5],[-33.6,19.1,4]])for(let k=0;k<n;k++)tTire(x,.14+k*.27,z,true);
+  for(const [x,z] of[[-33.7,14.9],[-36.3,14.9]])tTire(x,.14,z,true);tTire(-34.1,.43,15.3,false,.4);   /* wheels off the lifted car */
+  /* OIL CHANGE bay: 2-post lift either side of the car, oil drums, tool chest */
+  for(const [lx,ly] of[[-30,1.72],[-35,1.6]]){for(const sx of[-1,1]){tBox('metal',0xe8c21a,.3,3.3,.3,lx+sx*1.75,1.65,16.2);tBox('metal',0xe8c21a,.7,.12,.3,lx+sx*1.5,.25,16.2);   /* 2-post lifts, car raised on the arms */
+      tBox('metal',0x3a3d42,.36,.28,.36,lx+sx*1.75,ly-.05,16.2);for(const a of[-.55,.55])tBox('metal',0xe8c21a,1.3,.08,.12,lx+sx*1.15,ly-.08,16.2+a*1.6,a*sx*.5);}   /* carriage + swing arms */
+    tBox('metal',0xe8c21a,3.8,.18,.3,lx,3.35,16.2);tBox('metal',0x3a3d42,.06,.06,3.5,lx,3.2,16.2,Math.PI/2);}for(const dx of[-.55,.55])tCyl('metal',0x1d3a66,.3,.9,-30+dx,.45,19.25);tBox('metal',0xc8141e,1,1.1,.5,-28.5,.55,19.4);
+  /* BRAKES bay: closed white roll-up door with ribs + window row */
+  tBox('matte',0xe8e8e4,4,3.6,.08,-25,1.8,FZ+.06);for(let y=.3;y<3.6;y+=.3)tBox('matte',0xc8c8c4,4,.03,.03,-25,y,FZ+.01);for(let i=0;i<4;i++)tBox('glow',0xdfe9ff,.75,.35,.03,-26.5+i*1,2.4,FZ);tBox('metal',0x6a6e74,.3,.08,.06,-25,.35,FZ-.01);
+  /* blue metal hip roof with standing seams */
+  {const B=5.4,D=10.8,X0=-38.6,X1=-21.4,CZ=19,RH=2;tAdd('metal',UPRISM,BL,-30,B,CZ,0,0,0,X1-X0-D,RH,D);for(const x of[X0+D/2,X1-D/2])tAdd('metal',PYR_G,BL,x,B+RH/2,CZ,0,0,0,D,RH,D);
+    const SZ=Math.hypot(D/2,RH),az=Math.atan2(RH,D/2),hx=(X1-X0)/2,cx=(X0+X1)/2;
+    for(const sd of[-1,1]){for(let x=X0+.6;x<X1-.5;x+=.8){const t=Math.min(1,(hx-Math.abs(x-cx))/(D/2));if(t<.1)continue;const m=t/2;tBox('metal',0x184aa8,.05,.05,SZ*t,x,B+RH*m+.03,CZ+sd*(D/2-D/2*m),0,sd*az);}   /* front + back */
+      for(let j=-4.6;j<=4.6;j+=.8){const t=1-Math.abs(j)/(D/2);if(t<.1)continue;const m=t/2;tBox('metal',0x184aa8,SZ*t,.05,.05,cx+sd*(hx-D/2*m),B+RH*m+.03,CZ+j,0,0,-sd*az);}}   /* ends */
+    tBox('matte',0xe8e8e4,X1-X0+.1,.2,D+.1,cx,B-.05,CZ);}   /* white soffit line */
+  /* grey block office with a blue gable, two signs, glass doors */
+  {const OX=-19.25,OW=5.5,OZ0=13.4,OH=6.2;tBox('matte',0x9a9a98,OW,OH,24-OZ0,OX,OH/2,(OZ0+24)/2);addBlock(OX,(OZ0+24)/2,OW,24-OZ0,OH+2);for(let y=.4;y<OH;y+=.4)tBox('matte',0x86868a,OW+.02,.03,.02,OX,y,OZ0-.005);
+    tAdd('metal',UPRISM,BL,OX,OH,(OZ0+24)/2,0,Math.PI/2,0,24-OZ0+.4,2.2,OW+.6);for(const sx of[-1,1])tBox('glow',BLG,3.8,.22,.2,OX-sx*1.52,OH+1.1,OZ0-.22,0,0,sx*.62);
+    ownSign('OIL & LUBE','#ffffff','#c8141e',3.4,.7,OX,5.1,OZ0-.03,Math.PI);ownSign('TIRE CENTER','#ffffff','#1747b0',3.4,.7,OX,4.25,OZ0-.03,Math.PI);
+    tDoor('glass',OX,0,OZ0-.04,Math.PI,1,2.5,2);for(const sx of[-1,1])tBox('glow',0xdfe9ff,.9,2,.04,OX+sx*2.05,1.5,OZ0-.02);tBox('glow',BLG,3,.15,1,OX,2.95,OZ0-.5);}
+  /* tire racks out front: 2 tiers of standing tires */
+  for(const [rx,rz] of[[-39.6,11],[-32.5,12.4],[-27.5,12.4]]){for(const dx of[-.95,.95])for(const dz of[-.3,.3])tBox('metal',0x2a2c30,.06,1.85,.06,rx+dx,.93,rz+dz);
+    for(const y of[.06,.92])for(const dz of[-.3,.3])tBox('metal',0x2a2c30,1.96,.05,.05,rx,y,rz+dz);
+    for(const y of[.5,1.36])for(let i=0;i<7;i++)tTire(rx-.81+i*.27,y,rz,false,Math.PI/2);}
+  /* stacks of tires on the lot corner (Andrea Mariano Ave / Maple Ave) */
+  for(const [x,z,n] of[[-14.6,7.4,6],[-15.5,7.5,5],[-14.7,8.3,4],[-16.4,7.3,3],[-15.6,8.5,6],[-14.8,9.2,2]])for(let k=0;k<n;k++)tTire(x+(k%2?.04:-.03),.14+k*.27,z,true);
+  }
 function buildSpots(){const F=SPOTS;
   /* FIRE DEPARTMENT: red brick, 3 bays facing the avenue, hose tower, truck on the apron */
   {const x0=27,x1=41,z0=F.fire.z0+1,z1=F.fire.z1-1,cz=(z0+z1)/2,h=8;addBlock((x0+x1)/2,cz,x1-x0,z1-z0,h+.5);
@@ -599,6 +645,10 @@ function duskLayout(){if(DL)return DL;const _dn=SPOTS.donut;SPOTS.donut=DONUT_OL
     DL.trees=DL.trees.filter(t=>!inD(t.x,t.z));DL.fences=DL.fences.filter(f=>f.side?!inD(f.x,(f.z0+f.z1)/2):!inD((f.x0+f.x1)/2,f.z));DL.dumpsters=DL.dumpsters.filter(b=>!inD(b.x,b.z));
     {let ps=5151;const pr=()=>(ps=(ps*16807)%2147483647)/2147483647,CC=[0x8a1c1c,0x1d3a66,0xd8d8d2,0x1b1b1e,0x6b6f75,0xb8862a];   /* a few cars nosed in toward the donut shop */
       let n=0;const DC=[0xb3141a,0x2e7a3a,0xe8c21a];for(let i=0;i<6;i++){if(i===2||pr()<.35)continue;const q=pr();DL.cars.push({x:18.7+(pr()-.5)*.4,z:33.45+i*2.9+(pr()-.5)*.4,ry:Math.PI/2+(pr()-.5)*.12,kind:q<.6?0:q<.85?1:2,col:(pr(),DC[n++%3])});}}   /* red, green, yellow (user 2026-11-29) */
+    {const A=AUTO,inA=(x,z)=>x>A.x0&&x<A.x1&&z>A.z0&&z<A.z1;   /* auto care corner: drop the 2 houses, park 3 cars */
+      DL.houses=DL.houses.filter(h=>!inA(h.x,h.z));DL.drives=DL.drives.filter(d=>!inA(d.x,(d.z0+d.z1)/2));DL.walks=DL.walks.filter(d=>!inA(d.x,(d.z0+d.z1)/2));
+      DL.trees=DL.trees.filter(t=>!inA(t.x,t.z));DL.fences=DL.fences.filter(f=>f.side?!inA(f.x,(f.z0+f.z1)/2):!inA((f.x0+f.x1)/2,f.z));DL.dumpsters=DL.dumpsters.filter(b=>!inA(b.x,b.z));
+      DL.cars.push({x:-30,z:16.7,y:1.72,ry:0,kind:0,col:0x6a1c22},{x:-35,z:16.6,y:1.6,ry:0,kind:0,col:0x2a4a7a},{x:-35,z:9.3,ry:.05,kind:1,col:0xd8d8d2},{x:-14.8,z:19.5,ry:Math.PI,kind:0,col:0x1d3a66});}   /* in the oil bay, waiting at the tire bay, parked by the office */
     /* old donut lot -> houses + trees (own RNG, same recipe as the town's houses) */
     let ds=9631;const r=()=>(ds=(ds*16807)%2147483647)/2147483647,rr=(a,b)=>a+r()*(b-a);const PAL=[0xc9b89a,0xa9b8c4,0x9fae8f,0xc7a39a,0xd8d2c4,0xb8a07c,0x8f9eb0,0xc4b38c],ROOF=[0x3b3733,0x4a2f2a,0x2f3438,0x5a4a3a];
     const bz0=-125,bz1=-82,az=(bz0+bz1)/2,ah=2.5,LW=13,off=15.5;
@@ -638,6 +688,7 @@ function duskGroundTex(){const L=duskLayout(),N=BIGTEX?4096:2048,W=Math.max(HALF
   for(const a of L.alleys)R(a.x0,a.z-a.w/2,a.x1,a.z+a.w/2,'#34332f');
   paintSpots(R,g,X,Z,S);
   for(const [za,zb,sa,sb] of[[-56.6,-47.4,-56.5,-52],[-30.6,-21.4,-26,-21.5]]){R(15,za,45.5,zb,'#2c2d31');g.fillStyle='#d8d8d0';for(let i=0;i<10;i++)g.fillRect(X(18.05+i*2.9)-.08*S,Z(sa),.16*S,(sb-sa)*S);}   /* chapel lots */
+  {R(AUTO.x0,AUTO.z0,AUTO.x1,AUTO.z1,'#39393c');R(-38,9.6,-22,14,'#8e8a82');R(-22,11.2,-16.5,13.4,'#8e8a82');}   /* auto care: asphalt lot, concrete bay aprons + office walk */
   {R(-35,138.3,-13,164.7,'#2c2d31');g.fillStyle='#d8d8d0';   /* bank lot: asphalt, stall lines, concrete walk + entry apron, brighter grass beds */
     for(let i=0;i<8;i++){const x=-34.85+i*2.9;g.fillRect(X(x)-.08*S,Z(139.5),.16*S,6.5*S);g.fillRect(X(x)-.08*S,Z(156.5),.16*S,7*S);}
     for(const [x0,x1] of[[-54,-45.6],[-42.4,-35.6]])R(x0,138.4,x1,144.6,'#3f5e30');
@@ -754,7 +805,7 @@ function buildCars(){const L=duskLayout(),c=new THREE.Color(),T=60;   /* one ins
     for(const list of tiles.values()){const set={k,list,m:{}};
       for(const st of['ok','crush'])for(const part of['paint','trim']){const im=new THREE.InstancedMesh(geo[st+part],CAR_MAT[part],list.length);im.castShadow=true;im.receiveShadow=true;im.userData.noAir=true;scene.add(im);set.m[st+part]=im;}
       {const im=new THREE.InstancedMesh(geo.okglass,CAR_MAT.glass,list.length);im.castShadow=false;im.receiveShadow=true;im.userData.noAir=true;scene.add(im);set.m.okglass=im;}
-      list.forEach((v,i)=>{v.set=set;v.i=i;v.mat=new THREE.Matrix4().compose(new THREE.Vector3(v.x,0,v.z),new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),v.ry),new THREE.Vector3(1,1,1));
+      list.forEach((v,i)=>{v.set=set;v.i=i;v.mat=new THREE.Matrix4().compose(new THREE.Vector3(v.x,v.y||0,v.z),new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),v.ry),new THREE.Vector3(1,1,1));
         set.m.okpaint.setMatrixAt(i,v.mat);set.m.oktrim.setMatrixAt(i,v.mat);set.m.okglass.setMatrixAt(i,v.mat);c.setHex(v.col);set.m.okpaint.setColorAt(i,c);
         const along=Math.abs(Math.sin(v.ry))<.5,D=VDIM[k];addBlock(v.x,v.z,along?D.W+.2:D.L+.2,along?D.L+.2:D.W+.2,k===2?2.1:1.7);v.block=buildings[buildings.length-1];});
       set.m.okpaint.computeBoundingSphere();set.m.oktrim.computeBoundingSphere();set.m.okglass.computeBoundingSphere();set.m.crushpaint.count=set.m.crushtrim.count=0;set.nc=0;CAR_SETS.push(set);}}}
@@ -1014,7 +1065,7 @@ function buildDuskTown(){const L=duskLayout(),root=new THREE.Group();scene.add(r
     {const G=SPOTS.grocery,gz0=G.z0+1,gz1=G.z1-1;gm(2468,1,18,6.4,-72,3.4,gz1+.05,0);gm(1357,3,18,6.4,-72,3.4,gz0-.05,Math.PI);gm(8642,2,30,6.4,-82.05,3.4,(gz0+gz1)/2,-Math.PI/2);}
     {const D=SPOTS.donut,dz0=D.z0+2,dz1=D.z1-2;gm(9753,0,10.4,3.9,27.5,2.05,dz1+.05,0);gm(3141,2,10.4,3.9,27.5,2.05,dz0-.05,Math.PI);gm(2718,1,17,3.9,33.05,2.05,(dz0+dz1)/2,Math.PI/2);}
     {gm(6060,3,10.4,4.3,-43.5,2.3,106.05,0);gm(4242,0,10.4,4.3,-43.5,2.3,83.95,Math.PI);gm(8181,2,21,4.3,-49.05,2.3,95,-Math.PI/2);}}
-  buildSpots();buildBank();DL.cars=DL.cars.filter(c=>Math.hypot(c.x,c.z-186)>13);buildCars();   /* keep the ammo pad clear */
+  buildSpots();buildBank();buildAutoCare();DL.cars=DL.cars.filter(c=>Math.hypot(c.x,c.z-186)>13);buildCars();   /* keep the ammo pad clear */
   flushBins(root,true,60);
   /* glow points (lamps, porch lights, neon): one draw call */
   {const n=DUSK_GLOWS.length,pos=new Float32Array(n*3),col=new Float32Array(n*3),sz=new Float32Array(n),c=new THREE.Color();
