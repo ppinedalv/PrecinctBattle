@@ -2141,8 +2141,12 @@ function tStripClub(){const cx=-117.5,cz=-177,RY=Math.PI/2,W=(lx,ly,lz)=>[cx+lz,
     tBox('matte',0x0a080c,3.7,3.5,.1,0,1.75,FZ+.06);for(const sx of[-1,1]){tBox('metal',0x15101a,1.55,3.15,.08,sx*.8,1.58,FZ+.12);tBox('metal',0xd4af37,.07,.9,.07,sx*.16,1.5,FZ+.2);}
     tBox('glow',PINK,3.8,.08,.08,0,3.5,FZ+.15);for(const sx of[-1,1])tBox('glow',PINK,.08,3.5,.08,sx*1.88,1.75,FZ+.15);
     /* black awning on two posts, neon edge, lights underneath */
-    tBox('matte',0x120c16,4.9,.28,3.9,0,4.0,FZ+1.95);tBox('glow',PINK,4.9,.09,.09,0,3.85,FZ+3.9);for(const sx of[-1,1]){tBox('glow',PINK,.09,.09,3.9,sx*2.45,3.85,FZ+1.95);tCyl('metal',0x2a2a30,.06,3.9,sx*2.3,1.95,FZ+3.75);}
-    for(const z of[1,2.2,3.4])tBox('glow',0xffe0f0,.5,.05,.25,0,3.84,FZ+z);
+    /* thicker awning, taller frame, pink / blue / pink neon bands; blue = the upper-arch blue (user 2026-11-29) */
+    {const AB=3.7,AT=4.58,AH=AT-AB,AY=(AB+AT)/2,BLUE=0x2a5cff;
+      tBox('matte',0x120c16,4.9,AH,3.9,0,AY,FZ+1.95);tBox('metal',0x2a2a30,5.02,.07,4.0,0,AT+.035,FZ+1.98);tBox('metal',0x2a2a30,5.02,.07,4.0,0,AB-.035,FZ+1.98);   /* body + top/bottom frame lips */
+      for(const [y,c] of[[AB+AH*.2,PINK],[AY,BLUE],[AT-AH*.2,PINK]]){tBox('glow',c,4.94,.11,.09,0,y,FZ+3.93);for(const sx of[-1,1])tBox('glow',c,.09,.11,3.9,sx*2.47,y,FZ+1.95);}
+      for(const sx of[-1,1]){tCyl('metal',0x2a2a30,.07,AB,sx*2.3,AB/2,FZ+3.75);tCyl('metal',0x2a2a30,.11,.06,sx*2.3,.03,FZ+3.75);}
+      for(const z of[1,2.2,3.4])tBox('glow',0xffe0f0,.5,.05,.25,0,AB-.08,FZ+z);}
     /* red carpet to the sidewalk + brass posts with red velvet ropes */
     tBox('matte',0xa30f1f,2.4,.04,7.1,0,.04,FZ+3.55);for(const sx of[-1,1])tBox('matte',0xd4af37,.05,.045,7.1,sx*1.22,.045,FZ+3.55);
     for(const x of[-1.65,1.65]){const zs=[FZ+1.6,FZ+3.2,FZ+4.8];for(const z of zs){tCyl('metal',0xd4af37,.05,1,x,.5,z);tCyl('metal',0xd4af37,.17,.05,x,.025,z);tAdd('metal',USPH,0xd4af37,x,1.03,z,0,0,0,.13,.13,.13);}
