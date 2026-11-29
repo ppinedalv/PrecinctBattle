@@ -174,7 +174,7 @@ body.playing #buildTag{display:none}
   <div class="tb" id="tMute" data-key="KeyM" data-tap="1">🔊</div>
   <div class="tb" id="tPause" data-key="KeyP" data-tap="1">II</div>
 </div>
-<div id="buildTag">BUILD 1129-0115</div>
+<div id="buildTag">BUILD 1129-0123</div>
 <div id="rotate"><img src="icons/icon-180.png" alt=""><div>TURN YOUR PHONE SIDEWAYS</div></div>
 
 <div id="hud">
@@ -1382,7 +1382,7 @@ function thugGeos(role,vi){if(role==='biker')return bikerGeos(vi);if(role==='bou
   if(role==='molotov'){g.arm=mergeColored(upperItems(SHIRT));g.fore=mergeColored([...foreItems(SHIRT),{geo:USPH,col:HAND,m:_ps(0,-.35,.02,.075,.1,.065)},...molotovItems(-.62).map(it=>({geo:it.geo,col:it.col,m:new THREE.Matrix4().makeTranslation(0,0,.05).multiply(it.m)}))]);}
   return (_THG[k]=g);}
 const CORPSES=[];
-function thugDown(e,team){if(e.G&&e.G.corpse){for(const ch of e.mesh.children)ch.visible=false;const cm=new THREE.Mesh(e.G.corpse,THUG_MAT);cm.castShadow=true;e.mesh.add(cm);if(e.role==='biker')e.mesh.add(new THREE.Mesh(tatGeo(false),tatMat()));   /* the eagle chest tattoo stays on the body */e.mesh.rotation.y+=rand(-.4,.4);}CORPSES.push({g:e.mesh,t:0,y:e.mesh.position.y});bloodUnder(e.mesh.position.x,e.mesh.position.y,e.mesh.position.z,e.mesh.rotation.y,rand(1.8,2.6));if(e.flame)e.flame.visible=false;for(const l of e.legs){l.rotation.x=0;l.children[0].rotation.x=.15;}if(e.arm)e.arm.rotation.x=0;if(e.fore)e.fore.rotation.x=-.15;
+function thugDown(e,team){if(e.G&&e.G.corpse){for(const ch of e.mesh.children)ch.visible=false;const cm=new THREE.Mesh(e.G.corpse,THUG_MAT);cm.castShadow=true;e.mesh.add(cm);if(e.role==='biker')e.mesh.add(new THREE.Mesh(tatGeo(false),tatMat()));   /* the eagle chest tattoo stays on the body */e.mesh.rotation.y+=rand(-.4,.4);}if(e.role==='bouncer'){e.mesh.rotation.y=-Math.PI/2+rand(-.35,.35);e.mesh.position.x+=.5;e.pos.x+=.5;}   /* bouncers fall backward onto the walk toward the sidewalk, not into the club wall (user 2026-11-29) */CORPSES.push({g:e.mesh,t:0,y:e.mesh.position.y});bloodUnder(e.mesh.position.x,e.mesh.position.y,e.mesh.position.z,e.mesh.rotation.y,rand(1.8,2.6));if(e.flame)e.flame.visible=false;for(const l of e.legs){l.rotation.x=0;l.children[0].rotation.x=.15;}if(e.arm)e.arm.rotation.x=0;if(e.fore)e.fore.rotation.x=-.15;
   if(e.role==='biker'){const r=Math.random();dropCrate(e.pos,r<.3?'bullets':r<.55?'cannon':r<.8?'missile':'repair');}   /* biker: one drop, mostly ammo (bullets 30%, cannon 25%, missiles 25%, repair 20%; user 2026-11-28) */
   else if(e.role==='bouncer'||e.role==='lady')dropCrate(e.pos);   /* club people: always a power-up (user 2026-11-29) */
   else if((team===BLUE||PVP)&&Math.random()<.4)dropCrate(e.pos);
@@ -5515,7 +5515,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll
 document.addEventListener('gesturestart',e=>e.preventDefault());
 window.__pb={get player(){return player},get yaw(){return yaw},get pitch(){return pitch},get keys(){return keys},get started(){return started},get over(){return over},hit:a=>damage(player,a,RED,false,true),get paused(){return paused},get scene(){return scene},get pool(){return HEAD_POOL}};   // read-only test hook
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
-function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1129-0115'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
+function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1129-0123'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});checkUpdate();
 }
 </script>
