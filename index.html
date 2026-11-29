@@ -472,7 +472,16 @@ function buildSpots(){const F=SPOTS;
     rose.position.y=4.95;scene.add(rose);tAdd('matte',torusG(.98,.12,28),0xd2ccbf,tf-.06,4.95,cz,0,Math.PI/2,0);
     for(let i=0;i<4;i++)for(const sd of[-1,1]){const wx=x0+5+i*3.2,wz=cz+sd*(w/2+.04),pl=new THREE.Mesh(new THREE.PlaneGeometry(1.5,3.3),SM);pl.position.set(wx,3.15,wz);pl.rotation.y=sd>0?0:Math.PI;
       pl.material=SM;pl.userData.noAir=true;scene.add(pl);tBox('matte',0xd2ccbf,1.8,.2,.18,wx,1.4,wz);tBox('matte',0xd2ccbf,.16,2.5,.12,wx-.82,2.65,wz);tBox('matte',0xd2ccbf,.16,2.5,.12,wx+.82,2.65,wz);DUSK_GLOWS.push([wx,3.2,wz+sd*.5,0xff9a4a,2.2]);}
-    for(let z=F.chapel.z0+1;z<=F.chapel.z1-1;z+=.6)tBox('matte',0xf0ede6,.08,.9,.08,F.chapel.x0+.5,.45,z);DUSK_GLOWS.push([tf-.5,4.95,cz,0xffb85a,3.5]);}
+    DUSK_GLOWS.push([tf-.5,4.95,cz,0xffb85a,3.5]);   /* front picket fence removed (user 2026-11-29) */
+    /* flower beds along both side walls with alternating bushes between the windows + a parking lot each side (user 2026-11-29) */
+    {let fs=2611;const fr=()=>(fs=(fs*16807)%2147483647)/2147483647,FL=[0xff5a7a,0xffd23a,0xfaf6ee,0xb45cff,0xff8a2a,0xff3a5a],BX0=x0+.5,BX1=x1-.5;
+      for(const sd of[-1,1]){const bz=cz+sd*(w/2+.95);
+        tBox('matte',0x4a3222,BX1-BX0,.14,1.8,(BX0+BX1)/2,.07,bz);   /* soil */
+        for(const z of[bz-sd*.95,bz+sd*.95])tBox('matte',0xb8b2a6,BX1-BX0+.2,.22,.12,(BX0+BX1)/2,.11,z);for(const x of[BX0-.05,BX1+.05])tBox('matte',0xb8b2a6,.12,.22,1.9,x,.11,bz);   /* stone edging */
+        for(let x=BX0+.9,k=0;x<BX1-.5;x+=1.6,k++){if(k%2===0){const r=.55+fr()*.12;tAdd('matte',LEAF_G[Math.floor(fr()*LEAF_N)],k%4?0x2f5a2a:0x3e6e30,x,r*.8,bz,fr()*3,fr()*3,0,r*1.5,r*1.3,r*1.5);}   /* alternating bushes: round green / lighter green */
+          else{for(let f=0;f<5;f++)tAdd('matte',LEAF_G[Math.floor(fr()*LEAF_N)],0x3a6a2c,x+(fr()-.5)*1.1,.22,bz+(fr()-.5)*1.2,fr()*3,fr()*3,0,.45,.28,.45);   /* low green foliage */
+            const c0=Math.floor(fr()*FL.length);for(let f=0;f<26;f++)tAdd('matte',USPH,FL[(c0+(f%3))%FL.length],x+(fr()-.5)*1.4,.36+fr()*.22,bz+(fr()-.5)*1.5,0,0,0,.26,.18,.26);}}}   /* dense blooms, 3 colours per clump */
+      for(const lz of[cz-12.6,cz+12.6]){const lx=30;tCyl('metal',0x3a3d42,.12,7,lx,3.5,lz);tBox('metal',0x2a2c30,.5,.25,1.4,lx,7,lz);tBox('glow',0xf4f7ff,.4,.05,1.2,lx,6.86,lz);DUSK_GLOWS.push([lx,6.6,lz,0xf4f7ff,6]);}}}
   /* GROCERY STORE + parking lot */
   {const x0=-82,x1=-62,z0=F.grocery.z0+1,z1=F.grocery.z1-1,cz=(z0+z1)/2,h=8;addBlock((x0+x1)/2,cz,x1-x0,z1-z0,h+.5);
     tBox('matte',0xcfc6b2,x1-x0,h,z1-z0,(x0+x1)/2,h/2,cz);tBox('matte',0x2f6a3a,x1-x0+.4,1.2,z1-z0+.4,(x0+x1)/2,h+.1,cz);
@@ -538,6 +547,9 @@ function duskLayout(){if(DL)return DL;DL={houses:[],trees:[],fences:[],dumpsters
     let bs=1799;const br=()=>(bs=(bs*16807)%2147483647)/2147483647,CC=[0x8a1c1c,0x1d3a66,0xd8d8d2,0x1b1b1e,0x6b6f75,0x2e5a3a,0xb8862a,0xd8d8d2,0x1b1b1e];
     for(const [z,ry] of[[142.75,Math.PI],[160,0]])for(let i=0;i<7;i++){if(br()<.45)continue;const r=br();   /* scattered: ~half the stalls, uneven, some backed in */
       DL.cars.push({x:-33.4+i*2.9+(br()-.5)*.7,z:z+(br()-.5)*.6,ry:ry+(br()-.5)*.3+(br()<.25?Math.PI:0),kind:r<.6?0:r<.85?1:2,col:CC[Math.floor(br()*CC.length)]});}}
+  {let cs=4646;const cr=()=>(cs=(cs*16807)%2147483647)/2147483647,CC=[0x8a1c1c,0x1d3a66,0xd8d8d2,0x1b1b1e,0x6b6f75,0x2e5a3a,0xb8862a,0x5b2a5e];   /* chapel parking lots, both sides (user 2026-11-29) */
+    for(const [z,ry] of[[-54.25,Math.PI],[-23.75,0]])for(let i=0;i<9;i++){if(cr()<.5)continue;const r=cr();
+      DL.cars.push({x:19.5+i*2.9+(cr()-.5)*.6,z:z+(cr()-.5)*.5,ry:ry+(cr()-.5)*.25+(cr()<.25?Math.PI:0),kind:r<.6?0:r<.85?1:2,col:CC[Math.floor(cr()*CC.length)]});}}
   const nearNS=(x,m)=>DUSK_NS.some(s=>Math.abs(x-s.x)<s.w/2+m),nearEW=(z,m)=>DUSK_EW.some(s=>Math.abs(z-s.z)<s.w/2+m);
   const carOK=(x,z,hx,hz)=>!duskReserved(x-hx,z-hz,x+hx,z+hz);
   const vkind=()=>{const r=drand();return r<.55?0:r<.8?1:2;},VCOL=[0x8a1c1c,0x1d3a66,0xd8d8d2,0x1b1b1e,0x6b6f75,0x2e5a3a,0xb8862a,0x5b2a5e];
@@ -607,6 +619,7 @@ function duskGroundTex(){const L=duskLayout(),N=BIGTEX?4096:2048,W=Math.max(HALF
   for(const d of L.hdrives||[])R(d.x0,d.z-1.5,d.x1,d.z+1.5,'#6c6963');for(const d of L.hwalks||[])R(d.x0,d.z-.6,d.x1,d.z+.6,'#6f6b64');
   for(const a of L.alleys)R(a.x0,a.z-a.w/2,a.x1,a.z+a.w/2,'#34332f');
   paintSpots(R,g,X,Z,S);
+  for(const [za,zb,sa,sb] of[[-56.6,-47.4,-56.5,-52],[-30.6,-21.4,-26,-21.5]]){R(15,za,45.5,zb,'#2c2d31');g.fillStyle='#d8d8d0';for(let i=0;i<10;i++)g.fillRect(X(18.05+i*2.9)-.08*S,Z(sa),.16*S,(sb-sa)*S);}   /* chapel lots */
   {R(-35,138.3,-13,164.7,'#2c2d31');g.fillStyle='#d8d8d0';   /* bank lot: asphalt, stall lines, concrete walk + entry apron, brighter grass beds */
     for(let i=0;i<8;i++){const x=-34.85+i*2.9;g.fillRect(X(x)-.08*S,Z(139.5),.16*S,6.5*S);g.fillRect(X(x)-.08*S,Z(156.5),.16*S,7*S);}
     for(const [x0,x1] of[[-54,-45.6],[-42.4,-35.6]])R(x0,138.4,x1,144.6,'#3f5e30');
