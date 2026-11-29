@@ -174,7 +174,7 @@ body.playing #buildTag{display:none}
   <div class="tb" id="tMute" data-key="KeyM" data-tap="1">🔊</div>
   <div class="tb" id="tPause" data-key="KeyP" data-tap="1">II</div>
 </div>
-<div id="buildTag">BUILD 1129-1519</div>
+<div id="buildTag">BUILD 1129-1529</div>
 <div id="rotate"><img src="icons/icon-180.png" alt=""><div>TURN YOUR PHONE SIDEWAYS</div></div>
 
 <div id="hud">
@@ -742,6 +742,7 @@ function duskLayout(){if(DL)return DL;const _dn=SPOTS.donut;SPOTS.donut=DONUT_OL
     {const A=AUTO,inA=(x,z)=>x>A.x0&&x<A.x1&&z>A.z0&&z<A.z1;   /* auto care corner: drop the 2 houses, park 3 cars */
       DL.houses=DL.houses.filter(h=>!inA(h.x,h.z));DL.drives=DL.drives.filter(d=>!inA(d.x,(d.z0+d.z1)/2));DL.walks=DL.walks.filter(d=>!inA(d.x,(d.z0+d.z1)/2));
       DL.trees=DL.trees.filter(t=>!inA(t.x,t.z));DL.fences=DL.fences.filter(f=>f.side?!inA(f.x,(f.z0+f.z1)/2):!inA((f.x0+f.x1)/2,f.z));DL.dumpsters=DL.dumpsters.filter(b=>!inA(b.x,b.z));
+      DL.cars=DL.cars.filter(c=>!(c.x>-43&&c.x<-11&&c.z>-1&&c.z<4));   /* no street parking in front of the shop driveway, so the mechanics' tires can roll out */
       DL.cars.push({x:-30,z:16.7,y:1.72,ry:0,kind:0,col:0x6a1c22},{x:-35,z:16.6,y:1.6,ry:0,kind:0,col:0x2a4a7a},{x:-35,z:9.3,ry:.05,kind:1,col:0xd8d8d2},{x:-14.8,z:19.5,ry:Math.PI,kind:0,col:0x1d3a66});}   /* in the oil bay, waiting at the tire bay, parked by the office */
     /* old donut lot -> houses + trees (own RNG, same recipe as the town's houses) */
     let ds=9631;const r=()=>(ds=(ds*16807)%2147483647)/2147483647,rr=(a,b)=>a+r()*(b-a);const PAL=[0xc9b89a,0xa9b8c4,0x9fae8f,0xc7a39a,0xd8d2c4,0xb8a07c,0x8f9eb0,0xc4b38c],ROOF=[0x3b3733,0x4a2f2a,0x2f3438,0x5a4a3a];
@@ -1544,7 +1545,31 @@ const _TAT_G={};function tatGeo(snake){const k=snake?1:0;if(_TAT_G[k])return _TA
       quad(M.clone().multiply(_pm(0,0,hd,0,0,0)),.12,h,768/1024,896/1024,0,1);quad(M.clone().multiply(_pm(0,0,-hd,0,Math.PI,0)),.12,h,768/1024,896/1024,0,1);}}   /* front + back of the arm */
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.computeVertexNormals();return (_TAT_G[k]=g);}
 let _PATCH_M=null;const PATCH_G=(()=>{const g=new THREE.PlaneGeometry(.34,.34);g.rotateY(Math.PI);g.translate(0,1.31,-.162);return g;})();
-function thugGeos(role,vi){if(role==='biker')return bikerGeos(vi);if(role==='bouncer'||role==='lady')return clubGeos(role,vi);const k=role+vi;if(_THG[k])return _THG[k];
+/* AUTO CARE mechanics (user 2026-11-29, original low-poly design after the user's coverall photo): dark grey zip-front coveralls with a pointed
+   collar, zipped chest pockets, white name patch, waist seam, red shop rag in the back pocket, grease smudges, black work boots; every other
+   man wears a navy cap. Arms held forward-low to push a tire. */
+function mechGeos(vi){const k='mech'+vi;if(_THG[k])return _THG[k];
+  const SK=[0xc89870,0x8a5a3a,0xf0c8a0,0x5a3a26,0xb07a50][vi%5],HAIR=[0x2a1a12,0x111111,0x6a4428,0x0e0b0a,0x3a2418][vi%5],COV=0x45484d,SEAM=0x2f3135,ZIP=0xc0c4c8,BOOT=0x141414;
+  const cap=vi%2?[{geo:USPH,col:0x1d2a44,m:_ps(0,1.855,-.01,.215,.12,.235)},{geo:UBOX,col:0x1d2a44,m:_pm(0,1.84,.175,-.12,0,0).multiply(_ps(0,0,0,.2,.022,.15))},{geo:UBOX,col:0xd8d8d0,m:_ps(0,1.9,.17,.05,.03,.01)}]:null;
+  const base=[...torsoItems(COV,COV,SEAM),{geo:UBOX,col:SEAM,m:_ps(0,1.045,.125,.4,.012,.01)},   /* coverall body, centre zip placket, waist seam */
+    {geo:UBOX,col:0x2a2b2e,m:_ps(0,1.535,.128,.085,.07,.01)},...[-1,1].map(sx=>({geo:UBOX,col:COV,m:_pm(sx*.075,1.56,.13,-.35,0,sx*.55).multiply(_ps(0,0,0,.11,.065,.016))})),   /* t-shirt V, pointed collar */
+    ...[-1,1].flatMap(sx=>[{geo:UBOX,col:SEAM,m:_ps(sx*.105,1.4,.138,.13,.13,.006)},{geo:UBOX,col:ZIP,m:_pm(sx*.105,1.43,.143,0,0,sx*.38).multiply(_ps(0,0,0,.11,.012,.006))},{geo:USPH,col:ZIP,m:_ps(sx*.06,1.41,.146,.012,.012,.006)}]),   /* zipped chest pockets */
+    {geo:USPH,col:0xe8e8e4,m:_ps(-.105,1.33,.142,.06,.03,.006)},{geo:UBOX,col:0xb01818,m:_ps(-.105,1.33,.146,.06,.008,.004)},   /* name patch */
+    {geo:USPH,col:0x26272a,m:_ps(.07,1.18,.13,.05,.035,.01)},{geo:USPH,col:0x26272a,m:_ps(-.12,1.08,.12,.035,.03,.01)},   /* grease smudges */
+    {geo:UBOX,col:0xb01818,m:_pm(.11,.86,-.13,.1,0,.08).multiply(_ps(0,0,0,.08,.2,.015))},   /* red shop rag in the back pocket */
+    ...headItems(SK,HAIR,0x1a1a1a,cap)];
+  if(vi%3===0)base.push({geo:USPH,col:0x2a2018,m:_ps(0,1.69,.065,.15,.07,.11)});   /* stubble beard */
+  const up=[...upperItems(COV,.135),{geo:UBOX,col:SEAM,m:_ps(.07,-.1,0,.01,.12,.08)}],fo=[...foreItems(COV,.12),{geo:cylG(.062,.062,.04,10),col:SEAM,m:_pm(0,-.28,.02)}];   /* sleeves, cuffs */
+  const b=base.slice();for(const s of[-1,1]){const S=_pm(s*.29,1.47,0,-.75,0,s*.08),E=S.clone().multiply(_pm(0,-.31,0,-.55,0,0));   /* arms reach forward-low to push the tire */
+    for(const a of up)b.push({geo:a.geo,col:a.col,m:S.clone().multiply(a.m)});for(const a of fo)b.push({geo:a.geo,col:a.col,m:E.clone().multiply(a.m)});b.push({geo:USPH,col:SK,m:E.clone().multiply(_ps(0,-.35,.02,.075,.1,.07))});}
+  const th=[...thighItems(COV),{geo:UBOX,col:SEAM,m:_ps(.05,-.2,.1,.008,.3,.006)}],sh=[...shinItems(COV,BOOT).map(x=>x.col===0xd8d8d0?{...x,col:0x0a0a0a}:x),{geo:rboxL(.17,.12,.2,.04),col:BOOT,m:_pm(0,-.4,.02)}];   /* pocket seam, black work boots */
+  return (_THG[k]={body:mergeColored(b),leg:mergeColored(th),shin:mergeColored(sh),corpse:spreadCorpse(base,up,fo,SK,th,sh)});}
+/* rolling fire tire (user 2026-11-29, after the user's burning-tire picture): detailed tire on a 5-spoke silver rim, axis = y before rotation */
+let _ROLL=null;function rollGeo(){if(_ROLL)return _ROLL;const it=[{geo:TIRE_G,col:0x1c1c1e,m:_pm(0,0,0)},{geo:cylG(.215,.215,.17,24),col:0x6a7076,m:_pm(0,0,0)},{geo:cylG(.2,.2,.175,24),col:0x2a2c30,m:_pm(0,0,0)},
+    {geo:cylG(.05,.05,.19,10),col:0xc8ccd2,m:_pm(0,0,0)},{geo:cylG(.025,.025,.2,8),col:0x2a2c30,m:_pm(0,0,0)}];
+  for(let i=0;i<10;i++){const a=i/10*Math.PI*2;it.push({geo:UBOX,col:0xc8ccd2,m:_pm(Math.cos(a)*.12,.06,Math.sin(a)*.12,0,-a,0).multiply(_ps(0,0,0,.16,.025,.028))});}   /* 5 split spokes */
+  return (_ROLL={g:mergeColored(it),mat:new THREE.MeshStandardMaterial({vertexColors:true,roughness:.55,metalness:.35})});}
+function thugGeos(role,vi){if(role==='biker')return bikerGeos(vi);if(role==='bouncer'||role==='lady')return clubGeos(role,vi);if(role==='mechanic')return mechGeos(vi);const k=role+vi;if(_THG[k])return _THG[k];
   const MO=role==='molotov',SHIRT=MO?0x18181b:[0x2a2c30,0x6a1c1c,0x22365a,0x3d4a2a,0x5a4a32][vi],PANTS=MO?0x111113:[0x1e2a3c,0x2a2a2a,0x3a3328,0x232326,0x2c3440][vi],SKIN=[0xc89870,0x8a5a3a,0xf0c8a0,0x5a3a26,0xb07a50][vi],HAND=MO?0x0e0e10:SKIN,GUN=0x0d0d0f,DK=0x141416;   /* Molotov throwers: all black hoodie, pants, gloves, ski-mask (user 2026-11-27) */
   const cap=role==='guard'?[{geo:USPH,col:0x22262c,m:_ps(0,1.86,0,.235,.17,.25)},{geo:UBOX,col:0x22262c,m:_ps(0,1.84,.02,.48,.03,.5)}]
     :role==='gun'?[{geo:USPH,col:DK,m:_ps(0,1.84,-.01,.215,.15,.235)},{geo:UBOX,col:DK,m:_ps(0,1.835,.17,.2,.025,.16)}]
@@ -1739,6 +1764,42 @@ function clubMove(u,P,dt){if(u.role==='bouncer'){u.vel.set(0,0,0);return false;}
     if(!flee)u.wait=rand(1.5,5);return false;}
   const sp=u.panic>0?4.4:near?3.6:u.walkSp;u.vel.set(dx/d*sp,0,dz/d*sp);u.pos.addScaledVector(u.vel,dt);return true;}
 function spawnBikers(){for(let k=0;k<18;k++){const sp=LOT_SPOTS[k%LOT_SPOTS.length],u=makeThug('biker',sp.x+rand(-1,1),sp.z+rand(-1,1),0,k);u.walkSp=rand(1.1,1.5);u.runner=k%2===0;u.wait=rand(0,6);u.inside=k%5===0?rand(1,8):0;if(u.inside>0)u.mesh.visible=false;}}
+/* mechanics (user 2026-11-29): 5 stand in the auto care lot holding a tire; when the mech comes in range they lean in, the tire bursts into
+   flames and they roll it at the mech. It trails fire and black smoke and bursts exactly like a Molotov (same fireball, ground fire, damage, smoke). */
+const ROLLERS=[];
+function spawnMechanics(){const RG=rollGeo();[[-38.6,8.6],[-33.2,9.6],[-28.2,8.2],[-23.6,9.5],[-17.4,8.2]].forEach(([x,z],k)=>{const u=makeThug('mechanic',x,z,0,k);u.hp=u.maxHp=25;u.face0=u.heading=Math.PI;u.cd=rand(1,4);u.home=new THREE.Vector3(x,0,z);
+    const h=new THREE.Group();h.position.set(0,.47,.66);const tm=new THREE.Mesh(RG.g,RG.mat);tm.rotation.z=Math.PI/2;tm.scale.setScalar(1.35);tm.castShadow=true;h.add(tm);
+    h.fl=[0,1,2].map(i=>{const f=new THREE.Sprite(FLAME_SPR);f.center.set(.5,.05);f.position.set((i-1)*.12,.15+.2*(i%2),(i-1)*.15);f.visible=false;h.add(f);return f;});u.mesh.add(h);u.held=h;});}
+function mechUpdate(u,P,dt,dx,dz,d){u.vel.set(0,0,0);u.legs[0].rotation.x=u.legs[1].rotation.x=0;u.legs[0].children[0].rotation.x=u.legs[1].children[0].rotation.x=0;
+  const aggro=P.alive&&u.los&&d<48,face=aggro?Math.atan2(dx,dz):u.face0;let df=face-u.heading;df=Math.atan2(Math.sin(df),Math.cos(df));u.heading+=clamp(df,-5*dt,5*dt);
+  u.mesh.position.copy(u.pos);u.mesh.rotation.y=u.heading;
+  if(u.throwT>0){u.throwT-=dt;const k=1-u.throwT/.8;u.mesh.rotation.x=.32*Math.sin(Math.min(1,k)*Math.PI*.9);   /* lean in, shove */
+    for(const f of u.held.fl){f.visible=true;f.scale.set(.5+Math.random()*.25,.8+Math.random()*.5,1);}
+    if(u.throwT<=0){rollTire(u,P);u.held.visible=false;for(const f of u.held.fl)f.visible=false;u.cd=rand(6,8);u.mesh.rotation.x=0;}return;}
+  u.mesh.rotation.x=0;u.cd-=dt;if(u.cd<4.5)u.held.visible=true;   /* grabs the next tire */
+  if(aggro&&u.cd<=0&&Math.abs(df)<.3){u.throwT=.8;u.held.visible=true;fireWhoosh(u.pos);}}
+function rollTire(u,P){const RG=rollGeo(),R=.47,root=new THREE.Group(),spin=new THREE.Group(),tm=new THREE.Mesh(RG.g,RG.mat);tm.rotation.z=Math.PI/2;tm.scale.setScalar(1.35);tm.castShadow=true;spin.add(tm);root.add(spin);
+  const fl=[];for(let i=0;i<6;i++){const f=new THREE.Sprite(FLAME_SPR);f.center.set(.5,.05);const a=i/6*Math.PI*2;f.position.set((i%2-.5)*.25,Math.max(-.1,Math.sin(a)*.42),Math.cos(a)*.42);root.add(f);fl.push(f);}   /* flames wrapped round the tire */
+  const fw=new THREE.Vector3(Math.sin(u.heading),0,Math.cos(u.heading)),pos=new THREE.Vector3(u.pos.x+fw.x*1.1,R,u.pos.z+fw.z*1.1);
+  const T=Math.hypot(P.pos.x-pos.x,P.pos.z-pos.z)/12,tx=P.pos.x+P.vel.x*T*.5-pos.x,tz=P.pos.z+P.vel.z*T*.5-pos.z,L=Math.hypot(tx,tz)||1;
+  root.position.copy(pos);scene.add(root);ROLLERS.push({root,spin,fl,pos,dir:new THREE.Vector3(tx/L,0,tz/L),sp:12,life:5,t:0,R});}
+function updateRollers(dt){const P=player;for(let i=ROLLERS.length-1;i>=0;i--){const r=ROLLERS[i];r.life-=dt;r.t+=dt;
+    if(r.down!==undefined){r.down+=dt;const k=Math.min(1,r.down/.45),e=k*k,bz=k<1?0:Math.max(0,Math.sin((r.down-.45)*14)*.05*Math.max(0,1-(r.down-.45)*3));   /* hit: stops, tips onto its side with a little bounce, burns out, disappears (user 2026-11-29) */
+      r.root.rotation.z=r.side*e*Math.PI/2;r.pos.y=r.R+(.17-r.R)*e+bz;r.root.position.copy(r.pos);const END=r.miss?6:2.4,out=r.miss?clamp((END-r.down)/1.3,0,1):Math.max(0,1-r.down/2.2);
+      for(const f of r.fl)f.scale.set((.6+Math.random()*.4)*out*(r.miss?1.3:1),(.9+Math.random()*.8)*out*(r.miss?1.4:1),1);
+      if(Math.random()<dt*(r.miss?20:10)*out)puff(_c.set(r.pos.x+rand(-.3,.3),.6+rand(0,.6),r.pos.z+rand(-.3,.3)),Math.random()<.6?0x111111:0x1e1c1c,r.miss?rand(.8,1.2):rand(.5,.8),r.miss?rand(2.6,4):rand(1.4,2.2),r.miss?rand(1.6,2.6):rand(.8,1.3),rand(-.3,.3),r.miss?rand(2,4):rand(1,2.5),rand(-.3,.3));   /* missed: thick black rubber smoke */
+      if(r.miss)for(let n=0;n<2;n++)if(Math.random()<dt*9*out)dustP(r.pos.x+rand(-.4,.4),.5+rand(0,.5),r.pos.z+rand(-.4,.4),{color:[0x0c0c0d,0x151516,0x1e1e20][Math.floor(Math.random()*3)],life:rand(2,3.2),a:rand(.9,1.4),b:rand(4,7),drag:.5,rot:rand(-.6,.6),alpha:.75*out,vx:rand(-.4,.4),vy:rand(2,3.5),vz:rand(-.4,.4)});   /* dense black smoke column */
+      if(r.miss&&Math.random()<dt*8*out)spawnFlame(r.pos.x+rand(-.5,.5),0,r.pos.z+rand(-.5,.5),rand(.6,1.1));if(r.miss&&Math.random()<dt*3*out)fireSpark(r.pos.x,r.pos.z);
+      if(r.down>END){const sc=Math.max(0,1-(r.down-END)/.4);r.root.scale.setScalar(sc);if(sc<=0){scene.remove(r.root);ROLLERS.splice(i,1);}}continue;}
+    if(P.alive){const tx=P.pos.x-r.pos.x,tz=P.pos.z-r.pos.z,L=Math.hypot(tx,tz)||1,cr=r.dir.x*tz/L-r.dir.z*tx/L,a=clamp(cr,-1,1)*.5*dt;const c=Math.cos(a),s=Math.sin(a),x=r.dir.x*c-r.dir.z*s,z=r.dir.x*s+r.dir.z*c;r.dir.set(x,0,z);}   /* drifts toward the mech a little */
+    if(r.life<1.4)r.sp=Math.max(0,r.sp-11*dt);r.pos.addScaledVector(r.dir,r.sp*dt);   /* missed: slows down */r.pos.y=r.R+Math.abs(Math.sin(r.t*9))*.04;r.root.position.copy(r.pos);r.root.rotation.y=Math.atan2(r.dir.x,r.dir.z);r.spin.rotation.x+=r.sp/r.R*dt;
+    for(const f of r.fl)f.scale.set(.7+Math.random()*.45,1.1+Math.random()*.9,1);
+    if(Math.random()<dt*22)puff(_c.set(r.pos.x+rand(-.3,.3),r.pos.y+rand(.6,1.2),r.pos.z+rand(-.3,.3)),Math.random()<.7?0x1e1c1c:0x3a3434,rand(.5,.9),rand(1.6,2.6),rand(.8,1.4),rand(-.3,.3),rand(1.5,3),rand(-.3,.3));   /* black rubber smoke */
+    if(Math.random()<dt*14)puff(_c.set(r.pos.x,r.pos.y+.3,r.pos.z),Math.random()<.5?0xff6a1a:0xffb040,.35,.9,.3,0,rand(1,2.5),0);
+    if(Math.random()<dt*10)spawnFlame(r.pos.x-r.dir.x*.6,0,r.pos.z-r.dir.z*.6,rand(.5,.9));if(Math.random()<dt*6)fireSpark(r.pos.x,r.pos.z);   /* burning trail + embers */
+    const hitP=P.alive&&P.pos.y<2.5&&Math.hypot(P.pos.x-r.pos.x,P.pos.z-r.pos.z)<P.r+.7;
+    if(hitP){molotovBurst(r.pos,true);r.down=0;r.side=Math.random()<.5?-1:1;}   /* hit the mech: Molotov burst, then tips over */
+    else if(r.sp<.6||r.life<=0||insideBuilding(_th.set(r.pos.x+r.dir.x*.5,r.pos.y,r.pos.z+r.dir.z*.5))){r.down=0;r.miss=true;r.side=Math.random()<.5?-1:1;}}}   /* missed (user 2026-11-29): no burst, stops, lies flat, burns in black smoke + fire, disappears */
 function throwMolotov(u,P){const hand=u.fore.localToWorld(_th.set(0,-.49,0)).clone(),T=clamp(Math.hypot(P.pos.x-u.pos.x,P.pos.z-u.pos.z)/17,.8,1.9),G=22;
   const tx=P.pos.x+P.vel.x*T*.55+rand(-2.2,2.2),tz=P.pos.z+P.vel.z*T*.55+rand(-2.2,2.2),ty=Math.max(0,P.pos.y);
   const m=new THREE.Group();const btl=new THREE.Mesh(MOLO_G,MOLO_MAT);btl.scale.setScalar(1.5);m.add(btl);
@@ -1905,10 +1966,10 @@ function firePt(S,out){let W=0;for(const q of S)W+=q.w;let u=Math.random()*W,q=S
   const gx=(Math.random()+Math.random()-1)*q.r,gz=(Math.random()+Math.random()-1)*q.r;out.x=q.x+gx;out.z=q.z+gz;return Math.max(.35,1-Math.hypot(gx,gz)/(q.r*1.2))*q.w/1.6;}   /* centre of a hot spot burns tallest */
 const _fp={x:0,z:0};
 function fireSpark(x,z){const sk=SPARKS[sparkI=(sparkI+1)%SPARK_N],a=Math.random()*6.283,sp=rand(.5,2.5);sk.p.set(x,rand(.3,1.4),z);sk.v.set(Math.cos(a)*sp,rand(5,11),Math.sin(a)*sp);sk.life=sk.max=rand(.4,1.1);}   /* sparks crackling up out of the fire */
-function molotovBurst(p){const g=_th2.set(p.x,Math.max(.3,p.y),p.z);
+function molotovBurst(p,noGlass){const g=_th2.set(p.x,Math.max(.3,p.y),p.z);
   fireballBurst(g.x,g.y,g.z);const S=fireSpots(p.x,p.z);for(let i=0;i<12;i++){const h=firePt(S,_fp);spawnFlame(_fp.x,0,_fp.z,rand(.8,1.7)*(.6+.6*h));}   /* fireball bursting apart with sparks, then burning ground flames */
   for(let i=0;i<6;i++)puff(_c.set(g.x+rand(-2,2),g.y+rand(2,4),g.z+rand(-2,2)),0x2a1e18,3,7,rand(1.4,2.2),rand(-1,1),rand(2,4),rand(-1,1));
-  glassBreak(g);fireWhoosh(g);
+  if(!noGlass)glassBreak(g);fireWhoosh(g);
   const P=player;if(P.alive&&Math.hypot(P.pos.x-p.x,P.pos.z-p.z)<4.8&&P.pos.y<3){damage(P,14+DIFF.level*.8,RED,false,false);P.smokeT=5;}   /* mech smokes for 5 s (user 2026-11-27) */
   FIRES.push({x:p.x,z:p.z,t:4.5,tick:0,S});}
 function updateThugs(dt,t){const P=player;
@@ -1916,13 +1977,14 @@ function updateThugs(dt,t){const P=player;
     for(let n=0;n<3;n++)if(Math.random()<dt*14*(.4+.6*k)){const c=[0x1c1c1e,0x2a2a2d,0x3a3a3e][Math.floor(Math.random()*3)];
       dustP(P.pos.x+rand(-1.1,1.1),P.pos.y+P.hy+rand(-.6,1.4),P.pos.z+rand(-1.1,1.1),{color:c,life:rand(1.6,2.6),a:rand(.8,1.4),b:rand(3.5,6),drag:.6,rot:rand(-.6,.6),alpha:.2+.45*k,vx:rand(-.4,.4),vy:rand(1.5,3),vz:rand(-.4,.4)});}
     if(P.smokeT>3.5&&Math.random()<.3)puff(_c.set(P.pos.x+rand(-1,1),P.pos.y+P.hy+rand(-.5,1),P.pos.z+rand(-1,1)),Math.random()<.5?0xff6a1a:0xffb040,rand(.3,.6),rand(1,2),rand(.3,.5),0,rand(1,3),0);}updateCorpses(dt);updateFlames(dt);updateBlast(dt);
-  if(BOSS&&BOSS.alive&&P.alive){DUSK_DYN.thugT=(DUSK_DYN.thugT??3)-dt;if(DUSK_DYN.thugT<=0){DUSK_DYN.thugT=lerp(6,2.2,(DIFF.level-1)/9);if(THUGS.filter(u=>u.alive&&u.role!=='guard'&&u.role!=='biker'&&u.role!=='bouncer'&&u.role!=='lady').length<thugCap())spawnThug();}}
+  if(BOSS&&BOSS.alive&&P.alive){DUSK_DYN.thugT=(DUSK_DYN.thugT??3)-dt;if(DUSK_DYN.thugT<=0){DUSK_DYN.thugT=lerp(6,2.2,(DIFF.level-1)/9);if(THUGS.filter(u=>u.alive&&u.role!=='guard'&&u.role!=='biker'&&u.role!=='bouncer'&&u.role!=='lady'&&u.role!=='mechanic').length<thugCap())spawnThug();}}
   for(let i=THUGS.length-1;i>=0;i--){const u=THUGS[i];if(!u.alive){THUGS.splice(i,1);continue;}
     if(u.frozen>0){u.frozen-=dt;continue;}
     if(P.alive&&P.pos.y<2&&Math.abs(u.pos.y-P.pos.y)<2&&Math.hypot(P.pos.x-u.pos.x,P.pos.z-u.pos.z)<2.2){kill(u,BLUE,true);continue;}   /* stepped on / walked through (user 2026-11-27: 2.2, was 1.9) */
-    const dx=P.pos.x-u.pos.x,dz=P.pos.z-u.pos.z,d=Math.hypot(dx,dz),range=u.role==='molotov'?32:u.role==='guard'||u.role==='biker'?80:55;
+    const dx=P.pos.x-u.pos.x,dz=P.pos.z-u.pos.z,d=Math.hypot(dx,dz),range=u.role==='molotov'?32:u.role==='mechanic'?48:u.role==='guard'||u.role==='biker'?80:55;
     u.think-=dt;if(u.think<=0){u.think=.3;u.los=P.alive&&d<range&&losClear(_th.set(u.pos.x,u.pos.y+1.6,u.pos.z),center(P,_th2),P.r);}
     let moving=false;
+    if(u.role==='mechanic'){mechUpdate(u,P,dt,dx,dz,d);continue;}
     if(u.role==='bouncer'||u.role==='lady'){moving=clubMove(u,P,dt);u.los=false;}
     else if(u.role==='biker'){if(u.club?clubBikerMove(u,P,dt):bikerMove(u,P,dt))continue;moving=u.vel.lengthSq()>.2;if(!u.aggro)u.los=false;}
     else if(u.role!=='guard'&&P.alive&&!(u.los&&(u.role!=='molotov'||d>7))){const sp=d>45?5.2:3.3;moveGround(u,P.pos,u.role==='molotov'?22:30,sp,dt);moving=u.vel.lengthSq()>.2;}
@@ -1942,7 +2004,7 @@ function updateThugs(dt,t){const P=player;
     b.smokeT-=dt;if(b.smokeT<=0){b.smokeT=.05;puff(b.pos,0xff8a2a,.35,.9,.25);}
     const P2=player,hitP=P2.alive&&b.pos.distanceTo(center(P2,_th))<2.6;
     if(b.pos.y<=0||hitP||insideBuilding(b.pos)||b.life<=0){molotovBurst(b.pos);scene.remove(b.m);b.m.children[0].material.dispose();MOLOTOVS.splice(i,1);}}
-  fireAudio(dt);
+  updateRollers(dt);fireAudio(dt);
   for(let i=FIRES.length-1;i>=0;i--){const f=FIRES[i];f.t-=dt;if(f.t<=0){FIRES.splice(i,1);continue;}const k=Math.min(1,f.t/1.5);
     for(const q of f.S){q.x+=rand(-1,1)*dt*.8;q.z+=rand(-1,1)*dt*.8;q.w=clamp(q.w+rand(-1,1)*dt*1.2,.25,1.8);}   /* hot spots drift and flare up / die down */
     const nF=Math.floor(Math.random()*4.2*k);for(let j=0;j<nF;j++){const h=firePt(f.S,_fp);spawnFlame(_fp.x,0,_fp.z,rand(.7,1.7)*(.55+.75*h)*(.6+.4*k)*(Math.random()<.07?1.6:1));}   /* uneven bursts, now and then a tall flare */
@@ -2692,7 +2754,7 @@ function gateBreach(e){const T=GATE_BLOCK;let i=buildings.indexOf(T);if(i>=0)bui
   for(let k=0;k<8;k++)setTimeout(()=>{explosion(_bt.set(rand(-9,9),rand(1,14),WALL_Z+rand(-1,3)),rand(4,8));},k*130);
   setTimeout(()=>{explosion(_bt.set(0,7,WALL_Z+2),12);camShake=Math.max(camShake,1.2);},1000);
   feed('GATE BREACHED! Get in there and destroy the boss!','b');}
-function duskBegin(){const l=diffLevel;spawnBikers();spawnClub();for(const a of BOSS_RIG.arms)a.ent.hitsMax=10+l;   /* stronger arms (user 2026-11-26): 15 hits at level 5 */GATE.hitsMax=12+l;   /* stronger gate (user 2026-11-26): 17 missile / cannon hits at level 5, 22 at level 10 */BOSS.hitsMax=Math.round(60+l*6);   /* boss takes more hits (user 2026-11-27): 66 at level 1, 90 at 5, 120 at 10 (was 44 / 60 / 80) */
+function duskBegin(){const l=diffLevel;spawnBikers();spawnClub();spawnMechanics();for(const a of BOSS_RIG.arms)a.ent.hitsMax=10+l;   /* stronger arms (user 2026-11-26): 15 hits at level 5 */GATE.hitsMax=12+l;   /* stronger gate (user 2026-11-26): 17 missile / cannon hits at level 5, 22 at level 10 */BOSS.hitsMax=Math.round(60+l*6);   /* boss takes more hits (user 2026-11-27): 66 at level 1, 90 at 5, 120 at 10 (was 44 / 60 / 80) */
   const n=[2,2,3,3,4,4,5,6,7,8][l-1];for(let i=0;i<n;i++)spawnVan(i);DUSK_DYN.vanN=n;   /* gang vans rise every level (user 2026-11-27; was 2..5) */
   for(let i=0;i<2;i++)spawnIceTruck();   /* exactly 2 ice-cream trucks in town at a time on every level (user 2026-11-27); each one that dies respawns 25 s later */
   rival.alive=false;rival.lives=0;rival.respawn=Infinity;rival.rig.root.visible=false;
@@ -5657,7 +5719,7 @@ function scanAirSolids(){scene.updateMatrixWorld(true);const skip=new Set([playe
   AIR_SOLIDS=buildings.concat(extra);return extra;}
 const AIR_EXTRA=scanAirSolids();
 if(DUSK&&/[?&]bossdie=/.test(location.search)){const sec=+(location.search.match(/bossdie=(\d+)/)||[0,20])[1];setTimeout(()=>{window.__game.bossDie();console.log('BOSSDIE');for(const w of[3,6,10,18])setTimeout(()=>console.log('MELT '+w+' '+JSON.stringify(window.__game.meltInfo())),w*1000);},sec*1000);}   /* test hook: ?bossdie=N kills the boss after N s */
-window.__game={riders:()=>RIDERS.map(r=>({x:+r.pos.x.toFixed(1),z:+r.pos.z.toFixed(1),turn:r.turn,los:r.los,dir:r.dir,snd:!!r.snd})),riderObjs:()=>RIDERS,bikers:()=>THUGS.filter(u=>u.role==='biker').map(u=>({x:+u.pos.x.toFixed(1),z:+u.pos.z.toFixed(1),in:u.inside>0,ag:!!u.aggro,los:!!u.los,alive:u.alive})),bikeInfo:()=>({n:BIKES.list.length,alive:BIKES.list.filter(b=>b.alive).length,deb:BIKES.deb.length}),bikeAt:i=>BIKES.list[i],crateN:()=>crates.length,thugs:()=>THUGS,audBad:()=>({bad:audBad,ok:SCRUB_OK,cut:audCut,log:audCutLog,trk:AUD_TRK.length}),icm:()=>({i:ICM.i,lvl:+ICM.lvl.toFixed(2),ctx:!!actx}),crushTruck:()=>{const t=DUSK_DYN.trucks&&DUSK_DYN.trucks.find(v=>v.alive);if(t)crushIceTruck(t);return t?{x:t.pos.x,z:t.pos.z}:null;},bossDie:()=>{if(BOSS&&!BOSS_RIG.dead)bossDeath(BOSS);return !!BOSS_RIG.melt;},meltInfo:()=>{const M=BOSS_RIG.melt;return M?{t:+M.t.toFixed(2),glass:!!GLASS_FLY,eyesClosed:!!(BOSS_RIG.pupils&&!BOSS_RIG.pupils[0].g.visible)}:null;},scene,fscreams:()=>FEMALE_BUFS.filter(Boolean).length,screams:()=>SCREAM_BUFS.filter(Boolean).length,women:()=>DUSK_DYN.pedGroups&&DUSK_DYN.pedGroups[1].peds,lab:()=>DUSK_DYN.lab&&DUSK_DYN.lab.crew,shoot:(f,t)=>fire('bullet',BLUE,f,t.clone().sub(f),5,{byPlayer:true,gatling:true}),dmg:(e,a,h=true)=>damage(e,a,BLUE,true,h),info:()=>({calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),portals,hoverLeg:HOVER_LEG,studio:()=>{for(const o of outposts)if(o.tag)o.tag.sp.removeFromParent();for(const b of bases)if(b.tag)b.tag.sp.removeFromParent();scene.fog=null;scene.background=new THREE.Color(0xffffff);for(const c of scene.children)if(c!==player.rig.root&&!c.isLight)c.visible=false;scene.add(new THREE.HemisphereLight(0xffffff,0x8a90a0,1.6));const k=new THREE.DirectionalLight(0xffffff,1.6);k.position.set(player.pos.x-20,player.pos.y+30,player.pos.z-25);k.target=player.rig.root;scene.add(k);},   // debug: white studio render of the player mech
+window.__game={rollers:()=>ROLLERS,riders:()=>RIDERS.map(r=>({x:+r.pos.x.toFixed(1),z:+r.pos.z.toFixed(1),turn:r.turn,los:r.los,dir:r.dir,snd:!!r.snd})),riderObjs:()=>RIDERS,bikers:()=>THUGS.filter(u=>u.role==='biker').map(u=>({x:+u.pos.x.toFixed(1),z:+u.pos.z.toFixed(1),in:u.inside>0,ag:!!u.aggro,los:!!u.los,alive:u.alive})),bikeInfo:()=>({n:BIKES.list.length,alive:BIKES.list.filter(b=>b.alive).length,deb:BIKES.deb.length}),bikeAt:i=>BIKES.list[i],crateN:()=>crates.length,thugs:()=>THUGS,audBad:()=>({bad:audBad,ok:SCRUB_OK,cut:audCut,log:audCutLog,trk:AUD_TRK.length}),icm:()=>({i:ICM.i,lvl:+ICM.lvl.toFixed(2),ctx:!!actx}),crushTruck:()=>{const t=DUSK_DYN.trucks&&DUSK_DYN.trucks.find(v=>v.alive);if(t)crushIceTruck(t);return t?{x:t.pos.x,z:t.pos.z}:null;},bossDie:()=>{if(BOSS&&!BOSS_RIG.dead)bossDeath(BOSS);return !!BOSS_RIG.melt;},meltInfo:()=>{const M=BOSS_RIG.melt;return M?{t:+M.t.toFixed(2),glass:!!GLASS_FLY,eyesClosed:!!(BOSS_RIG.pupils&&!BOSS_RIG.pupils[0].g.visible)}:null;},scene,fscreams:()=>FEMALE_BUFS.filter(Boolean).length,screams:()=>SCREAM_BUFS.filter(Boolean).length,women:()=>DUSK_DYN.pedGroups&&DUSK_DYN.pedGroups[1].peds,lab:()=>DUSK_DYN.lab&&DUSK_DYN.lab.crew,shoot:(f,t)=>fire('bullet',BLUE,f,t.clone().sub(f),5,{byPlayer:true,gatling:true}),dmg:(e,a,h=true)=>damage(e,a,BLUE,true,h),info:()=>({calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),portals,hoverLeg:HOVER_LEG,studio:()=>{for(const o of outposts)if(o.tag)o.tag.sp.removeFromParent();for(const b of bases)if(b.tag)b.tag.sp.removeFromParent();scene.fog=null;scene.background=new THREE.Color(0xffffff);for(const c of scene.children)if(c!==player.rig.root&&!c.isLight)c.visible=false;scene.add(new THREE.HemisphereLight(0xffffff,0x8a90a0,1.6));const k=new THREE.DirectionalLight(0xffffff,1.6);k.position.set(player.pos.x-20,player.pos.y+30,player.pos.z-25);k.target=player.rig.root;scene.add(k);},   // debug: white studio render of the player mech
   gt:()=>gt,spawnT:baseSpawn,diff:()=>({level:diffLevel,...DIFF}),rival,lock:()=>lockTarget,emp:()=>({charges:empCharges,cd:empCD}),dropCrate,crates,buildings,projs,hqButtons,hoverBots,deployHoverBot,laserBeams,camera,setCamHold:v=>{camHold=v;},setCamDist:d=>{camDistBase=d;},setFace:a=>{faceOff=a;},player,ents,outposts,bases,keys,setAim:(y,p)=>{yaw=y;pitch=p;},press:(k,v)=>{keys[k]=v;},mouse:(l,r)=>{mouseL=l;mouseR=r;}};
 
 // ---------------- headlight pool on the ground ahead of the player's mech (iPhone build)
@@ -5720,7 +5782,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll
 document.addEventListener('gesturestart',e=>e.preventDefault());
 window.__pb={get player(){return player},get yaw(){return yaw},get pitch(){return pitch},get keys(){return keys},get started(){return started},get over(){return over},hit:a=>damage(player,a,RED,false,true),get paused(){return paused},get scene(){return scene},get pool(){return HEAD_POOL}};   // read-only test hook
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
-function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1129-1519'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
+function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1129-1529'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});checkUpdate();
 }
 </script>
