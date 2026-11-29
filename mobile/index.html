@@ -174,7 +174,7 @@ body.playing #buildTag{display:none}
   <div class="tb" id="tMute" data-key="KeyM" data-tap="1">🔊</div>
   <div class="tb" id="tPause" data-key="KeyP" data-tap="1">II</div>
 </div>
-<div id="buildTag">BUILD 1129-0143</div>
+<div id="buildTag">BUILD 1129-0154</div>
 <div id="rotate"><img src="icons/icon-180.png" alt=""><div>TURN YOUR PHONE SIDEWAYS</div></div>
 
 <div id="hud">
@@ -1262,18 +1262,31 @@ function pistolItems(M){const BK=0x0e0f11,TOP=0x1c1d20,out=[],P=(geo,col,m)=>out
   P(UBOX,BK,_ps(0,-.033,.022,.02,.009,.055));P(UBOX,BK,_ps(0,-.016,.05,.02,.035,.009));P(UBOX,BK,_pm(0,-.014,.016,.35,0,0).multiply(_ps(0,0,0,.008,.026,.008)));   /* trigger guard + trigger */
   P(UBOX,BK,_ps(0,.056,-.07,.012,.008,.012));P(UBOX,BK,_ps(0,.056,.112,.006,.008,.008));return out;}   /* rear + front sights */
 function bikerGeos(vi){const k='biker'+vi;if(_THG[k])return _THG[k];const v=vi%3,SKIN=[0xe0b088,0xc89870,0xf0c8a0,0x8a5a3a,0xd8a878,0xb07a50][vi%6],JEANS=0x3a5888,BOOT=0x0e0e10,GUN=0x0d0d0f,VEST=0x151517;
-  const BAND=col=>[{geo:USPH,col,m:_ps(0,1.835,-.012,.222,.165,.242)},{geo:UBOX,col,m:_ps(0,1.805,.11,.3,.05,.03)},{geo:UBOX,col,m:_pm(.05,1.74,-.245,0,0,.4).multiply(_ps(0,0,0,.05,.13,.03))},{geo:UBOX,col,m:_ps(-.04,1.73,-.245,.05,.14,.03)}];
-  const HEAD=[[...BAND(0x111113),{geo:rboxL(.32,.3,.1,.04),col:0xb8a888,m:_pm(0,1.62,-.15)},{geo:UBOX,col:0x8a7a62,m:_ps(0,1.732,.116,.11,.025,.02)},{geo:UBOX,col:0x8a7a62,m:_ps(.05,1.7,.112,.02,.06,.02)},{geo:UBOX,col:0x8a7a62,m:_ps(-.05,1.7,.112,.02,.06,.02)}],   /* black bandana, long grey-blond hair, horseshoe moustache */
-    [...BAND(0xb0221c),{geo:UBOX,col:0x050505,m:_ps(0,1.797,.116,.17,.045,.02)},{geo:USPH,col:0x2a1a10,m:_ps(0,1.67,.055,.16,.15,.14)},{geo:rboxL(.3,.32,.1,.04),col:0x2a1a10,m:_pm(0,1.62,-.15)}],   /* red bandana, shades, full beard */
-    [{geo:USPH,col:0x3a3430,m:_ps(0,1.83,-.02,.215,.17,.235)},{geo:rboxL(.3,.26,.1,.04),col:0x3a3430,m:_pm(0,1.63,-.15)},{geo:USPH,col:0x6a6460,m:_ps(0,1.67,.055,.16,.15,.14)}]][v];   /* bare head, grey beard */
-  const torso=[{geo:rboxL(.38,.17,.24,.06),col:0x2a1a10,m:_pm(0,.99,0)},{geo:UBOX,col:0x9a9aa0,m:_ps(0,.99,.122,.07,.06,.01)},{geo:TORSO_G(),col:VEST,m:_pm(0,1.28,0).multiply(_ps(0,0,0,1.06,1,1.08))},
-    {geo:rboxL(.44,.1,.27,.05),col:VEST,m:_pm(0,1.53,0)},{geo:UBOX,col:SKIN,m:_ps(0,1.33,.15,.25,.46,.012)},{geo:UBOX,col:SKIN,m:_pm(0,1.42,.148,-.1,0,0).multiply(_ps(0,0,0,.42,.27,.012))},...[-1,1].map(sx=>({geo:rboxL(.15,.5,.03,.012),col:VEST,m:_pm(sx*.172,1.34,.17,-.06,0,sx*-.06)})),{geo:UBOX,col:0x2a2a2e,m:_ps(.1,1.3,.187,.006,.42,.006)},{geo:UBOX,col:0x2a2a2e,m:_ps(-.1,1.3,.187,.006,.42,.006)},{geo:UBOX,col:SKIN,m:_ps(0,1.62,0,.14,.06,.2)},...headItems(SKIN,0x3a3430,0x0e0e0e,HEAD)];   /* leather vest open over the bare chest */
+  /* bandanas (user photos 2026-11-29): red paisley do-rag tied at the back with hanging tails / black paisley headband over long hair */
+  const dots=(col,pts)=>pts.map(([x,y,z])=>({geo:USPH,col,m:_ps(x,y,z,.022,.022,.012)}));
+  const tails=(col,y,len)=>[-1,1].map(sx=>({geo:limbG(len,.034,.014,.006,1.5,.45),col,m:_pm(sx*.03,y-len/2,-.128,.22,0,sx*.22)}));
+  const DORAG=col=>[{geo:USPH,col,m:_ps(0,1.835,-.01,.224,.172,.246)},{geo:latheG([[.108,1.785],[.114,1.8],[.115,1.828],[.11,1.845]],1.08),col,m:_pm(0,0,0)},
+      {geo:USPH,col,m:_ps(0,1.8,-.128,.08,.065,.055)},...tails(col,1.79,.2),
+      ...dots(0xf2ece0,[[.07,1.9,.06],[-.06,1.91,.04],[.0,1.93,-.03],[.1,1.86,-.02],[-.1,1.86,.0],[.06,1.88,-.09],[-.05,1.89,-.1],[.03,1.82,.123],[-.06,1.82,.11],[.09,1.82,.08]])];
+  const HEADBAND=col=>[{geo:latheG([[.11,1.812],[.116,1.826],[.115,1.858],[.107,1.878]],1.08),col,m:_pm(0,0,0)},{geo:USPH,col,m:_ps(0,1.846,-.124,.06,.05,.045)},...tails(col,1.84,.12),
+      ...dots(0xf2f2f2,[-.9,-.6,-.3,0,.3,.6,.9].map(a=>[Math.sin(a)*.118,1.845,Math.cos(a)*.128]))];
+  const bell=(col,y0,y1,w,d=.5)=>({geo:latheG([[0,y0],[w*.5,y0+.01],[w*.85,y0+(y1-y0)*.18],[w,y0+(y1-y0)*.45],[w*.95,y1-.05],[0,y1]],d),col,m:_pm(0,0,-.075)});   /* rounded hair mass at the back of the head */
+  const HEAD=[[{geo:USPH,col:0xb8a888,m:_ps(0,1.835,-.015,.214,.172,.236)},bell(0xb8a888,1.47,1.86,.12,.42),...HEADBAND(0x101012),{geo:UBOX,col:0x8a7a62,m:_ps(0,1.732,.116,.11,.025,.02)},{geo:UBOX,col:0x8a7a62,m:_ps(.05,1.7,.112,.02,.06,.02)},{geo:UBOX,col:0x8a7a62,m:_ps(-.05,1.7,.112,.02,.06,.02)}],   /* black paisley headband over long grey-blond hair, horseshoe moustache */
+    [...DORAG(0xb0221c),bell(0x1a120c,1.55,1.8,.11,.55),{geo:UBOX,col:0x050505,m:_ps(0,1.797,.116,.17,.045,.02)},{geo:USPH,col:0x2a1a10,m:_ps(0,1.67,.055,.16,.15,.14)}],   /* red do-rag, shades, full beard */
+    [{geo:USPH,col:0x3a3430,m:_ps(0,1.83,-.02,.215,.17,.235)},bell(0x3a3430,1.58,1.84,.11,.55),{geo:USPH,col:0x6a6460,m:_ps(0,1.67,.055,.16,.15,.14)}]][v];   /* bare head, grey beard */
+  /* rounded body (user 2026-11-29: less boxy): smooth bare torso, shaped open leather vest with lining + stitched edge, jeans hips, wrap-around belt */
+  const VP=[[.215,1.02],[.214,1.13],[.229,1.25],[.252,1.37],[.258,1.46],[.215,1.545],[.12,1.588]],VO=.5,VD=.62,EDGE=[];
+  for(const sd of[-1,1])for(let i=0;i<VP.length-1;i++)for(const t of[0,.5]){const r=VP[i][0]+(VP[i+1][0]-VP[i][0])*t,y=VP[i][1]+(VP[i+1][1]-VP[i][1])*t;EDGE.push({geo:USPH,col:0x2a2a2e,m:_ps(sd*r*Math.sin(VO),y,r*Math.cos(VO)*VD,.026,.05,.026)});}
+  const torso=[{geo:latheG([[0,.86],[.19,.87],[.2,.93],[.2,.99],[0,1.0]],.62),col:JEANS,m:_pm(0,0,0)},{geo:latheG([[.207,.962],[.211,.98],[.211,1.015],[.207,1.032]],.62),col:0x2a1a10,m:_pm(0,0,0)},{geo:UBOX,col:0x9a9aa0,m:_ps(0,.995,.134,.07,.055,.012)},
+    {geo:latheG([[0,.98],[.2,.99],[.205,1.05],[.2,1.13],[.215,1.25],[.238,1.37],[.243,1.46],[.2,1.54],[.09,1.6],[0,1.61]],.6),col:SKIN,m:_pm(0,0,0)},
+    {geo:latheG(VP,VD,VO),col:VEST,m:_pm(0,0,0)},{geo:latheG(VP.map(([r,y])=>[r*.965,y]).reverse(),VD,VO),col:0x0a0a0b,m:_pm(0,0,0)},...EDGE,
+    ...[1.2,1.32].map(y=>({geo:USPH,col:0x9a9aa0,m:_ps(.105,y,.123,.02,.02,.01)})),{geo:USPH,col:SKIN,m:_ps(0,1.6,0,.15,.06,.13)},...headItems(SKIN,0x3a3430,0x0e0e0e,HEAD)];
   const shin=[...shinItems(JEANS,BOOT).map(x=>x.col===0xd8d8d0?{...x,col:0x0a0a0a}:x),{geo:limbG(.16,.08,.082,0,1,1.08),col:BOOT,m:_pm(0,-.38,.01)}];   /* black boots */
-  const b=torso.slice();for(const [s,ux,uz,fx,fz,hz] of[[1,.25,.12,.15,.36,.5],[-1,-.25,.16,-.12,.44,.62]]){b.push({geo:rboxL(.13,.33,.14,.05),col:SKIN,m:_pm(ux,1.37,uz,-1.05,0,s*.15)},{geo:rboxL(.11,.31,.12,.045),col:SKIN,m:_pm(fx,1.4,fz,-1.5,s*.35,0)},{geo:USPH,col:SKIN,m:_ps(s*.03,1.42,hz,.075,.09,.075)});
+  const b=torso.slice();for(const [s,ux,uz,fx,fz,hz] of[[1,.25,.12,.15,.36,.5],[-1,-.25,.16,-.12,.44,.62]]){b.push({geo:limbG(.33,.074,.062,.012),col:SKIN,m:_pm(ux,1.37,uz,-1.05,0,s*.15)},{geo:limbG(.31,.061,.05,.01),col:SKIN,m:_pm(fx,1.4,fz,-1.5,s*.35,0)},{geo:USPH,col:SKIN,m:_ps(s*.03,1.42,hz,.075,.09,.075)});
     /* tattoos (user 2026-11-28): sleeves / arm bands / forearm pieces in dark ink with red accents, different on every man and on each arm */
     const UA=_pm(ux,1.37,uz,-1.05,0,s*.15),FA=_pm(fx,1.4,fz,-1.5,s*.35,0),INK=[0x1e2a3a,0x22302a,0x2a2236][vi%3],RED=0x8a1a18,pat=(vi+(s>0?0:1))%3;
-    if(pat===0){b.push({geo:rboxL(.137,.24,.147,.05),col:INK,m:UA.clone().multiply(_pm(0,.03,0))});for(const [y,z] of[[-.1,.072],[.06,.073]])b.push({geo:UBOX,col:SKIN,m:UA.clone().multiply(_ps(0,y,z,.05,.035,.006))});}   /* full sleeve with skin gaps in the design */
-    else if(pat===1){b.push({geo:rboxL(.138,.045,.148,.02),col:INK,m:UA.clone().multiply(_pm(0,-.04,0))},{geo:rboxL(.138,.02,.148,.01),col:INK,m:UA.clone().multiply(_pm(0,-.1,0))});}   /* tribal arm band */
+    if(pat===0){b.push({geo:limbG(.24,.078,.07,.01),col:INK,m:UA.clone().multiply(_pm(0,.03,0))});for(const [y,z] of[[-.1,.072],[.06,.073]])b.push({geo:UBOX,col:SKIN,m:UA.clone().multiply(_ps(0,y,z,.05,.035,.006))});}   /* full sleeve with skin gaps in the design */
+    else if(pat===1){b.push({geo:limbG(.045,.075,.075),col:INK,m:UA.clone().multiply(_pm(0,-.04,0))},{geo:limbG(.02,.074,.074),col:INK,m:UA.clone().multiply(_pm(0,-.1,0))});}   /* tribal arm band */
     b.push({geo:UBOX,col:INK,m:FA.clone().multiply(_ps(s*.058,.02,0,.008,.15,.085))},{geo:UBOX,col:RED,m:FA.clone().multiply(_ps(s*.06,-.05,.012,.008,.05,.05))},{geo:UBOX,col:INK,m:FA.clone().multiply(_ps(0,.03,.063,.07,.12,.006))});   /* forearm piece (outer side + top) with a red rose */
     if(pat===2)b.push({geo:UBOX,col:INK,m:UA.clone().multiply(_ps(s*.068,.02,0,.008,.14,.1))},{geo:UBOX,col:RED,m:UA.clone().multiply(_ps(s*.07,-.02,0,.008,.06,.05))});}   /* shoulder piece */
   b.push(...pistolItems(_pm(0,1.47,.61).multiply(_ps(0,0,0,1.15,1.15,1.15))));   /* handgun gripped in both hands */
@@ -1321,10 +1334,10 @@ function clubGeos(role,vi){const k=role+vi;if(_THG[k])return _THG[k];let g;
     for(const sd of[-1,1])for(let i=0;i<COATP.length-1;i++){const [r0,y0]=COATP[i],[r1,y1]=COATP[i+1];for(const t of[0,.25,.5,.75]){const r=r0+(r1-r0)*t,y=y0+(y1-y0)*t,q=jit(i*5+t*7+sd*3),w=.062+.03*q;base.push({geo:USPH,col:q>.6?FUR:COAT,m:_ps(sd*(r*Math.sin(OPEN)-.012*q),y+.02*(q-.5),r*Math.cos(OPEN)*.72+.008,w,w*1.15,w*.85)});}}   /* fluffy fur down both front edges: dense, uneven puffs */
     for(let a=OPEN;a<=Math.PI*2-OPEN+.01;a+=.17){const q=jit(a*11);base.push({geo:USPH,col:q>.55?FUR:COAT,m:_ps(Math.sin(a)*.258,.61+.02*q,Math.cos(a)*.258*.72,.1+.04*q,.075+.03*q,.09)});}   /* fur hem */
     for(let a=OPEN*.75;a<=Math.PI*2-OPEN*.75+.01;a+=.28){const q=jit(a*5+1);base.push({geo:USPH,col:q>.5?FUR:COAT,m:_ps(Math.sin(a)*.155,1.555+.03*q,Math.cos(a)*.135,.14+.05*q,.12+.03*q,.13)});}   /* big fur collar */
-    const hair=[{geo:USPH,col:HAIR,m:_ps(0,1.835,-.025,.235,.2,.255)},{geo:latheG([[0,1.22],[.07,1.225],[.13,1.26],[.17,1.35],[.19,1.47],[.2,1.6],[.205,1.71],[.19,1.8],[.13,1.87],[0,1.9]],.62),col:HAIR,m:_pm(0,0,-.085)},   /* back hair: smooth bell, fullest at the shoulders, soft taper to the ends (user 2026-11-29: less boxy, a bit shorter) */
-      ...[-.11,-.035,.04,.11].map((x,i)=>({geo:USPH,col:HAIR,m:_ps(x,1.25+.025*((i*3)%2)-.01*(i%3),-.1,.1,.09,.09)})),   /* rounded tips */
-      {geo:latheG([[0,1.36],[.03,1.375],[.05,1.47],[.052,1.62],[.04,1.7],[0,1.74]],.8),col:HAIR,m:_pm(-.165,0,-.02)},   /* side strand */
-      {geo:latheG([[0,1.32],[.028,1.335],[.046,1.44],[.05,1.6],[.04,1.69],[0,1.73]],.75),col:HAIR,m:_pm(.158,0,.045)},   /* strand falling over the shoulder */{geo:USPH,col:HAIR,m:_ps(.06,1.86,.07,.15,.07,.12)}];   /* long hair, a strand over the shoulder, side-swept fringe */
+    const hair=[{geo:USPH,col:HAIR,m:_ps(0,1.835,-.025,.235,.2,.255)},{geo:latheG([[0,1.24],[.05,1.245],[.095,1.28],[.125,1.36],[.14,1.47],[.145,1.6],[.15,1.71],[.145,1.8],[.11,1.87],[0,1.9]],.5),col:HAIR,m:_pm(0,0,-.088)},   /* back hair: smooth bell, fullest at the shoulders, soft taper to the ends (user 2026-11-29: less boxy, a bit shorter) */
+      ...[-.075,-.02,.035,.08].map((x,i)=>({geo:USPH,col:HAIR,m:_ps(x,1.265+.022*((i*3)%2)-.01*(i%3),-.095,.065,.07,.055)})),   /* rounded tips */
+      {geo:latheG([[0,1.38],[.022,1.39],[.036,1.48],[.038,1.62],[.03,1.7],[0,1.74]],.7),col:HAIR,m:_pm(-.16,0,-.02)},   /* side strand */
+      {geo:latheG([[0,1.34],[.02,1.35],[.034,1.45],[.037,1.6],[.03,1.69],[0,1.73]],.7),col:HAIR,m:_pm(.152,0,.04)},   /* strand falling over the shoulder */{geo:USPH,col:HAIR,m:_ps(.06,1.86,.07,.15,.07,.12)}];   /* long hair, a strand over the shoulder, side-swept fringe */
     base.push(...headItems(SK,HAIR,0x1a2a3a,hair),{geo:UBOX,col:0xb01838,m:_ps(0,1.705,.104,.055,.018,.012)},...[-1,1].flatMap(sx=>[{geo:UBOX,col:0x050505,m:_ps(sx*.048,1.808,.108,.056,.01,.01)},{geo:USPH,col:0xd4af37,m:_ps(sx*.104,1.71,0,.03,.03,.03)}]),
       {geo:latheG([[.068,1.585],[.072,1.595],[.068,1.6]],1,0),col:0xd4af37,m:_pm(0,0,0)},{geo:USPH,col:0xd4af37,m:_ps(0,1.565,.07,.035,.04,.02)});   /* lips, eyeliner, gold earrings, necklace + pendant */
     const up=[...upperItems(COAT,.155)],fo=[...foreItems(COAT,.135),{geo:USPH,col:FUR,m:_ps(0,-.29,.02,.13,.09,.13)}],b=base.slice();   /* sleeves with fur cuffs */
@@ -5541,7 +5554,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll
 document.addEventListener('gesturestart',e=>e.preventDefault());
 window.__pb={get player(){return player},get yaw(){return yaw},get pitch(){return pitch},get keys(){return keys},get started(){return started},get over(){return over},hit:a=>damage(player,a,RED,false,true),get paused(){return paused},get scene(){return scene},get pool(){return HEAD_POOL}};   // read-only test hook
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
-function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1129-0143'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
+function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1129-0154'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});checkUpdate();
 }
 </script>
