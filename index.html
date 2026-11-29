@@ -1434,13 +1434,14 @@ const CLUB_CARPET=new THREE.Vector3(-103.6,0,-177),CLUB_DOOR=new THREE.Vector3(-
    the club they all come out and shoot at it (same guns/damage/drops as the FULL THROTTLE gang) */
 const CB_GATE=new THREE.Vector3(-105,0,-153.5),CB_SPOTS=[[-104.5,-160],[-105.5,-166],[-104.8,-189],[-105.2,-195],[-106,-170],[-112,-140],[-114,-146],[-110,-134],[-116,-150]].map(([x,z])=>new THREE.Vector3(x,0,z));
 const cbLot=v=>v.z>-153.5;
-function cbClamp(v){if(cbLot(v)){v.x=clamp(v.x,-125,-103.2);v.z=Math.min(v.z,-131.5);}else{v.x=clamp(v.x,-109.6,-103.2);v.z=Math.max(v.z,-198.5);}return v;}
+function cbClamp(v,lot=cbLot(v)){if(lot){v.x=clamp(v.x,-125,-103.2);v.z=clamp(v.z,-152.5,-131.5);}else{v.x=clamp(v.x,-109.6,-103.2);v.z=clamp(v.z,-198.5,-154);}return v;}
 function cbRoute(from,to){const r=[];if(cbLot(from)!==cbLot(to))r.push(CB_GATE);r.push(to);return r;}
 function clubDist(p){return Math.hypot(Math.max(-126-p.x,0,p.x+103),Math.max(-199-p.z,0,p.z+131));}
 function cbWalk(u,w,sp,dt){const dx=w.x-u.pos.x,dz=w.z-u.pos.z,d=Math.hypot(dx,dz);if(d<.35){u.vel.set(0,0,0);return true;}u.vel.set(dx/d*sp,0,dz/d*sp);u.pos.addScaledVector(u.vel,dt);return false;}
 function clubBikerMove(u,P,dt){const alert=P.alive&&clubDist(P.pos)<38;u.aggro=alert;
   if(u.inside>0){if(alert)u.inside=0;else{u.inside-=dt;u.vel.set(0,0,0);if(u.inside>0)return true;}u.mesh.visible=true;u.pos.copy(CLUB_DOOR);u.plan=[CLUB_CARPET];u.goIn=false;u.wait=0;}
-  if(alert){u.plan=null;if(u.los){u.vel.set(0,0,0);return false;}const t=cbClamp(_th2.copy(P.pos));cbWalk(u,cbLot(u.pos)!==cbLot(t)?CB_GATE:t,3.4,dt);return false;}
+  if(alert){u.plan=null;if(u.los){u.runT=(u.runT||0)-dt;if(u.runT<=0||!u.runTo){u.runT=rand(1,2.4);u.runTo=cbClamp(new THREE.Vector3(u.pos.x+rand(-9,9),0,u.pos.z+rand(-9,9)),cbLot(u.pos));}   /* run around while shooting (user 2026-11-29) */
+      if(cbWalk(u,u.runTo,u.runSp||(u.runSp=rand(4.2,5.2)),dt))u.runT=0;return false;}const t=cbClamp(_th2.copy(P.pos));cbWalk(u,cbLot(u.pos)!==cbLot(t)?CB_GATE:t,3.4,dt);return false;}
   if(u.wait>0){u.wait-=dt;u.vel.set(0,0,0);return false;}
   if(!u.plan||!u.plan.length){if(Math.random()<.35){u.plan=cbRoute(u.pos,CLUB_CARPET);u.plan.push(CLUB_DOOR);u.goIn=true;}else{u.plan=cbRoute(u.pos,CB_SPOTS[Math.floor(Math.random()*CB_SPOTS.length)]);u.goIn=false;}}
   if(cbWalk(u,u.plan[0],u.walkSp,dt)){u.plan.shift();if(!u.plan.length){if(u.goIn){u.goIn=false;u.inside=rand(4,11);u.mesh.visible=false;u.pos.set(-113,0,CLUB.door);return true;}u.wait=rand(3,10);}}
@@ -1448,16 +1449,20 @@ function clubBikerMove(u,P,dt){const alert=P.alive&&clubDist(P.pos)<38;u.aggro=a
 function clubMove(u,P,dt){if(u.role==='bouncer'){u.vel.set(0,0,0);return false;}
   const near=P.alive&&Math.hypot(P.pos.x-u.pos.x,P.pos.z-u.pos.z)<16;
   if(near&&!u.scared){u.scared=true;u.wait=0;u.to=new THREE.Vector3(rand(CLUB.x0,CLUB.x1),0,P.pos.z>CLUB.door?CLUB.z0+rand(0,3):CLUB.z1-rand(0,3));}else if(!near)u.scared=false;
-  if(u.inside>0){u.vel.set(0,0,0);if(!near)u.inside-=dt;if(u.inside>0)return false;u.mesh.visible=true;u.pos.copy(CLUB_DOOR);u.plan=[CLUB_CARPET];u.to=null;u.wait=0;}   /* stays in while the mech is close, then walks back out */
-  if(near&&u.plan){u.plan=null;u.goIn=false;}
+  if(!(u.inside>0)){let th=null;for(const q of projs){if(q.team!==BLUE||!q.prev)continue;const rx=u.pos.x-q.pos.x,rz=u.pos.z-q.pos.z;if(rx*rx+rz*rz<196&&rx*(q.pos.x-q.prev.x)+rz*(q.pos.z-q.prev.z)>0){th=q;break;}}   /* a mech shot flying her way (user 2026-11-29) */
+    if(th){if(!(u.panic>0)){screamAt(u.pos.x,u.pos.z,true);u.to=null;u.wait=0;}u.panic=3.5;u.plan=null;u.goIn=false;}}
+  if(u.panic>0){u.panic-=dt;if(Math.random()<dt*.35)screamAt(u.pos.x,u.pos.z,true);}
+  const flee=near||u.panic>0;
+  if(u.inside>0){u.vel.set(0,0,0);if(!flee)u.inside-=dt;if(u.inside>0)return false;u.mesh.visible=true;u.pos.copy(CLUB_DOOR);u.plan=[CLUB_CARPET];u.to=null;u.wait=0;}   /* stays in while the mech is close, then walks back out */
+  if(flee&&u.plan){u.plan=null;u.goIn=false;}
   if(u.wait>0){u.wait-=dt;u.vel.set(0,0,0);return false;}
-  if(!u.to&&!u.plan&&!near&&Math.random()<.2){u.plan=[CLUB_CARPET,CLUB_DOOR];u.goIn=true;}
+  if(!u.to&&!u.plan&&!flee&&Math.random()<.2){u.plan=[CLUB_CARPET,CLUB_DOOR];u.goIn=true;}
   if(u.plan)u.to=u.plan[0];
-  if(!u.to)u.to=new THREE.Vector3(rand(CLUB.x0,CLUB.x1),0,rand(CLUB.z0,CLUB.z1));
+  if(!u.to)u.to=u.panic>0?new THREE.Vector3(rand(CLUB.x0,CLUB.x1),0,P.pos.z>u.pos.z?CLUB.z0+rand(0,6):CLUB.z1-rand(0,6)):new THREE.Vector3(rand(CLUB.x0,CLUB.x1),0,rand(CLUB.z0,CLUB.z1));   /* panicking: run to the far end, away from the mech */
   const dx=u.to.x-u.pos.x,dz=u.to.z-u.pos.z,d=Math.hypot(dx,dz);if(d<.3){u.to=null;u.vel.set(0,0,0);
     if(u.plan){u.plan.shift();if(u.plan.length)return true;u.plan=null;if(u.goIn){u.goIn=false;u.inside=rand(5,14);u.mesh.visible=false;u.pos.set(-113,0,CLUB.door);return false;}}
-    if(!near)u.wait=rand(1.5,5);return false;}
-  const sp=near?3.6:u.walkSp;u.vel.set(dx/d*sp,0,dz/d*sp);u.pos.addScaledVector(u.vel,dt);return true;}
+    if(!flee)u.wait=rand(1.5,5);return false;}
+  const sp=u.panic>0?4.4:near?3.6:u.walkSp;u.vel.set(dx/d*sp,0,dz/d*sp);u.pos.addScaledVector(u.vel,dt);return true;}
 function spawnBikers(){for(let k=0;k<18;k++){const sp=LOT_SPOTS[k%LOT_SPOTS.length],u=makeThug('biker',sp.x+rand(-1,1),sp.z+rand(-1,1),0,k);u.walkSp=rand(1.1,1.5);u.runner=k%2===0;u.wait=rand(0,6);u.inside=k%5===0?rand(1,8):0;if(u.inside>0)u.mesh.visible=false;}}
 function throwMolotov(u,P){const hand=u.fore.localToWorld(_th.set(0,-.49,0)).clone(),T=clamp(Math.hypot(P.pos.x-u.pos.x,P.pos.z-u.pos.z)/17,.8,1.9),G=22;
   const tx=P.pos.x+P.vel.x*T*.55+rand(-2.2,2.2),tz=P.pos.z+P.vel.z*T*.55+rand(-2.2,2.2),ty=Math.max(0,P.pos.y);
