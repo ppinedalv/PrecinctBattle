@@ -268,12 +268,13 @@ const DUSK_NS=[{x:0,w:20},{x:-93,w:14},{x:93,w:14},{x:-160,w:14},{x:160,w:14}]; 
 const DUSK_EW=[{z:128,w:14},{z:62,w:14},{z:-4,w:14},{z:-72,w:14}];                  /* east-west streets */
 const WALL_Z=-128,TOWN_Z0=-126,DSW=3;   /* compound wall line, south face of the wall, sidewalk width */
 const BOSS_Z=-163,DC_Z=-192,DC_FRONT=-184;
+const DONUT_OLD={x0:13,x1:34,z0:-118,z1:-96};   /* donut shop moved to Andrea Mariano Ave / Billie St (user 2026-11-29); the layout pass still reserves the old lot so every house keeps its random look, then swaps (end of duskLayout) */
 const BANK={x0:-54.5,x1:-13,z0:138,z1:165};   /* GOLDEN ISLAND BANK + lot: replaces the 3 corner houses at Andrea Mariano Ave / East 15th St, NW corner (user 2026-11-29) */
 const LIQUOR={x0:12,x1:30,z0:6,z1:28},SMOKE={x0:-30,x1:-12,z0:30,z1:52};
 let dsd=777;const drand=()=>(dsd=(dsd*16807)%2147483647)/2147483647;const dr=(a,b)=>a+drand()*(b-a);
 const BIGTEX=!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);
 /* ---- DUSK landmark lots along the avenue (user 2026-11-26): fire department, gas station, chapel, grocery + parking lot, donut shop, coffee shop with patio */
-const SPOTS={fire:{x0:13,x1:42,z0:73,z1:105},gas:{x0:-50,x1:-13,z0:73,z1:117},chapel:{x0:15,x1:46,z0:-57,z1:-21},grocery:{x0:-82,x1:-13,z0:-61,z1:-15},donut:{x0:13,x1:34,z0:-118,z1:-96},coffee:{x0:13,x1:38,z0:145,z1:173},hospital:{x0:-150,x1:-119,z0:72,z1:118}};   /* hospital replaces the 4 west houses of the Mission Ave / East 15th St block (user 2026-11-27) */
+const SPOTS={fire:{x0:13,x1:42,z0:73,z1:105},gas:{x0:-50,x1:-13,z0:73,z1:117},chapel:{x0:15,x1:46,z0:-57,z1:-21},grocery:{x0:-82,x1:-13,z0:-61,z1:-15},donut:{x0:13,x1:40,z0:30,z1:52},coffee:{x0:13,x1:38,z0:145,z1:173},hospital:{x0:-150,x1:-119,z0:72,z1:118}};   /* hospital replaces the 4 west houses of the Mission Ave / East 15th St block (user 2026-11-27) */
 /* lit signs (optimised 2026-11-27): every sign is painted into ONE shared atlas canvas and all sign planes are merged into ONE mesh
    right after the town is built (was one mesh + one texture per sign) */
 const SIGN_Q=[],SIGN_AW=1024,SIGN_AH=2048;let SIGN_C=null,signX=0,signY=0,signRowH=0;
@@ -519,7 +520,7 @@ function duskReserved(x0,z0,x1,z1){   /* true when a rectangle touches a zone th
   for(const S of[LIQUOR,SMOKE,...Object.values(SPOTS)])if(hit(S.x0-1,S.z0-1,S.x1+1,S.z1+1))return true;
   return false;}
 let DL=null;
-function duskLayout(){if(DL)return DL;DL={houses:[],trees:[],fences:[],dumpsters:[],alleys:[],drives:[],walks:[],cars:[],hydrants:[],manholes:[],lamps:[],stops:[],tlights:[],pedPaths:[]};
+function duskLayout(){if(DL)return DL;const _dn=SPOTS.donut;SPOTS.donut=DONUT_OLD;DL={houses:[],trees:[],fences:[],dumpsters:[],alleys:[],drives:[],walks:[],cars:[],hydrants:[],manholes:[],lamps:[],stops:[],tlights:[],pedPaths:[]};
   const xs=[-197];for(const s of DUSK_NS.slice().sort((a,b)=>a.x-b.x)){xs.push(s.x-s.w/2-DSW,s.x+s.w/2+DSW);}xs.push(197);
   const zs=[TOWN_Z0+1];for(const s of DUSK_EW.slice().sort((a,b)=>a.z-b.z)){zs.push(s.z-s.w/2-DSW,s.z+s.w/2+DSW);}zs.push(197);
   const PAL=[0xc9b89a,0xa9b8c4,0x9fae8f,0xc7a39a,0xd8d2c4,0xb8a07c,0x8f9eb0,0xc4b38c],ROOF=[0x3b3733,0x4a2f2a,0x2f3438,0x5a4a3a];
@@ -591,6 +592,20 @@ function duskLayout(){if(DL)return DL;DL={houses:[],trees:[],fences:[],dumpsters
     const CC=[0x8a1c1c,0x1d3a66,0xd8d8d2,0x1b1b1e,0x6b6f75,0x2e5a3a,0xb8862a,0x5b2a5e,0x1b1b1e,0xd8d8d2];
     for(const [x,z0,ry] of[[-108.2,-133.4,-Math.PI/2],[-121.6,-133.4,Math.PI/2]])for(let z=z0;z>=-151;z-=2.9){if(hr()<.38||(x>-110&&((z<-138&&z>-146)||z<-146)))continue;   /* ~40% empty spaces, driveway gap + motorcycle spaces in the front row */
       const r=hr();DL.cars.push({x:x+hd(-.55,.55),z:z+hd(-.35,.35),ry:ry+hd(-.18,.18)+(hr()<.3?Math.PI:0),kind:r<.6?0:r<.85?1:2,col:CC[Math.floor(hr()*CC.length)]});}   /* parked unevenly, some backed in (user 2026-11-29) */}   /* back fence between the two rows */
+  SPOTS.donut=_dn;
+  {const D=_dn,inD=(x,z)=>x>D.x0&&x<D.x1&&z>D.z0&&z<D.z1;   /* new donut corner: drop the 2 houses there */
+    DL.houses=DL.houses.filter(h=>!inD(h.x,h.z));DL.drives=DL.drives.filter(d=>!inD(d.x,(d.z0+d.z1)/2));DL.walks=DL.walks.filter(d=>!inD(d.x,(d.z0+d.z1)/2));
+    DL.trees=DL.trees.filter(t=>!inD(t.x,t.z));DL.fences=DL.fences.filter(f=>f.side?!inD(f.x,(f.z0+f.z1)/2):!inD((f.x0+f.x1)/2,f.z));DL.dumpsters=DL.dumpsters.filter(b=>!inD(b.x,b.z));
+    /* old donut lot -> houses + trees (own RNG, same recipe as the town's houses) */
+    let ds=9631;const r=()=>(ds=(ds*16807)%2147483647)/2147483647,rr=(a,b)=>a+r()*(b-a);const PAL=[0xc9b89a,0xa9b8c4,0x9fae8f,0xc7a39a,0xd8d2c4,0xb8a07c,0x8f9eb0,0xc4b38c],ROOF=[0x3b3733,0x4a2f2a,0x2f3438,0x5a4a3a];
+    const bz0=-125,bz1=-82,az=(bz0+bz1)/2,ah=2.5,LW=13,off=15.5;
+    for(const row of[-1,1])for(let k=0;k<2;k++){const lx0=off+k*LW,lx1=lx0+LW,edge=row<0?bz0:bz1,back=row<0?az-ah:az+ah,rz0=Math.min(edge,back),rz1=Math.max(edge,back);if(duskReserved(lx0,rz0,lx1,rz1))continue;
+      const w=rr(8.5,10.6),d=rr(7.6,9.4),fs=rr(4.8,6.2),two=r()<.3,h1=two?6.2:3.4,rh=rr(2.2,3.1),cx=(lx0+lx1)/2+rr(-.6,.6),cz=edge-row*(fs+d/2);
+      DL.houses.push({x:cx,z:cz,w,d,h1,rh,face:row<0?0:Math.PI,row,wall:PAL[Math.floor(r()*PAL.length)],roof:ROOF[Math.floor(r()*ROOF.length)],garage:r()<.45,chim:r()<.4,lit:r(),porch:r()<.5,frontZ:edge-row*fs});
+      const gs=r()<.5?-1:1;DL.drives.push({x:cx+gs*(w/2-1.8),z0:Math.min(edge,edge-row*fs),z1:Math.max(edge,edge-row*fs)});DL.walks.push({x:cx-gs*1.2,z0:Math.min(edge,edge-row*fs),z1:Math.max(edge,edge-row*fs)});
+      DL.trees.push({x:cx-gs*(w/2+.2),z:edge-row*rr(1.8,2.8),s:rr(.9,1.25),kind:r()<.3?1:0});   /* front yard tree on every lot */
+      for(let t=0;t<1+(r()<.6);t++)DL.trees.push({x:cx+rr(-4,4),z:back-row*-rr(2.2,3.2),s:rr(.8,1.15),kind:r()<.4?1:0});   /* 1-2 back yard trees */
+      DL.fences.push({x0:lx0+.2,x1:lx1-.2,z:back-row*-.25});if(k===0)DL.fences.push({side:1,x:lx1-.1,z0:Math.min(back,cz-row*d/2),z1:Math.max(back,cz-row*d/2)});}}
   return DL;}
 function duskGroundTex(){const L=duskLayout(),N=BIGTEX?4096:2048,W=Math.max(HALF_X,HALF_Z)+40,H=W,S=N/(2*W);   /* square paint area: the texture must stay square or the painted streets drift off the buildings (bug 2026-11-27 after HALF_Z 200 -> 206) */
   const c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d');
