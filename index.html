@@ -1171,7 +1171,7 @@ function bikerGeos(vi){const k='biker'+vi;if(_THG[k])return _THG[k];const v=vi%3
     [...BAND(0xb0221c),{geo:UBOX,col:0x050505,m:_ps(0,1.797,.116,.17,.045,.02)},{geo:USPH,col:0x2a1a10,m:_ps(0,1.67,.055,.16,.15,.14)},{geo:rboxL(.3,.32,.1,.04),col:0x2a1a10,m:_pm(0,1.62,-.15)}],   /* red bandana, shades, full beard */
     [{geo:USPH,col:0x3a3430,m:_ps(0,1.83,-.02,.215,.17,.235)},{geo:rboxL(.3,.26,.1,.04),col:0x3a3430,m:_pm(0,1.63,-.15)},{geo:USPH,col:0x6a6460,m:_ps(0,1.67,.055,.16,.15,.14)}]][v];   /* bare head, grey beard */
   const torso=[{geo:rboxL(.38,.17,.24,.06),col:0x2a1a10,m:_pm(0,.99,0)},{geo:UBOX,col:0x9a9aa0,m:_ps(0,.99,.122,.07,.06,.01)},{geo:TORSO_G(),col:VEST,m:_pm(0,1.28,0).multiply(_ps(0,0,0,1.06,1,1.08))},
-    {geo:rboxL(.44,.1,.27,.05),col:VEST,m:_pm(0,1.53,0)},{geo:UBOX,col:SKIN,m:_ps(0,1.33,.15,.25,.46,.012)},{geo:UBOX,col:SKIN,m:_pm(0,1.47,.14,-.12,0,0).multiply(_ps(0,0,0,.28,.17,.012))},{geo:UBOX,col:SKIN,m:_ps(0,1.62,0,.14,.06,.2)},...headItems(SKIN,0x3a3430,0x0e0e0e,HEAD)];   /* leather vest open over the bare chest */
+    {geo:rboxL(.44,.1,.27,.05),col:VEST,m:_pm(0,1.53,0)},{geo:UBOX,col:SKIN,m:_ps(0,1.33,.15,.25,.46,.012)},{geo:UBOX,col:SKIN,m:_pm(0,1.42,.148,-.1,0,0).multiply(_ps(0,0,0,.42,.27,.012))},{geo:UBOX,col:SKIN,m:_ps(0,1.62,0,.14,.06,.2)},...headItems(SKIN,0x3a3430,0x0e0e0e,HEAD)];   /* leather vest open over the bare chest */
   const shin=[...shinItems(JEANS,BOOT).map(x=>x.col===0xd8d8d0?{...x,col:0x0a0a0a}:x),{geo:limbG(.16,.08,.082,0,1,1.08),col:BOOT,m:_pm(0,-.38,.01)}];   /* black boots */
   const b=torso.slice();for(const [s,ux,uz,fx,fz,hz] of[[1,.25,.12,.15,.36,.5],[-1,-.25,.16,-.12,.44,.62]]){b.push({geo:rboxL(.13,.33,.14,.05),col:SKIN,m:_pm(ux,1.37,uz,-1.05,0,s*.15)},{geo:rboxL(.11,.31,.12,.045),col:SKIN,m:_pm(fx,1.4,fz,-1.5,s*.35,0)},{geo:USPH,col:SKIN,m:_ps(s*.03,1.42,hz,.075,.09,.075)});
     /* tattoos (user 2026-11-28): sleeves / arm bands / forearm pieces in dark ink with red accents, different on every man and on each arm */
@@ -1192,28 +1192,37 @@ function bikerGeos(vi){const k='biker'+vi;if(_THG[k])return _THG[k];const v=vi%3
   return (_THG[k]=g);}
 /* picture tattoos (user 2026-11-28: the small ink patches did not show): an eagle on every chest, a coiled snake on the arms of every 2nd man.
    One canvas atlas, one decal mesh per biker (quads stuck to the chest and the outer side of the posed arms). */
-let _TAT_M=null;function tatMat(){if(_TAT_M)return _TAT_M;const c=document.createElement('canvas');c.width=512;c.height=256;const g=c.getContext('2d');
-  /* eagle (0..352 x 0..240) */
-  g.save();g.translate(176,118);g.lineJoin='round';const ink='#141c2a';
-  for(const sx of[-1,1]){g.beginPath();g.moveTo(0,-10);g.bezierCurveTo(sx*40,-60,sx*110,-80,sx*168,-70);for(let k=0;k<7;k++){const x=sx*(168-k*20),y=-70+k*16;g.lineTo(x,y);g.lineTo(x-sx*10,y+22);}g.lineTo(sx*30,30);g.closePath();
-    g.fillStyle='#6a3a1c';g.fill();g.lineWidth=5;g.strokeStyle=ink;g.stroke();g.strokeStyle='#3a1c0c';g.lineWidth=3;for(let k=0;k<6;k++){g.beginPath();g.moveTo(sx*(30+k*10),0);g.lineTo(sx*(150-k*16),-56+k*16);g.stroke();}}
-  g.beginPath();g.moveTo(-26,10);g.lineTo(26,10);g.lineTo(34,70);g.lineTo(14,100);g.lineTo(0,84);g.lineTo(-14,100);g.lineTo(-34,70);g.closePath();g.fillStyle='#5a2e14';g.fill();g.lineWidth=5;g.strokeStyle=ink;g.stroke();   /* body + tail */
-  g.beginPath();g.ellipse(0,-22,24,30,0,0,7);g.fillStyle='#ece6d6';g.fill();g.stroke();   /* white head */
-  g.beginPath();g.moveTo(14,-26);g.lineTo(40,-18);g.lineTo(18,-8);g.closePath();g.fillStyle='#e8a822';g.fill();g.stroke();g.fillStyle=ink;g.beginPath();g.arc(6,-30,4,0,7);g.fill();   /* beak + eye */
-  for(const sx of[-1,1]){g.beginPath();g.moveTo(sx*12,66);g.lineTo(sx*20,92);g.lineWidth=5;g.strokeStyle='#e8a822';g.stroke();}   /* talons */
-  g.fillStyle='#a8201a';g.beginPath();g.moveTo(-60,102);g.lineTo(60,102);g.lineTo(52,118);g.lineTo(-52,118);g.closePath();g.fill();g.lineWidth=3;g.strokeStyle=ink;g.stroke();g.restore();   /* red banner */
-  /* snake (384..448 x 0..256) */
-  g.save();g.translate(416,0);g.lineCap='round';const pts=[];for(let y=230;y>=34;y-=4)pts.push([Math.sin(y/26)*16,y]);
-  for(const [w,col] of[[22,'#0e1a12'],[16,'#2e8a3a']]){g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.lineWidth=w;g.strokeStyle=col;g.stroke();}
-  g.fillStyle='#e8c83a';for(let k=0;k<pts.length;k+=4){const [x,y]=pts[k];g.beginPath();g.arc(x,y,3,0,7);g.fill();}   /* yellow bands */
-  g.beginPath();g.ellipse(pts[pts.length-1][0],26,12,16,0,0,7);g.fillStyle='#2e8a3a';g.fill();g.lineWidth=3;g.strokeStyle='#0e1a12';g.stroke();g.fillStyle='#e8c83a';for(const sx of[-1,1]){g.beginPath();g.arc(pts[pts.length-1][0]+sx*5,22,2.5,0,7);g.fill();}
-  g.strokeStyle='#c81e1e';g.lineWidth=2.5;g.beginPath();g.moveTo(pts[pts.length-1][0],10);g.lineTo(pts[pts.length-1][0],2);g.lineTo(pts[pts.length-1][0]-4,-2);g.moveTo(pts[pts.length-1][0],2);g.lineTo(pts[pts.length-1][0]+4,-2);g.stroke();g.restore();   /* forked tongue */
-  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return (_TAT_M=new THREE.MeshStandardMaterial({map:t,alphaTest:.35,roughness:.6,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));}
+let _TAT_M=null;function tatMat(){if(_TAT_M)return _TAT_M;const c=document.createElement('canvas');c.width=1024;c.height=512;const g=c.getContext('2d');const K='#0a0a0c',OR='#f0a020',RD='#e0401c',YL='#f4b820';
+  /* ---- eagle, traditional chest piece (0..704 x 0..480), original drawing after the user's reference: bold black lines, red sun, orange wing bands */
+  g.save();g.translate(352,236);g.lineJoin='round';g.lineCap='round';
+  g.strokeStyle=K;g.lineWidth=4;for(let k=0;k<44;k++){const a=Math.PI+k/43*Math.PI;g.beginPath();g.moveTo(Math.cos(a)*112,-40+Math.sin(a)*112);g.lineTo(Math.cos(a)*150,-40+Math.sin(a)*150);g.stroke();}   /* sun rays */
+  g.beginPath();g.arc(0,-40,104,0,7);g.fillStyle=RD;g.fill();g.lineWidth=6;g.stroke();
+  for(const sx of[-1,1]){   /* wings */
+    g.beginPath();g.moveTo(sx*20,-30);g.bezierCurveTo(sx*90,-120,sx*220,-150,sx*335,-120);g.lineTo(sx*318,-96);g.lineTo(sx*340,-80);g.lineTo(sx*316,-58);g.lineTo(sx*334,-40);g.lineTo(sx*300,-22);g.lineTo(sx*312,4);g.lineTo(sx*270,10);g.bezierCurveTo(sx*190,30,sx*90,40,sx*30,40);g.closePath();
+    g.fillStyle='#f4f1ea';g.fill();g.lineWidth=8;g.strokeStyle=K;g.stroke();
+    for(let r=0;r<4;r++)for(let k=0;k<9-r;k++){const x=sx*(60+r*14+k*28),y=-60+r*24+k*4;g.beginPath();g.arc(x,y,13,0,Math.PI);g.fillStyle=r%2?'#8a4a26':'#2a2a2e';g.fill();g.lineWidth=3;g.stroke();}   /* feather scallops */
+    for(let k=0;k<6;k++){const x=sx*(250+k*14),y=-104+k*22;g.beginPath();g.moveTo(x,y);g.lineTo(x+sx*60,y-8);g.lineTo(x+sx*58,y+6);g.closePath();g.fillStyle=K;g.fill();}   /* black primary tips */
+    g.beginPath();g.moveTo(sx*22,-34);g.bezierCurveTo(sx*80,-100,sx*160,-118,sx*230,-112);g.lineWidth=22;g.strokeStyle=K;g.stroke();g.lineWidth=14;g.strokeStyle=OR;g.stroke();   /* orange leading-edge band */
+    for(let k=0;k<4;k++){g.beginPath();g.arc(sx*(70+k*40),-80-k*8,4,0,7);g.fillStyle=K;g.fill();}}
+  g.beginPath();g.moveTo(40,70);g.lineTo(150,120);g.lineTo(140,140);g.lineTo(160,152);g.lineTo(120,165);g.lineTo(60,120);g.closePath();g.fillStyle='#f4f1ea';g.fill();g.lineWidth=7;g.strokeStyle=K;g.stroke();for(let k=0;k<4;k++){g.beginPath();g.moveTo(60+k*22,90+k*12);g.lineTo(80+k*22,140+k*6);g.lineWidth=3;g.stroke();}   /* tail fan */
+  g.beginPath();g.ellipse(10,60,58,86,-.2,0,7);g.fillStyle='#2a2a2e';g.fill();g.lineWidth=7;g.stroke();for(let r=0;r<5;r++)for(let k=-2;k<=2;k++){g.beginPath();g.arc(k*20+r*4,10+r*24,10,0,Math.PI);g.strokeStyle=r%2?'#c06a30':'#f4f1ea';g.lineWidth=3;g.stroke();}g.strokeStyle=K;   /* body scales */
+  g.beginPath();g.moveTo(-10,0);g.bezierCurveTo(-70,10,-100,40,-96,74);g.bezierCurveTo(-80,96,-40,80,-14,60);g.closePath();g.fillStyle='#f4f1ea';g.fill();g.lineWidth=7;g.stroke();   /* white head + neck */
+  g.beginPath();g.moveTo(-90,62);g.lineTo(-130,78);g.quadraticCurveTo(-140,100,-118,104);g.lineTo(-84,86);g.closePath();g.fillStyle=YL;g.fill();g.lineWidth=6;g.stroke();g.beginPath();g.moveTo(-118,90);g.lineTo(-98,84);g.strokeStyle=RD;g.lineWidth=4;g.stroke();g.strokeStyle=K;   /* hooked beak + open mouth */
+  g.beginPath();g.arc(-74,56,7,0,7);g.fillStyle=RD;g.fill();g.lineWidth=3;g.stroke();g.beginPath();g.moveTo(-90,46);g.lineTo(-60,50);g.lineWidth=5;g.stroke();   /* eye + brow */
+  for(const [x,y] of[[-20,140],[40,168]]){g.beginPath();g.moveTo(x,y-40);g.lineTo(x,y);g.lineWidth=14;g.strokeStyle=K;g.stroke();g.lineWidth=9;g.strokeStyle=YL;g.stroke();for(const a of[-.9,-.3,.3]){g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.sin(a)*24,y+Math.cos(a)*22);g.lineWidth=7;g.strokeStyle=K;g.stroke();g.lineWidth=4;g.strokeStyle=YL;g.stroke();}}   /* talons */
+  g.restore();
+  /* ---- snake, black silhouette (768..896 x 0..512): S-curve, thin tail, forked tongue, crescent moon in one curve */
+  g.save();g.translate(832,0);g.lineCap='round';g.lineJoin='round';const pts=[];for(let y=490;y>=70;y-=3){const k=(490-y)/420;pts.push([Math.sin(k*Math.PI*3.1)*28*(.4+.6*k),y,3+k*22]);}
+  for(let i=1;i<pts.length;i++){g.beginPath();g.moveTo(pts[i-1][0],pts[i-1][1]);g.lineTo(pts[i][0],pts[i][1]);g.lineWidth=pts[i][2];g.strokeStyle=K;g.stroke();}
+  const hx=pts[pts.length-1][0];g.beginPath();g.ellipse(hx,56,15,22,0,0,7);g.fillStyle=K;g.fill();g.beginPath();g.moveTo(hx,34);g.lineTo(hx,18);g.lineTo(hx-6,10);g.moveTo(hx,18);g.lineTo(hx+6,10);g.lineWidth=3;g.strokeStyle=K;g.stroke();
+  g.beginPath();g.arc(pts[90][0]+6,pts[90][1],12,Math.PI*.6,Math.PI*1.4);g.lineWidth=3;g.strokeStyle='#f4f1ea';g.stroke();g.restore();
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return (_TAT_M=new THREE.MeshStandardMaterial({map:t,alphaTest:.3,roughness:.6,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));}
 const _TAT_G={};function tatGeo(snake){const k=snake?1:0;if(_TAT_G[k])return _TAT_G[k];const P=[],U=[],v=new THREE.Vector3();
   const quad=(M,w,h,u0,u1,v0,v1)=>{for(const [x,y,u,vv] of[[-1,-1,u0,v0],[1,-1,u1,v0],[1,1,u1,v1],[-1,-1,u0,v0],[1,1,u1,v1],[-1,1,u0,v1]]){v.set(x*w/2,y*h/2,0).applyMatrix4(M);P.push(v.x,v.y,v.z);U.push(u,vv);}};
-  quad(_pm(0,1.465,.157,-.12,0,0),.27,.16,0,352/512,1-240/256,1);   /* eagle on the upper chest, above where the arms cross */
-  if(snake)for(const [s,ux,uz,fx,fz] of[[1,.25,.12,.15,.36],[-1,-.25,.16,-.12,.44]]){for(const [M,off,h] of[[_pm(ux,1.37,uz,-1.05,0,s*.15),.068,.3],[_pm(fx,1.4,fz,-1.5,s*.35,0),.058,.28]])
-      quad(M.clone().multiply(_pm(s*off,0,0,0,s*Math.PI/2,0)),.1,h,384/512,448/512,0,1);}   /* snake down the outer side of each arm */
+  quad(_pm(0,1.42,.162,-.1,0,0),.44,.3,0,704/1024,1-480/512,1);   /* big eagle across the chest */
+  if(snake)for(const [s,ux,uz,fx,fz] of[[1,.25,.12,.15,.36],[-1,-.25,.16,-.12,.44]]){for(const [M,hw,hd,h] of[[_pm(ux,1.37,uz,-1.05,0,s*.15),.068,.073,.32],[_pm(fx,1.4,fz,-1.5,s*.35,0),.058,.063,.3]]){
+      quad(M.clone().multiply(_pm(s*hw,0,0,0,s*Math.PI/2,0)),.13,h,768/1024,896/1024,0,1);   /* outer side */
+      quad(M.clone().multiply(_pm(0,0,hd,0,0,0)),.12,h,768/1024,896/1024,0,1);quad(M.clone().multiply(_pm(0,0,-hd,0,Math.PI,0)),.12,h,768/1024,896/1024,0,1);}}   /* front + back of the arm */
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.computeVertexNormals();return (_TAT_G[k]=g);}
 let _PATCH_M=null;const PATCH_G=(()=>{const g=new THREE.PlaneGeometry(.34,.34);g.rotateY(Math.PI);g.translate(0,1.31,-.162);return g;})();
 function thugGeos(role,vi){if(role==='biker')return bikerGeos(vi);const k=role+vi;if(_THG[k])return _THG[k];
