@@ -174,7 +174,7 @@ body.playing #buildTag{display:none}
   <div class="tb" id="tMute" data-key="KeyM" data-tap="1">🔊</div>
   <div class="tb" id="tPause" data-key="KeyP" data-tap="1">II</div>
 </div>
-<div id="buildTag">BUILD 1128-2147</div>
+<div id="buildTag">BUILD 1128-2150</div>
 <div id="rotate"><img src="icons/icon-180.png" alt=""><div>TURN YOUR PHONE SIDEWAYS</div></div>
 
 <div id="hud">
@@ -1264,15 +1264,14 @@ function bikerGeos(vi){const k='biker'+vi;if(_THG[k])return _THG[k];const v=vi%3
     else if(pat===1){b.push({geo:rboxL(.138,.045,.148,.02),col:INK,m:UA.clone().multiply(_pm(0,-.04,0))},{geo:rboxL(.138,.02,.148,.01),col:INK,m:UA.clone().multiply(_pm(0,-.1,0))});}   /* tribal arm band */
     b.push({geo:UBOX,col:INK,m:FA.clone().multiply(_ps(s*.058,.02,0,.008,.15,.085))},{geo:UBOX,col:RED,m:FA.clone().multiply(_ps(s*.06,-.05,.012,.008,.05,.05))},{geo:UBOX,col:INK,m:FA.clone().multiply(_ps(0,.03,.063,.07,.12,.006))});   /* forearm piece (outer side + top) with a red rose */
     if(pat===2)b.push({geo:UBOX,col:INK,m:UA.clone().multiply(_ps(s*.068,.02,0,.008,.14,.1))},{geo:UBOX,col:RED,m:UA.clone().multiply(_ps(s*.07,-.02,0,.008,.06,.05))});}   /* shoulder piece */
-  b.push({geo:UBOX,col:GUN,m:_ps(0,1.45,.55,.075,.12,.5)},{geo:UCYL,col:GUN,m:_pm(0,1.47,.88,Math.PI/2).multiply(_ps(0,0,0,.04,.35,.04))},{geo:UBOX,col:GUN,m:_ps(0,1.33,.55,.055,.2,.09)});
+  const PG=0x1d1e21;b.push({geo:UBOX,col:PG,m:_ps(0,1.5,.66,.06,.075,.26)},{geo:UBOX,col:0x26272b,m:_ps(0,1.463,.64,.055,.03,.22)},{geo:UBOX,col:PG,m:_pm(0,1.4,.56,.32,0,0).multiply(_ps(0,0,0,.052,.15,.075))},{geo:UBOX,col:PG,m:_ps(0,1.435,.62,.04,.035,.07)},{geo:UBOX,col:0x0c0c0e,m:_ps(0,1.5,.792,.03,.03,.006)});   /* black handgun (user photo 2026-11-28): slide, frame, angled grip, trigger guard, muzzle */
   const g={body:mergeColored(b),leg:mergeColored(thighItems(JEANS)),shin:mergeColored(shin)};
   {const c=torso.slice();for(const s of[-1,1]){const S=_pm(s*.29,1.47,0,0,0,s*(1.95+.15*s)),E=S.clone().multiply(_pm(0,-.31,0,0,0,s*.45));
       for(const a of upperItems(SKIN,.15))c.push({geo:a.geo,col:a.col,m:S.clone().multiply(a.m)});for(const a of foreItems(SKIN,.13))c.push({geo:a.geo,col:a.col,m:E.clone().multiply(a.m)});c.push({geo:USPH,col:SKIN,m:E.clone().multiply(_ps(0,-.35,.02,.075,.1,.065))});
       const H=_pm(s*.1,.92,0,0,0,s*.38),K=H.clone().multiply(_pm(0,-.46,0,.12,0,-s*.1));for(const a of thighItems(JEANS))c.push({geo:a.geo,col:a.col,m:H.clone().multiply(a.m)});for(const a of shin)c.push({geo:a.geo,col:a.col,m:K.clone().multiply(a.m)});}
-    /* dropped shotgun lying flat on the ground beside the right hand (user 2026-11-28): grey barrel, wooden stock + pump, easy to see on the asphalt */
-    const G0=_pm(1.2,1.12,-.11,0,0,.3).multiply(_ps(0,0,0,1.25,1.15,1.25)),MT=0x6a6e74,WD=0x8a5428;
-    c.push({geo:UCYL,col:MT,m:G0.clone().multiply(_ps(0,.55,0,.06,.85,.06))},{geo:UCYL,col:MT,m:G0.clone().multiply(_ps(.06,.45,0,.05,.65,.05))},{geo:UBOX,col:WD,m:G0.clone().multiply(_ps(.03,.42,0,.13,.26,.1))},
-      {geo:UBOX,col:0x4a4d52,m:G0.clone().multiply(_ps(.02,.02,0,.12,.3,.1))},{geo:UBOX,col:WD,m:G0.clone().multiply(_pm(.0,-.33,0,0,0,-.12)).multiply(_ps(0,0,0,.12,.46,.09))},{geo:UBOX,col:0x4a4d52,m:G0.clone().multiply(_ps(-.07,-.06,0,.03,.12,.03))});
+    /* dropped handgun lying flat on the ground next to the right hand (user 2026-11-28) */
+    const G0=_pm(1.15,1.3,-.125,0,0,.5).multiply(_ps(0,0,0,1.9,1.9,1.9)),PG=0x34363b;
+    c.push({geo:UBOX,col:PG,m:G0.clone().multiply(_ps(0,.1,0,.075,.26,.06))},{geo:UBOX,col:0x5a5d63,m:G0.clone().multiply(_ps(.03,.1,0,.02,.26,.062))},{geo:UBOX,col:PG,m:G0.clone().multiply(_pm(-.1,-.01,0,0,0,-.32)).multiply(_ps(0,0,0,.15,.075,.05))},{geo:UBOX,col:PG,m:G0.clone().multiply(_ps(-.06,.05,0,.06,.07,.035))});
     g.corpse=mergeColored(c);}
   return (_THG[k]=g);}
 /* picture tattoos (user 2026-11-28: the small ink patches did not show): an eagle on every chest, a coiled snake on the arms of every 2nd man.
@@ -1572,7 +1571,7 @@ function updateThugs(dt,t){const P=player;
     if(u.role==='molotov'){if(u.throwT>0){u.throwT-=dt;const k=1-u.throwT/.5;u.arm.rotation.x=k<.6?-k/.6*2.6:-2.6+(k-.6)/.4*3.6;u.fore.rotation.x=k<.6?-.5-1.2*k/.6:-1.7+(k-.6)/.4*1.7;   /* cock the elbow, then snap it straight on release */if(u.throwT<=0){throwMolotov(u,P);u.cd=rand(2.6,4.2)*lerp(1.3,.75,(DIFF.level-1)/9);}}
       else if(u.cd<=0)u.throwT=.5;else{u.arm.rotation.x=lerp(u.arm.rotation.x,0,dt*5);u.fore.rotation.x=lerp(u.fore.rotation.x,-.5,dt*5);}u.flame.scale.set(.26+Math.random()*.1,.45+Math.random()*.22,1);continue;}
     if(u.cd<=0&&u.burst<=0){u.burst=u.role==='guard'?5:3;u.cd=rand(1.4,2.6)*lerp(1.3,.75,(DIFF.level-1)/9);}
-    if(u.burst>0){u.bt-=dt;if(u.bt<=0){u.bt=.13;u.burst--;u.mesh.updateMatrixWorld(true);const mz=u.mesh.localToWorld(new THREE.Vector3(0,1.47,u.role==='guard'?1.3:1.05));
+    if(u.burst>0){u.bt-=dt;if(u.bt<=0){u.bt=.13;u.burst--;u.mesh.updateMatrixWorld(true);const mz=u.mesh.localToWorld(new THREE.Vector3(0,u.role==='biker'?1.5:1.47,u.role==='guard'?1.3:u.role==='biker'?.8:1.05));
       center(P,_th).sub(mz);const sp=.035*_th.length();_th.x+=rand(-sp,sp);_th.y+=rand(-sp*.5,sp*.5);_th.z+=rand(-sp,sp);_th.normalize();
       fire('bullet',RED,mz,_th,2.5+DIFF.level*.15,{tracer:true,small:true});muzzleFlash(mz,_th);gunshotSound(mz);}}}
   for(let i=MOLOTOVS.length-1;i>=0;i--){const b=MOLOTOVS[i];b.vel.y-=b.G*dt;b.pos.addScaledVector(b.vel,dt);b.life-=dt;b.m.position.copy(b.pos);b.m.rotation.x+=dt*9;b.m.rotation.z+=dt*5;
@@ -5249,7 +5248,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll
 document.addEventListener('gesturestart',e=>e.preventDefault());
 window.__pb={get player(){return player},get yaw(){return yaw},get pitch(){return pitch},get keys(){return keys},get started(){return started},get over(){return over},hit:a=>damage(player,a,RED,false,true),get paused(){return paused},get scene(){return scene},get pool(){return HEAD_POOL}};   // read-only test hook
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
-function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1128-2147'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
+function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1128-2150'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});checkUpdate();
 }
 </script>
