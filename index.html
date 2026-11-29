@@ -1718,37 +1718,73 @@ function tPlayground(cx,cz,ry){tFrame(cx,0,cz,ry,()=>{
    Two instanced meshes (black/chrome parts + painted parts) so each bike can be crushed on its own (user 2026-11-28). */
 const BIKES={list:[],fixed:null,paint:null,deb:[]};
 function tBike(x,z,ry,col){BIKES.list.push({x,z,ry,col,alive:true});}
-function bikeItems(){const F=[],Pn=[],PAINT=-1,BK=0x0f1012,CH=0xb9bec6,SV=0xd8dce0,mk=(x,y,z,rx,ry,rz,sx,sy,sz)=>new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz)),new THREE.Vector3(sx,sy,sz));
-  const B=(c,w,h,d,x,y,z,ry=0,rx=0,rz=0)=>(c===PAINT?Pn:F).push({geo:UBOX,col:c===PAINT?0xffffff:c,m:mk(x,y,z,rx,ry,rz,w,h,d)}),C=(c,r,h,x,y,z,rx=0,ry=0,rz=0)=>F.push({geo:UCYL,col:c,m:mk(x,y,z,rx,ry,rz,r*2,h,r*2)});
-  for(const wz of[-.85,.85]){C(BK,.46,.3,0,.46,wz,0,0,Math.PI/2);C(SV,.36,.31,0,.46,wz,0,0,Math.PI/2);C(0x1a1b1e,.32,.33,0,.46,wz,0,0,Math.PI/2);}
-  B(PAINT,.34,.1,.8,0,.98,.86,0,-.35);B(PAINT,.36,.1,.9,0,.95,-.8,0,.3);B(0x1c1d20,.36,.42,.55,0,.6,-.05);for(const sx of[-.2,.2])C(0x2a2b2e,.12,.2,sx,.78,.05,0,0,Math.PI/2);C(CH,.14,.08,.22,.66,.08,0,0,Math.PI/2);
-  B(PAINT,.42,.32,.72,0,1.08,.2,0,-.1);B(BK,.38,.14,.6,0,.98,-.42);for(const sx of[-.13,.13])B(BK,.07,1.05,.07,sx,.9,.68,0,-.42);B(BK,.36,.36,.22,0,1.32,.98);C(0xfff1c8,.13,.05,0,1.32,1.1,Math.PI/2);
-  for(const sx of[-.28,.28]){B(BK,.06,.75,.06,sx,1.75,.78);B(BK,.04,.35,.04,sx*1.25,2.15,.78,0,0,sx>0?-.5:.5);B(BK,.16,.08,.03,sx*1.55,2.32,.78);}B(BK,.62,.06,.06,0,2.1,.78);B(BK,.3,.05,.05,0,1.42,.8);C(0x18191c,.07,1.3,.22,.38,-.45,Math.PI/2);
-  return {F,Pn};}
-function buildBikeMeshes(){const L=BIKES.list,N=L.length;if(!N)return;const {F,Pn}=bikeItems();BIKES.fixedGeo=mergeColored(F);BIKES.paintGeo=mergeColored(Pn);
-  BIKES.mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.35,metalness:.45});
+/* detailed cruiser (user photos 2026-11-28, original, no logo): wire-spoked chrome wheels, chrome V-twin + round air cleaner, long chrome
+   exhaust, black teardrop tank, stepped seat, short front fender, rear fender + red tail light, chrome forks, round chrome headlight,
+   pull-back bars + mirrors, front brake disc. Built in groups so a crushed bike can lose just its headlight and front wheel. */
+const _bkTire=new THREE.TorusGeometry(.38,.085,10,30).rotateY(Math.PI/2),_bkRim=new THREE.TorusGeometry(.3,.022,6,30).rotateY(Math.PI/2);
+function bikeItems(){const F=[],Pn=[],FW=[],HL=[],PAINT=-1,BK=0x0e0f11,CH=0xc9ced4,SV=0xa9aeb4,DK=0x1c1d20,mk=(x,y,z,rx,ry,rz,sx,sy,sz)=>new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz)),new THREE.Vector3(sx,sy,sz));
+  const put=(arr,geo,c,m)=>(c===PAINT?Pn:arr).push({geo,col:c===PAINT?0xffffff:c,m});
+  const B=(c,w,h,d,x,y,z,rx=0,ry=0,rz=0,arr=F)=>put(arr,UBOX,c,mk(x,y,z,rx,ry,rz,w,h,d)),C=(c,r,h,x,y,z,rx=0,ry=0,rz=0,arr=F)=>put(arr,UCYL,c,mk(x,y,z,rx,ry,rz,r*2,h,r*2)),S=(c,sx,sy,sz,x,y,z,arr=F,rx=0)=>put(arr,USPH,c,mk(x,y,z,rx,0,0,sx,sy,sz));
+  const tube=(c,a,b,r,arr=F)=>{const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],L=Math.hypot(dx,dy,dz),q=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(dx/L,dy/L,dz/L));
+    put(arr,UCYL,c,new THREE.Matrix4().compose(new THREE.Vector3((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2),q,new THREE.Vector3(r*2,L,r*2)));};
+  const wheel=(arr,ox,oy,oz,front)=>{arr.push({geo:_bkTire,col:BK,m:mk(ox,oy,oz,0,0,0,1,1,1)},{geo:_bkRim,col:CH,m:mk(ox,oy,oz,0,0,0,1,1,1)});C(CH,.07,.22,ox,oy,oz,0,0,Math.PI/2,arr);
+    for(let k=0;k<18;k++){const a=k/18*Math.PI*2;B(SV,.012,.26,.012,ox+(k%2?.045:-.045),oy+Math.cos(a)*.165,oz+Math.sin(a)*.165,a,0,0,arr);}   /* wire spokes */
+    if(front)C(0x8a8e94,.17,.02,ox+.1,oy,oz,0,0,Math.PI/2,arr);else C(0x8a8e94,.13,.03,ox-.1,oy,oz,0,0,Math.PI/2,arr);};   /* brake disc / rear pulley */
+  wheel(FW,0,0,0,true);wheel(F,0,.47,-.82,false);
+  /* frame (black) */
+  tube(BK,[0,1.12,.58],[0,.88,-.35],.045);tube(BK,[0,1.1,.56],[0,.36,.32],.045);tube(BK,[0,.36,.32],[0,.34,-.4],.04);tube(BK,[0,.34,-.4],[0,.5,-.82],.035);
+  for(const sx of[-.13,.13]){tube(BK,[sx,.86,-.36],[sx,.5,-.82],.025);tube(CH,[sx,.9,-.55],[sx,.55,-.75],.03);}   /* rear stays + chrome shocks */
+  /* chrome V-twin: finned cylinders, heads, crankcase, round air cleaner, primary cover */
+  for(const [a,z] of[[-.45,.18],[.45,-.08]]){for(let k=0;k<6;k++)C(k%2?SV:CH,.1-k*.002,.025,0,.55+k*.045*Math.cos(a),z+k*.045*Math.sin(-a)*-1,a,0,0);C(CH,.11,.07,0,.84,z+(a<0?.14:-.14),a,0,0);}
+  B(CH,.3,.24,.42,0,.42,.05);S(CH,.2,.15,.22,-.14,.42,-.12);C(CH,.16,.07,.2,.72,.06,0,0,Math.PI/2);C(0xe8ecef,.12,.075,.2,.72,.06,0,0,Math.PI/2);B(DK,.24,.2,.26,0,.4,-.28);
+  /* long chrome exhaust on the right */
+  tube(CH,[.12,.66,.2],[.2,.36,.08],.045);tube(CH,[.12,.62,-.06],[.22,.4,-.1],.045);tube(CH,[.2,.36,.08],[.22,.34,-1.05],.055);tube(CH,[.22,.4,-.1],[.25,.42,-1.08],.05);C(0x2a2b2e,.05,.02,.24,.38,-1.1,Math.PI/2,0,0);
+  /* teardrop tank, seat, fenders, tail light */
+  S(PAINT,.2,.15,.4,0,1.07,.28);S(PAINT,.21,.06,.3,0,1.0,.3);B(0xd6c7a0,.012,.06,.18,.205,1.07,.3);B(0xd6c7a0,.012,.06,.18,-.205,1.07,.3);   /* tank + badge stripe */
+  S(BK,.19,.08,.3,0,.93,-.22);S(BK,.15,.09,.16,0,1.0,-.56);B(BK,.3,.06,.5,0,.88,-.35);   /* rider seat + passenger hump */
+  B(PAINT,.3,.05,.62,0,.98,-.86,.28);B(PAINT,.3,.05,.4,0,.78,-1.18,1.05);B(0xff2a20,.14,.05,.03,0,.86,-1.13);B(CH,.03,.32,.03,.16,.7,-.95,.3);B(CH,.03,.32,.03,-.16,.7,-.95,.3);
+  /* front end: chrome forks, triple clamps, short fender, round chrome headlight, pull-back bars, mirrors, turn signals */
+  for(const sx of[-.1,.1]){tube(CH,[sx,.47,.84],[sx,1.2,.56],.032);tube(0x9aa0a6,[sx,.47,.84],[sx,.75,.73],.04);}
+  B(CH,.3,.06,.12,0,1.18,.57);B(CH,.3,.05,.12,0,1.05,.62);B(PAINT,.26,.05,.5,0,.93,.88,-.25);B(PAINT,.26,.05,.25,0,.84,1.12,-.95);
+  C(CH,.12,.15,0,0,0,Math.PI/2,0,0,HL);C(0xfff1c8,.1,.02,0,0,.08,Math.PI/2,0,0,HL);B(CH,.26,.04,.04,0,-.08,-.05,0,0,0,HL);   /* headlight (own group) */
+  tube(CH,[.06,1.2,.56],[.07,1.42,.6],.02);tube(CH,[-.06,1.2,.56],[-.07,1.42,.6],.02);tube(CH,[-.34,1.44,.52],[.34,1.44,.52],.018);tube(CH,[.34,1.44,.52],[.4,1.46,.38],.018);tube(CH,[-.34,1.44,.52],[-.4,1.46,.38],.018);
+  for(const sx of[-1,1]){C(BK,.026,.14,sx*.43,1.46,.33,Math.PI/2);tube(CH,[sx*.28,1.44,.5],[sx*.34,1.66,.48],.01);S(CH,.06,.04,.015,sx*.35,1.69,.48);C(0xffa020,.035,.05,sx*.16,1.08,.74,Math.PI/2);}
+  return {F,Pn,FW,HL};}
+const BIKE_FW_POS=new THREE.Vector3(0,.47,.85),BIKE_HL_POS=new THREE.Vector3(0,1.13,.72),BIKE_LEAN=.09;
+function buildBikeMeshes(){const L=BIKES.list,N=L.length;if(!N)return;const {F,Pn,FW,HL}=bikeItems();
+  BIKES.bodyGeo=mergeColored(F);BIKES.paintGeo=mergeColored(Pn);BIKES.fwGeo=mergeColored(FW);BIKES.hlGeo=mergeColored(HL);
+  const off=(arr,v)=>arr.map(it=>({geo:it.geo,col:it.col,m:new THREE.Matrix4().makeTranslation(v.x,v.y,v.z).multiply(it.m)}));BIKES.fixedGeo=mergeColored([...F,...off(FW,BIKE_FW_POS),...off(HL,BIKE_HL_POS)]);
+  BIKES.mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.28,metalness:.55});
   const mk=g=>{const m=new THREE.InstancedMesh(g,BIKES.mat,N);m.castShadow=true;m.frustumCulled=false;m.userData.noAir=true;scene.add(m);return m;};BIKES.fixed=mk(BIKES.fixedGeo);BIKES.paint=mk(BIKES.paintGeo);
-  const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),c=new THREE.Color(),A=new THREE.Vector3(0,1,0);
-  L.forEach((b,i)=>{M.compose(new THREE.Vector3(b.x,0,b.z),Q.setFromAxisAngle(A,b.ry),new THREE.Vector3(1,1,1));BIKES.fixed.setMatrixAt(i,M);BIKES.paint.setMatrixAt(i,M);c.setHex(0xffffff);BIKES.fixed.setColorAt(i,c);c.setHex(b.col);BIKES.paint.setColorAt(i,c);});}
-const _BZ=new THREE.Matrix4().makeScale(0,0,0),BIKE_DEB_G=[new THREE.BoxGeometry(1,1,1),new THREE.CylinderGeometry(.5,.5,1,12)];
+  const M=new THREE.Matrix4(),c=new THREE.Color();
+  L.forEach((b,i)=>{M.compose(new THREE.Vector3(b.x,0,b.z),new THREE.Quaternion().setFromEuler(new THREE.Euler(0,b.ry,BIKE_LEAN,'YXZ')),new THREE.Vector3(1,1,1));BIKES.fixed.setMatrixAt(i,M);BIKES.paint.setMatrixAt(i,M);c.setHex(0xffffff);BIKES.fixed.setColorAt(i,c);c.setHex(b.col);BIKES.paint.setColorAt(i,c);});}   /* parked on the kickstand: leans a little */
+const _BZ=new THREE.Matrix4().makeScale(0,0,0);
+/* stepped / landed on (user 2026-11-28): the bike lies flat and crumpled on its side; only the headlight and the front wheel come off */
 function crushBike(i){const b=BIKES.list[i];b.alive=false;BIKES.fixed.setMatrixAt(i,_BZ);BIKES.paint.setMatrixAt(i,_BZ);BIKES.fixed.instanceMatrix.needsUpdate=BIKES.paint.instanceMatrix.needsUpdate=true;
-  /* flattened, twisted wreck where it stood */
-  const wr=new THREE.Group();wr.position.set(b.x,0,b.z);wr.rotation.y=b.ry+rand(-.3,.3);wr.userData.noAir=true;
-  for(const [geo,col] of[[BIKES.fixedGeo,0xffffff],[BIKES.paintGeo,b.col]]){const g=geo.clone(),q=g.attributes.position,tw=rand(-.6,.6);
-    for(let k=0;k<q.count;k++){let x=q.getX(k),y=q.getY(k),z=q.getZ(k);y=y*.24+.04*Math.sin(x*11+z*7)+.03;x=x*1.5+.25*Math.sin(z*3+tw)+tw*z*.25;z=z*1.08+.06*Math.sin(x*9);q.setXYZ(k,x,y,z);}
-    g.computeVertexNormals();const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,color:col,roughness:.5,metalness:.4}));m.castShadow=true;wr.add(m);}
+  const wr=new THREE.Group();wr.position.set(b.x,0,b.z);wr.rotation.y=b.ry+rand(-.15,.15);wr.userData.noAir=true;const side=Math.random()<.5?1:-1;
+  const dents=[];for(let k=0;k<4;k++)dents.push([rand(-1,1),rand(.3,1.4),rand(-.25,.25),rand(.25,.45)]);
+  for(const [geo,col] of[[BIKES.bodyGeo,0xffffff],[BIKES.paintGeo,b.col]]){const g=geo.clone(),q=g.attributes.position;
+    for(let k=0;k<q.count;k++){let x=q.getX(k),y=q.getY(k),z=q.getZ(k);
+      for(const [dz,dy,dx,r] of dents){const d2=((z-dz)**2+(y-dy)**2)/(r*r);if(d2<1)x-=side*.12*(1-d2);}   /* crumples */
+      x=x*.32+.025*Math.sin(z*13+y*7)+.02*Math.sin(y*17);y=y*.97+.03*Math.sin(z*9);z+=.03*Math.sin(y*11);
+      const X=-side*y,Y=x*side+.17;q.setXYZ(k,X,Math.max(.02,Y),z);}   /* lay it on its side, squashed flat */
+    g.computeVertexNormals();const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,color:col,roughness:.4,metalness:.5}));m.castShadow=true;wr.add(m);}
   scene.add(wr);
-  /* pieces flying off: wheels, rims, tank, fenders, bars, mirror, chrome bits */
-  const PC=[[1,0x0f1012,.9,.3,.9],[1,0x0f1012,.9,.3,.9],[1,0xd8dce0,.6,.32,.6],[0,b.col,.42,.3,.7],[0,b.col,.36,.1,.8],[0,0x0f1012,.62,.06,.06],[0,0x0f1012,.16,.08,.04],[0,0xb9bec6,.2,.2,.3],[0,0x1c1d20,.36,.3,.4],[1,0xb9bec6,.12,.9,.12],[0,0x0f1012,.38,.12,.5],[0,b.col,.2,.08,.3],[0,0xb9bec6,.1,.1,.2],[0,0x0f1012,.1,.5,.1]];
-  for(const [gi,col,sx,sy,sz] of PC){const m=new THREE.Mesh(BIKE_DEB_G[gi],new THREE.MeshStandardMaterial({color:col,roughness:.45,metalness:.5}));m.scale.set(sx,sy,sz);m.position.set(b.x+rand(-.5,.5),rand(.4,1.2),b.z+rand(-.8,.8));if(gi)m.rotation.z=Math.PI/2;m.castShadow=true;m.userData.noAir=true;scene.add(m);
-    const a=Math.random()*6.283,v=rand(2.5,7);BIKES.deb.push({m,vx:Math.cos(a)*v,vy:rand(3,8),vz:Math.sin(a)*v,sx:rand(-9,9),sy:rand(-9,9),sz:rand(-9,9),h:Math.min(sx,sy,sz)/2,t:0,rest:false});}
-  _c.set(b.x,1,b.z);dustBurst(b.x,0,b.z,.5);for(let k=0;k<10;k++)puff(_c.set(b.x+rand(-.6,.6),rand(.3,1),b.z+rand(-.6,.6)),Math.random()<.5?0xffd890:0xffffff,rand(.06,.14),.05,rand(.25,.5),rand(-5,5),rand(2,6),rand(-5,5));
+  /* the two loose parts: front wheel + headlight, knocked off and rolling to a stop */
+  const fw=new THREE.Vector3().copy(BIKE_FW_POS).applyAxisAngle(_bkY,b.ry).add(_c.set(b.x,0,b.z)),hl=new THREE.Vector3().copy(BIKE_HL_POS).applyAxisAngle(_bkY,b.ry).add(_c.set(b.x,0,b.z));
+  for(const [geo,p,h,wheel] of[[BIKES.fwGeo,fw,.47,true],[BIKES.hlGeo,hl,.13,false]]){const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.3,metalness:.55}));m.position.copy(p);m.rotation.y=b.ry;m.castShadow=true;m.userData.noAir=true;scene.add(m);
+    const a=b.ry+rand(-.9,.9),v=wheel?rand(2.5,4):rand(2,3.5);BIKES.deb.push({m,vx:Math.sin(a)*v,vy:rand(2,4),vz:Math.cos(a)*v,sx:wheel?rand(4,8):rand(-8,8),sy:rand(-2,2),sz:wheel?0:rand(-8,8),h:wheel?.09:.1,t:0,rest:false,wheel,keep:true});}
+  _c.set(b.x,.5,b.z);dustBurst(b.x,0,b.z,.4);for(let k=0;k<8;k++)puff(_c.set(b.x+rand(-.6,.6),rand(.2,.7),b.z+rand(-.6,.6)),Math.random()<.5?0xffd890:0xffffff,rand(.05,.1),.05,rand(.2,.4),rand(-4,4),rand(2,5),rand(-4,4));
   sfx('hit',_c,1.8);playBoom(_c,1.5)||sfx('boom',_c,.25);camShake=Math.max(camShake,.25);}
+const _bkY=new THREE.Vector3(0,1,0);
 function updateBikes(dt){if(!BIKES.fixed)return;const P=player;
   if(P.alive&&!P.onGround&&P.vy<=0&&P.pos.y<2.6){const R=1.1+P.r*.6;BIKES.list.forEach((b,i)=>{if(b.alive&&Math.hypot(P.pos.x-b.x,P.pos.z-b.z)<R)crushBike(i);});}   /* landing on a bike from a jump crushes it */
-  for(let i=BIKES.deb.length-1;i>=0;i--){const d=BIKES.deb[i];d.t+=dt;if(d.t>40){scene.remove(d.m);d.m.material.dispose();BIKES.deb.splice(i,1);continue;}if(d.rest)continue;const m=d.m;
+  for(const d of BIKES.deb){if(d.rest)continue;const m=d.m;d.t+=dt;
     d.vy-=22*dt;m.position.x+=d.vx*dt;m.position.y+=d.vy*dt;m.position.z+=d.vz*dt;m.rotation.x+=d.sx*dt;m.rotation.y+=d.sy*dt;m.rotation.z+=d.sz*dt;
-    if(m.position.y<d.h){m.position.y=d.h;d.vy*=-.25;d.vx*=.45;d.vz*=.45;d.sx*=.4;d.sy*=.4;d.sz*=.4;if(Math.abs(d.vy)<1&&Math.hypot(d.vx,d.vz)<.6){d.rest=true;m.rotation.x=Math.round(m.rotation.x/(Math.PI/2))*(Math.PI/2);m.rotation.z=Math.round(m.rotation.z/(Math.PI/2))*(Math.PI/2);}}}}
+    const floor=d.wheel?Math.max(d.h,.47*Math.abs(Math.cos(m.rotation.z))):d.h;
+    if(m.position.y<floor){m.position.y=floor;d.vy*=-.25;d.vx*=.55;d.vz*=.55;d.sx*=.6;
+      if(d.wheel)d.sz+=(d.t>.6?2.2:0)*dt*60*.05;   /* the wheel wobbles over onto its side */
+      if(Math.abs(d.vy)<1&&Math.hypot(d.vx,d.vz)<.5&&d.t>1.2){d.rest=true;if(d.wheel){m.rotation.set(0,m.rotation.y,Math.PI/2);m.position.y=.09;}else m.position.y=d.h;}}}}
 function tBikerBar(cx,cz){const RY=-Math.PI/2,W=(lx,ly,lz)=>[cx-lz,ly,cz+lx];
   tFrame(cx,0,cz,RY,()=>{const WD=[0x3a2416,0x33200f,0x40291a,0x2e1c10],BAT=0x22150b,RED=0xc4241c,RUST=0x7a3b25,L=30,D=13,FZ=D/2;
     /* gravel lot in front + porch deck */
