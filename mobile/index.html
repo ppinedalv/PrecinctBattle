@@ -174,7 +174,7 @@ body.playing #buildTag{display:none}
   <div class="tb" id="tMute" data-key="KeyM" data-tap="1">🔊</div>
   <div class="tb" id="tPause" data-key="KeyP" data-tap="1">II</div>
 </div>
-<div id="buildTag">BUILD 1128-2231</div>
+<div id="buildTag">BUILD 1128-2355</div>
 <div id="rotate"><img src="icons/icon-180.png" alt=""><div>TURN YOUR PHONE SIDEWAYS</div></div>
 
 <div id="hud">
@@ -1956,7 +1956,7 @@ function bikeItems(){const F=[],Pn=[],FW=[],HL=[],PAINT=-1,BK=0x0e0f11,CH=0xc9ce
   tube(CH,[.06,1.2,.56],[.07,1.42,.6],.02);tube(CH,[-.06,1.2,.56],[-.07,1.42,.6],.02);tube(CH,[-.34,1.44,.52],[.34,1.44,.52],.018);tube(CH,[.34,1.44,.52],[.4,1.46,.38],.018);tube(CH,[-.34,1.44,.52],[-.4,1.46,.38],.018);
   for(const sx of[-1,1]){C(BK,.026,.14,sx*.43,1.46,.33,Math.PI/2);tube(CH,[sx*.28,1.44,.5],[sx*.34,1.66,.48],.01);S(CH,.06,.04,.015,sx*.35,1.69,.48);C(0xffa020,.035,.05,sx*.16,1.08,.74,Math.PI/2);}
   return {F,Pn,FW,HL};}
-const BIKE_FW_POS=new THREE.Vector3(0,.47,.85),BIKE_HL_POS=new THREE.Vector3(0,1.13,.72),BIKE_LEAN=.09;
+const BIKE_FW_POS=new THREE.Vector3(0,.47,.85),BIKE_HL_POS=new THREE.Vector3(0,1.13,.72),BIKE_LEAN=Math.PI/18;   /* parked lean: bike stands at 80 degrees to the ground (10 degree tilt; user 2026-11-28) */
 function buildBikeMeshes(){const L=BIKES.list,N=L.length;if(!N)return;const {F,Pn,FW,HL}=bikeItems();
   BIKES.bodyGeo=mergeColored(F);BIKES.paintGeo=mergeColored(Pn);BIKES.fwGeo=mergeColored(FW);BIKES.hlGeo=mergeColored(HL);
   const off=(arr,v)=>arr.map(it=>({geo:it.geo,col:it.col,m:new THREE.Matrix4().makeTranslation(v.x,v.y,v.z).multiply(it.m)}));BIKES.fixedGeo=mergeColored([...F,...off(FW,BIKE_FW_POS),...off(HL,BIKE_HL_POS)]);
@@ -5337,7 +5337,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll
 document.addEventListener('gesturestart',e=>e.preventDefault());
 window.__pb={get player(){return player},get yaw(){return yaw},get pitch(){return pitch},get keys(){return keys},get started(){return started},get over(){return over},hit:a=>damage(player,a,RED,false,true),get paused(){return paused},get scene(){return scene},get pool(){return HEAD_POOL}};   // read-only test hook
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
-function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1128-2231'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
+function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1128-2355'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});checkUpdate();
 }
 </script>
