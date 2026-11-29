@@ -1173,7 +1173,14 @@ function bikerGeos(vi){const k='biker'+vi;if(_THG[k])return _THG[k];const v=vi%3
   const torso=[{geo:rboxL(.38,.17,.24,.06),col:0x2a1a10,m:_pm(0,.99,0)},{geo:UBOX,col:0x9a9aa0,m:_ps(0,.99,.122,.07,.06,.01)},{geo:TORSO_G(),col:VEST,m:_pm(0,1.28,0).multiply(_ps(0,0,0,1.06,1,1.08))},
     {geo:rboxL(.44,.1,.27,.05),col:VEST,m:_pm(0,1.53,0)},{geo:UBOX,col:SKIN,m:_ps(0,1.33,.15,.13,.5,.012)},{geo:UBOX,col:SKIN,m:_ps(0,1.62,0,.14,.06,.2)},...headItems(SKIN,0x3a3430,0x0e0e0e,HEAD)];   /* leather vest open over the bare chest */
   const shin=[...shinItems(JEANS,BOOT).map(x=>x.col===0xd8d8d0?{...x,col:0x0a0a0a}:x),{geo:limbG(.16,.08,.082,0,1,1.08),col:BOOT,m:_pm(0,-.38,.01)}];   /* black boots */
-  const b=torso.slice();for(const [s,ux,uz,fx,fz,hz] of[[1,.25,.12,.15,.36,.5],[-1,-.25,.16,-.12,.44,.62]]){b.push({geo:rboxL(.13,.33,.14,.05),col:SKIN,m:_pm(ux,1.37,uz,-1.05,0,s*.15)},{geo:rboxL(.11,.31,.12,.045),col:SKIN,m:_pm(fx,1.4,fz,-1.5,s*.35,0)},{geo:USPH,col:SKIN,m:_ps(s*.03,1.42,hz,.075,.09,.075)});}   /* bare arms holding the gun */
+  const b=torso.slice();for(const [s,ux,uz,fx,fz,hz] of[[1,.25,.12,.15,.36,.5],[-1,-.25,.16,-.12,.44,.62]]){b.push({geo:rboxL(.13,.33,.14,.05),col:SKIN,m:_pm(ux,1.37,uz,-1.05,0,s*.15)},{geo:rboxL(.11,.31,.12,.045),col:SKIN,m:_pm(fx,1.4,fz,-1.5,s*.35,0)},{geo:USPH,col:SKIN,m:_ps(s*.03,1.42,hz,.075,.09,.075)});
+    /* tattoos (user 2026-11-28): sleeves / arm bands / forearm pieces in dark ink with red accents, different on every man and on each arm */
+    const UA=_pm(ux,1.37,uz,-1.05,0,s*.15),FA=_pm(fx,1.4,fz,-1.5,s*.35,0),INK=[0x1e2a3a,0x22302a,0x2a2236][vi%3],RED=0x8a1a18,pat=(vi+(s>0?0:1))%3;
+    if(pat===0){b.push({geo:rboxL(.137,.24,.147,.05),col:INK,m:UA.clone().multiply(_pm(0,.03,0))});for(const [y,z] of[[-.1,.072],[.06,.073]])b.push({geo:UBOX,col:SKIN,m:UA.clone().multiply(_ps(0,y,z,.05,.035,.006))});}   /* full sleeve with skin gaps in the design */
+    else if(pat===1){b.push({geo:rboxL(.138,.045,.148,.02),col:INK,m:UA.clone().multiply(_pm(0,-.04,0))},{geo:rboxL(.138,.02,.148,.01),col:INK,m:UA.clone().multiply(_pm(0,-.1,0))});}   /* tribal arm band */
+    b.push({geo:UBOX,col:INK,m:FA.clone().multiply(_ps(s*.058,.02,0,.008,.15,.085))},{geo:UBOX,col:RED,m:FA.clone().multiply(_ps(s*.06,-.05,.012,.008,.05,.05))},{geo:UBOX,col:INK,m:FA.clone().multiply(_ps(0,.03,.063,.07,.12,.006))});   /* forearm piece (outer side + top) with a red rose */
+    if(pat===2)b.push({geo:UBOX,col:INK,m:UA.clone().multiply(_ps(s*.068,.02,0,.008,.14,.1))},{geo:UBOX,col:RED,m:UA.clone().multiply(_ps(s*.07,-.02,0,.008,.06,.05))});}   /* shoulder piece */
+  b.push({geo:UBOX,col:[0x1e2a3a,0x22302a,0x2a2236][vi%3],m:_ps(0,1.42,.158,.07,.09,.004)});   /* chest tattoo in the open vest */
   b.push({geo:UBOX,col:GUN,m:_ps(0,1.45,.55,.075,.12,.5)},{geo:UCYL,col:GUN,m:_pm(0,1.47,.88,Math.PI/2).multiply(_ps(0,0,0,.04,.35,.04))},{geo:UBOX,col:GUN,m:_ps(0,1.33,.55,.055,.2,.09)});
   const g={body:mergeColored(b),leg:mergeColored(thighItems(JEANS)),shin:mergeColored(shin)};
   {const c=torso.slice();for(const s of[-1,1]){const S=_pm(s*.29,1.47,0,0,0,s*(1.95+.15*s)),E=S.clone().multiply(_pm(0,-.31,0,0,0,s*.45));
@@ -1832,15 +1839,15 @@ function tBikerBar(cx,cz){const RY=-Math.PI/2,W=(lx,ly,lz)=>[cx-lz,ly,cz+lx];
   /* trees where the north lot was (user 2026-11-28) */
   for(let z=-189;z>-202;z-=br()*2.5+4)for(const x of[172+br()*3,179+br()*4,186+br()*4,193+br()*4]){if(br()<.2)continue;tTree(x,z,.85+br()*.45,br()<.35?1:0);}
   /* tall wooden lot sign at the street edge (user 2026-11-28): dark planks on two posts, flashing red neon border + FULL THROTTLE on both faces */
-  {const SX=169.6,SZ=-144.6;for(const dz of[-2.6,2.6])tBox('matte',0x2a1a0e,.35,7.4,.35,SX,3.7,SZ+dz);for(let y=4.5;y<7.4;y+=.36)tBox('matte',[0x3a2416,0x33200f,0x40291a][Math.round(y*3)%3],.3,.33,6.6,SX,y,SZ);
-    tBox('matte',0x22150b,.34,.18,6.9,SX,7.45,SZ);tBox('matte',0x22150b,.34,.18,6.9,SX,4.42,SZ);
+  {const SX=172.8,SZ=-144.6;for(const dx of[-2.6,2.6])tBox('matte',0x2a1a0e,.35,7.4,.35,SX+dx,3.7,SZ);for(let y=4.5;y<7.4;y+=.36)tBox('matte',[0x3a2416,0x33200f,0x40291a][Math.round(y*3)%3],6.6,.33,.3,SX,y,SZ);   /* turned to face Maple Ave (south) + its back the bar, user 2026-11-28 */
+    tBox('matte',0x22150b,6.9,.18,.34,SX,7.45,SZ);tBox('matte',0x22150b,6.9,.18,.34,SX,4.42,SZ);
     const nt=(draw)=>signTex(draw,512,256),bord=nt((g,W,H)=>{g.clearRect(0,0,W,H);for(const [b,a] of[[24,.4],[10,.7],[3,1]]){g.shadowColor='#ff2418';g.shadowBlur=b;g.globalAlpha=a;g.strokeStyle='#ff3a2a';g.lineWidth=7;g.strokeRect(14,14,W-28,H-28);}
         g.globalAlpha=1;g.shadowBlur=10;g.fillStyle='#ffd0c8';for(let k=0;k<22;k++){const u=k/22;for(const [x,y] of[[14+u*(W-28),14],[W-14-u*(W-28),H-14]]){g.beginPath();g.arc(x,y,5,0,7);g.fill();}}}),
       word=nt((g,W,H)=>{g.clearRect(0,0,W,H);g.textAlign='center';g.textBaseline='middle';for(const [t,y,f] of[['FULL',H*.33,'900 86px Arial Black,Arial'],['THROTTLE',H*.7,'900 78px Arial Black,Arial']]){g.font=f;
         for(const [b,a] of[[26,.4],[12,.7],[4,1]]){g.shadowColor='#ff2418';g.shadowBlur=b;g.globalAlpha=a;g.strokeStyle='#ff3a2a';g.lineWidth=6;g.strokeText(t,W/2,y);}g.globalAlpha=1;g.shadowBlur=6;g.fillStyle='#ffe4de';g.fillText(t,W/2,y);}});
     for(const side of[-1,1])for(const [tx,ph,kind] of[[bord,0,'fast'],[word,1,'slow']]){const m=new THREE.Mesh(new THREE.PlaneGeometry(6.4,3.2),new THREE.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
-      m.position.set(SX+side*.2,5.95,SZ);m.rotation.y=side*Math.PI/2;m.userData.noAir=true;scene.add(m);(DUSK_DYN.flash||(DUSK_DYN.flash=[])).push({m:m.material,kind,ph});}
-    DUSK_GLOWS.push([SX-.8,5.9,SZ,0xff2a1a,9]);}
+      m.position.set(SX,5.95,SZ+side*.2);m.rotation.y=side>0?0:Math.PI;m.userData.noAir=true;scene.add(m);(DUSK_DYN.flash||(DUSK_DYN.flash=[])).push({m:m.material,kind,ph});}
+    DUSK_GLOWS.push([SX,5.9,SZ+.8,0xff2a1a,9]);}
   for(const [x,z] of[[181,-136],[191.5,-136]]){tCyl('metal',0x3a3d42,.12,6,x,3,z);tBox('metal',0x3a3d42,.9,.25,.5,x,6,z);tBox('glow',0xffd9a0,.7,.06,.4,x,5.86,z);DUSK_GLOWS.push([x,5.7,z,0xffc890,7]);}   /* lot lamps */
   buildBikeMeshes();}
 const D_FZ=6.5;
