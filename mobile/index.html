@@ -174,7 +174,7 @@ body.playing #buildTag{display:none}
   <div class="tb" id="tMute" data-key="KeyM" data-tap="1">🔊</div>
   <div class="tb" id="tPause" data-key="KeyP" data-tap="1">II</div>
 </div>
-<div id="buildTag">BUILD 1129-0133</div>
+<div id="buildTag">BUILD 1129-0136</div>
 <div id="rotate"><img src="icons/icon-180.png" alt=""><div>TURN YOUR PHONE SIDEWAYS</div></div>
 
 <div id="hud">
@@ -1306,7 +1306,7 @@ function clubGeos(role,vi){const k=role+vi;if(_THG[k])return _THG[k];let g;
       for(const a of upperItems(SUIT,.15))b.push({geo:a.geo,col:a.col,m:S.clone().multiply(a.m)});for(const a of foreItems(SUIT,.13))b.push({geo:a.geo,col:a.col,m:E.clone().multiply(a.m)});b.push({geo:USPH,col:SK,m:E.clone().multiply(_ps(0,-.35,.02,.085,.1,.075))});}   /* hands clasped in front */
     const th=thighItems(SUIT),sh=shinItems(SUIT,0x0a0a0a).map(x=>x.col===0xd8d8d0?{...x,col:0x0a0a0a}:x);
     g={body:mergeColored(b),leg:mergeColored(th),shin:mergeColored(sh),corpse:spreadCorpse(base,upperItems(SUIT,.15),foreItems(SUIT,.13),SK,th,sh)};}
-  else{const SK=[0xf0c8a0,0xe0b088,0xc89870,0x8a5a3a,0xf5d0b0,0xb07a50][vi%6],j6=Math.floor(vi/6),HAIR=[0x2a1a12,0x0e0b0a,0x6a4428,0xd8b878,0x3a2418,0x1a1210][(vi+2*j6)%6],
+  else{const SK=[0xf0c8a0,0xe0b088,0xc89870,0x8a5a3a,0xf5d0b0,0xb07a50][vi%6],j6=Math.floor(vi/6),HAIR=[0x2a1a12,0xf0d060,0x6a4428,0xe6c46a,0x3a2418,0x0e0b0a][(vi+2*j6)%6],
       COAT=[0xb09a88,0xf2efe8,0x1c1a1c,0xe8b8c8,0x8a6a50,0xc8b8a8][(vi+3*j6)%6],BK=[0xf4f4f0,0xe0287a,0x111111,0xc8142a,0x8a3ad8,0x2ab0c8][(vi+j6)%6],HEEL=0x0e0e0e,
       LINE=[0x5a3a4a,0x8a2a4a,0x3a2a4a,0x6a1a3a,0x2a2a3a,0x7a4a5a][vi%6],c=new THREE.Color(COAT),FUR=c.clone().lerp(new THREE.Color(0xffffff),.18).getHex(),SZ=.7;
     /* smooth hourglass body + fitted, open fur coat (user 2026-11-29): lathe shells, depth squashed to SZ */
@@ -1321,8 +1321,8 @@ function clubGeos(role,vi){const k=role+vi;if(_THG[k])return _THG[k];let g;
     for(const sd of[-1,1])for(let i=0;i<COATP.length-1;i++){const [r0,y0]=COATP[i],[r1,y1]=COATP[i+1];for(const t of[0,.25,.5,.75]){const r=r0+(r1-r0)*t,y=y0+(y1-y0)*t,q=jit(i*5+t*7+sd*3),w=.062+.03*q;base.push({geo:USPH,col:q>.6?FUR:COAT,m:_ps(sd*(r*Math.sin(OPEN)-.012*q),y+.02*(q-.5),r*Math.cos(OPEN)*.72+.008,w,w*1.15,w*.85)});}}   /* fluffy fur down both front edges: dense, uneven puffs */
     for(let a=OPEN;a<=Math.PI*2-OPEN+.01;a+=.17){const q=jit(a*11);base.push({geo:USPH,col:q>.55?FUR:COAT,m:_ps(Math.sin(a)*.258,.61+.02*q,Math.cos(a)*.258*.72,.1+.04*q,.075+.03*q,.09)});}   /* fur hem */
     for(let a=OPEN*.75;a<=Math.PI*2-OPEN*.75+.01;a+=.28){const q=jit(a*5+1);base.push({geo:USPH,col:q>.5?FUR:COAT,m:_ps(Math.sin(a)*.155,1.555+.03*q,Math.cos(a)*.135,.14+.05*q,.12+.03*q,.13)});}   /* big fur collar */
-    const hair=[{geo:USPH,col:HAIR,m:_ps(0,1.835,-.02,.225,.19,.245)},{geo:rboxL(.38,.66,.12,.05),col:HAIR,m:_pm(0,1.5,-.135)},{geo:rboxL(.08,.46,.08,.03),col:HAIR,m:_pm(-.17,1.58,-.02)},
-      {geo:rboxL(.085,.5,.07,.03),col:HAIR,m:_pm(.15,1.5,.05,-.08,0,-.12)},{geo:USPH,col:HAIR,m:_ps(.06,1.86,.07,.15,.07,.12)}];   /* long hair, a strand over the shoulder, side-swept fringe */
+    const hair=[{geo:USPH,col:HAIR,m:_ps(0,1.835,-.02,.225,.19,.245)},{geo:rboxL(.39,.86,.12,.05),col:HAIR,m:_pm(0,1.41,-.14)},{geo:rboxL(.08,.6,.08,.03),col:HAIR,m:_pm(-.17,1.51,-.02)},
+      {geo:rboxL(.085,.66,.07,.03),col:HAIR,m:_pm(.15,1.42,.06,-.08,0,-.12)},{geo:USPH,col:HAIR,m:_ps(.06,1.86,.07,.15,.07,.12)}];   /* long hair, a strand over the shoulder, side-swept fringe */
     base.push(...headItems(SK,HAIR,0x1a2a3a,hair),{geo:UBOX,col:0xb01838,m:_ps(0,1.705,.104,.055,.018,.012)},...[-1,1].flatMap(sx=>[{geo:UBOX,col:0x050505,m:_ps(sx*.048,1.808,.108,.056,.01,.01)},{geo:USPH,col:0xd4af37,m:_ps(sx*.104,1.71,0,.03,.03,.03)}]),
       {geo:latheG([[.068,1.585],[.072,1.595],[.068,1.6]],1,0),col:0xd4af37,m:_pm(0,0,0)},{geo:USPH,col:0xd4af37,m:_ps(0,1.565,.07,.035,.04,.02)});   /* lips, eyeliner, gold earrings, necklace + pendant */
     const up=[...upperItems(COAT,.155)],fo=[...foreItems(COAT,.135),{geo:USPH,col:FUR,m:_ps(0,-.29,.02,.13,.09,.13)}],b=base.slice();   /* sleeves with fur cuffs */
@@ -5529,7 +5529,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll
 document.addEventListener('gesturestart',e=>e.preventDefault());
 window.__pb={get player(){return player},get yaw(){return yaw},get pitch(){return pitch},get keys(){return keys},get started(){return started},get over(){return over},hit:a=>damage(player,a,RED,false,true),get paused(){return paused},get scene(){return scene},get pool(){return HEAD_POOL}};   // read-only test hook
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
-function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1129-0133'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
+function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1129-0136'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});checkUpdate();
 }
 </script>
