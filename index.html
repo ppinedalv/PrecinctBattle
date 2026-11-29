@@ -1220,8 +1220,8 @@ function clubGeos(role,vi){const k=role+vi;if(_THG[k])return _THG[k];let g;
       for(const a of upperItems(SUIT,.15))b.push({geo:a.geo,col:a.col,m:S.clone().multiply(a.m)});for(const a of foreItems(SUIT,.13))b.push({geo:a.geo,col:a.col,m:E.clone().multiply(a.m)});b.push({geo:USPH,col:SK,m:E.clone().multiply(_ps(0,-.35,.02,.085,.1,.075))});}   /* hands clasped in front */
     const th=thighItems(SUIT),sh=shinItems(SUIT,0x0a0a0a).map(x=>x.col===0xd8d8d0?{...x,col:0x0a0a0a}:x);
     g={body:mergeColored(b),leg:mergeColored(th),shin:mergeColored(sh),corpse:spreadCorpse(base,upperItems(SUIT,.15),foreItems(SUIT,.13),SK,th,sh)};}
-  else{const SK=[0xf0c8a0,0xe0b088,0xc89870,0x8a5a3a,0xf5d0b0,0xb07a50][vi%6],HAIR=[0x2a1a12,0x0e0b0a,0x6a4428,0xd8b878,0x3a2418,0x1a1210][vi%6],
-      COAT=[0xb09a88,0xf2efe8,0x1c1a1c,0xe8b8c8,0x8a6a50,0xc8b8a8][vi%6],BK=[0xf4f4f0,0xe0287a,0x111111,0xc8142a,0x8a3ad8,0xf4f4f0][vi%6],HEEL=0x0e0e0e;
+  else{const SK=[0xf0c8a0,0xe0b088,0xc89870,0x8a5a3a,0xf5d0b0,0xb07a50][vi%6],HAIR=[0x2a1a12,0x0e0b0a,0x6a4428,0xd8b878,0x3a2418,0x1a1210][(vi+2*Math.floor(vi/6))%6],
+      COAT=[0xb09a88,0xf2efe8,0x1c1a1c,0xe8b8c8,0x8a6a50,0xc8b8a8][(vi+3*Math.floor(vi/6))%6],BK=[0xf4f4f0,0xe0287a,0x111111,0xc8142a,0x8a3ad8,0x2ab0c8][(vi+Math.floor(vi/6))%6],HEEL=0x0e0e0e;
     const hair=[{geo:USPH,col:HAIR,m:_ps(0,1.83,-.02,.22,.18,.24)},{geo:rboxL(.36,.5,.12,.05),col:HAIR,m:_pm(0,1.58,-.13)},{geo:rboxL(.08,.4,.08,.03),col:HAIR,m:_pm(.17,1.6,-.02)},{geo:rboxL(.08,.4,.08,.03),col:HAIR,m:_pm(-.17,1.6,-.02)}];
     const base=[{geo:rboxL(.3,.46,.19,.09),col:SK,m:_pm(0,1.28,0)},{geo:rboxL(.36,.11,.2,.05),col:SK,m:_pm(0,1.48,0)},{geo:rboxL(.34,.2,.22,.08),col:SK,m:_pm(0,1.0,0)},
       ...[-1,1].map(sx=>({geo:USPH,col:BK,m:_ps(sx*.072,1.38,.088,.13,.12,.1)})),{geo:UBOX,col:BK,m:_ps(0,1.37,-.01,.3,.04,.19)},{geo:rboxL(.35,.1,.23,.04),col:BK,m:_pm(0,.95,0)},   /* bikini top + bottom */
@@ -1422,10 +1422,10 @@ function updateRiders(dt){if(!DUSK)return;const P=player;
     else r.burst=0;
     riderEngine(r,P,dt);}}
 /* club people (user 2026-11-29): 2 bouncers flank the double doors, 6 ladies stroll the frontage, stop to pose, run when the mech comes close */
-const CLUB={x0:-104.6,x1:-103.3,z0:-198,z1:-156,door:-177};
+const CLUB={x0:-105.2,x1:-103.2,z0:-198,z1:-156,door:-177};
 function spawnClub(){for(const [k,dz] of[[0,-2.9],[1,2.9]]){const u=makeThug('bouncer',-109.1,CLUB.door+dz,0,k);u.mesh.scale.set(1.42,1.28,1.38);u.hp=u.maxHp=60;u.r=1.2;u.hy=1.45;u.face0=u.heading=Math.PI/2;}
-  for(let k=0;k<6;k++){const u=makeThug('lady',rand(CLUB.x0,CLUB.x1),rand(CLUB.z0,CLUB.z1),0,k);u.hp=u.maxHp=20;u.walkSp=rand(.9,1.25);u.face0=Math.PI/2;u.wait=rand(0,4);
-    if(k%3===0){u.inside=rand(2,10);u.mesh.visible=false;u.pos.set(-113,0,CLUB.door);}}   /* a couple start inside the club */
+  for(let k=0;k<12;k++){const u=makeThug('lady',rand(CLUB.x0,CLUB.x1),rand(CLUB.z0,CLUB.z1),0,k);u.hp=u.maxHp=20;u.walkSp=rand(.9,1.25);u.face0=Math.PI/2;u.wait=rand(0,4);
+    if(k%3===0){u.inside=rand(2,14);u.mesh.visible=false;u.pos.set(-113,0,CLUB.door);}}   /* a couple start inside the club */
   for(let k=0;k<6;k++){const sp=CB_SPOTS[k*2%CB_SPOTS.length],u=makeThug('biker',sp.x+rand(-.6,.6),sp.z+rand(-1,1),0,k+3);u.club=true;u.walkSp=rand(1.1,1.5);u.wait=rand(0,6);
     if(k%3===1){u.inside=rand(1,8);u.mesh.visible=false;u.pos.set(-113,0,CLUB.door);}}}
 /* in / out of the double doors (user 2026-11-29): carpet end -> up the red carpet between the bouncers -> through the doors; out the same way */
@@ -1456,7 +1456,7 @@ function clubMove(u,P,dt){if(u.role==='bouncer'){u.vel.set(0,0,0);return false;}
   if(u.inside>0){u.vel.set(0,0,0);if(!flee)u.inside-=dt;if(u.inside>0)return false;u.mesh.visible=true;u.pos.copy(CLUB_DOOR);u.plan=[CLUB_CARPET];u.to=null;u.wait=0;}   /* stays in while the mech is close, then walks back out */
   if(flee&&u.plan){u.plan=null;u.goIn=false;}
   if(u.wait>0){u.wait-=dt;u.vel.set(0,0,0);return false;}
-  if(!u.to&&!u.plan&&!flee&&Math.random()<.2){u.plan=[CLUB_CARPET,CLUB_DOOR];u.goIn=true;}
+  if(!u.to&&!u.plan&&!flee&&Math.random()<.3){u.plan=[CLUB_CARPET,CLUB_DOOR];u.goIn=true;}
   if(u.plan)u.to=u.plan[0];
   if(!u.to)u.to=u.panic>0?new THREE.Vector3(rand(CLUB.x0,CLUB.x1),0,P.pos.z>u.pos.z?CLUB.z0+rand(0,6):CLUB.z1-rand(0,6)):new THREE.Vector3(rand(CLUB.x0,CLUB.x1),0,rand(CLUB.z0,CLUB.z1));   /* panicking: run to the far end, away from the mech */
   const dx=u.to.x-u.pos.x,dz=u.to.z-u.pos.z,d=Math.hypot(dx,dz);if(d<.3){u.to=null;u.vel.set(0,0,0);
