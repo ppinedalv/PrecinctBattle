@@ -174,7 +174,7 @@ body.playing #buildTag{display:none}
   <div class="tb" id="tMute" data-key="KeyM" data-tap="1">🔊</div>
   <div class="tb" id="tPause" data-key="KeyP" data-tap="1">II</div>
 </div>
-<div id="buildTag">BUILD 1129-1514</div>
+<div id="buildTag">BUILD 1129-1519</div>
 <div id="rotate"><img src="icons/icon-180.png" alt=""><div>TURN YOUR PHONE SIDEWAYS</div></div>
 
 <div id="hud">
@@ -476,8 +476,18 @@ function buildBank(){const TAN=0xc8a57a,TAN2=0xcfae84,STONE=0xd9ccb2,JOINT=0xb3a
 /* ---- FULL SERVICE AUTO CARE (user 2026-11-29): original building in the style of the user's tire-shop photo: blue standing-seam metal hip roof,
    blue fascia band with white lettering over a red stripe, red brick piers between 3 service bays with red banners (TIRES, OIL CHANGE open; BRAKES
    closed roll-up door), grey block office with a blue gable, tire racks out front and stacks of tires on the lot corner. Faces Maple Ave (-z). */
-function tTire(x,y,z,flat,ry=0){if(flat){tAdd('matte',torusG(.3,.13,16),0x161618,x,y,z,Math.PI/2,0,0);tCyl('metal',0x9aa0a6,.2,.1,x,y,z);}
-  else{tAdd('matte',torusG(.3,.13,16),0x161618,x,y,z,0,ry,0);tCyl('metal',0x9aa0a6,.2,.1,x,y,z,Math.PI/2,ry);}}
+/* detailed tire (user 2026-11-29, after the user's tire photo): open centre (no wheel), square shoulders, raised sidewall ring,
+   3 circumferential grooves and directional V tread lugs cut into the tread ribs. Axis = y (lies flat). */
+const TIRE_G=(()=>{const P=[[.215,.095],[.215,-.095],[.23,-.113],[.255,-.12],[.285,-.12],[.288,-.126],[.298,-.126],[.301,-.12],[.322,-.118],[.338,-.106],[.346,-.09],
+    [.348,-.08],[.348,-.05],[.334,-.048],[.334,-.032],[.348,-.03],[.348,-.008],[.334,-.006],[.334,.006],[.348,.008],[.348,.03],[.334,.032],[.334,.048],[.348,.05],[.348,.08],
+    [.346,.09],[.338,.106],[.322,.118],[.301,.12],[.298,.126],[.288,.126],[.285,.12],[.255,.12],[.23,.113],[.215,.095]];
+  const g=new THREE.LatheGeometry(P.map(([r,y])=>new THREE.Vector2(r,y)),84),p=g.attributes.position;
+  for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),r=Math.hypot(x,z);if(r<.347||Math.abs(y)>.082)continue;
+    const a=Math.atan2(z,x),f=((a/(2*Math.PI))*28+Math.abs(y)*7+10)%1;if(f<.32){const k=.337/r;p.setX(i,x*k);p.setZ(i,z*k);}}   /* V lugs */
+  g.computeVertexNormals();return g;})();
+function tTire(x,y,z,flat,ry=0,rim=false){const C=0x2a2a2e;   /* rim only for wheels taken off a car */
+  if(flat){tAdd('matte',TIRE_G,C,x,y,z);if(rim)tCyl('metal',0x9aa0a6,.21,.16,x,y,z);}
+  else{tAdd('matte',TIRE_G,C,x,y,z,0,ry-Math.PI/2,Math.PI/2);if(rim)tCyl('metal',0x9aa0a6,.21,.16,x,y,z,0,ry-Math.PI/2,Math.PI/2);}}
 function ownSign(text,fg,bg,w,h,x,y,z,ry){const W=512,H=Math.max(64,Math.round(512*h/w));   /* sign with its own texture (the shared sign atlas is full) */
   const t=signTex((g)=>{g.fillStyle=bg;g.fillRect(0,0,W,H);const fs=Math.min(H*.66,W*.9/(text.length*.66));g.font='900 '+Math.round(fs)+'px Arial Black,Arial';g.textAlign='center';g.textBaseline='middle';g.fillStyle=fg;g.fillText(text,W/2,H/2+fs*.05,W*.94);},W,H);
   const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t}));m.position.set(x,y,z);m.rotation.y=ry;m.userData.noAir=true;scene.add(m);}
@@ -492,8 +502,8 @@ function buildAutoCare(){const BL=0x1f56c8,BLG=0x1747b0,RED=0xc8141e,FZ=14,BZ=19
   for(const [x,lab] of BAYS){tBox('matte',0x3a3c40,4,3.6,.05,x,1.8,BZ-.03);tBox('matte',0x8a8780,4,.02,BZ-FZ,x,.012,(FZ+BZ)/2);tBox('matte',0x2a2b2e,4,.04,BZ-FZ,x,3.58,(FZ+BZ)/2);tBox('glow',0xf4f7ff,.3,.04,3.6,x,3.54,(FZ+BZ)/2);
     ownSign(lab,'#ffffff','#c8141e',3.5,.52,x,3.88,FZ-.03,Math.PI);DUSK_GLOWS.push([x,2.6,FZ+1,0xf4f7ff,4]);}
   /* TIRES bay: tire stacks, tire changer, balancer */
-  for(const [x,z,n] of[[-36.4,19,6],[-36.4,18.2,5],[-33.6,19.1,4]])for(let k=0;k<n;k++)tTire(x,.14+k*.27,z,true);
-  for(const [x,z] of[[-33.7,14.9],[-36.3,14.9]])tTire(x,.14,z,true);tTire(-34.1,.43,15.3,false,.4);   /* wheels off the lifted car */
+  for(const [x,z,n] of[[-36.4,19,6],[-36.4,18.2,5],[-33.6,19.1,4]])for(let k=0;k<n;k++)tTire(x,.123+k*.247,z,true,k*.4);
+  for(const [x,z] of[[-33.7,14.9],[-36.3,14.9]])tTire(x,.123,z,true,0,true);tTire(-34.1,.35,15.3,false,.4,true);   /* wheels off the lifted car */
   /* OIL CHANGE bay: 2-post lift either side of the car, oil drums, tool chest */
   for(const [lx,ly] of[[-30,1.72],[-35,1.6]]){for(const sx of[-1,1]){tBox('metal',0xe8c21a,.3,3.3,.3,lx+sx*1.75,1.65,16.2);tBox('metal',0xe8c21a,.7,.12,.3,lx+sx*1.5,.25,16.2);   /* 2-post lifts, car raised on the arms */
       tBox('metal',0x3a3d42,.36,.28,.36,lx+sx*1.75,ly-.05,16.2);for(const a of[-.55,.55])tBox('metal',0xe8c21a,1.3,.08,.12,lx+sx*1.15,ly-.08,16.2+a*1.6,a*sx*.5);}   /* carriage + swing arms */
@@ -514,9 +524,9 @@ function buildAutoCare(){const BL=0x1f56c8,BLG=0x1747b0,RED=0xc8141e,FZ=14,BZ=19
   /* tire racks out front: 2 tiers of standing tires */
   for(const [rx,rz] of[[-39.6,11],[-32.5,12.4],[-27.5,12.4]]){for(const dx of[-.95,.95])for(const dz of[-.3,.3])tBox('metal',0x2a2c30,.06,1.85,.06,rx+dx,.93,rz+dz);
     for(const y of[.06,.92])for(const dz of[-.3,.3])tBox('metal',0x2a2c30,1.96,.05,.05,rx,y,rz+dz);
-    for(const y of[.5,1.36])for(let i=0;i<7;i++)tTire(rx-.81+i*.27,y,rz,false,Math.PI/2);}
+    for(const y of[.5,1.36])for(let i=0;i<7;i++)tTire(rx-.81+i*.27,y,rz,false,Math.PI/2+(i%2?.03:-.03));}
   /* stacks of tires on the lot corner (Andrea Mariano Ave / Maple Ave) */
-  for(const [x,z,n] of[[-14.6,7.4,6],[-15.5,7.5,5],[-14.7,8.3,4],[-16.4,7.3,3],[-15.6,8.5,6],[-14.8,9.2,2]])for(let k=0;k<n;k++)tTire(x+(k%2?.04:-.03),.14+k*.27,z,true);
+  for(const [x,z,n] of[[-14.6,7.4,6],[-15.5,7.5,5],[-14.7,8.3,4],[-16.4,7.3,3],[-15.6,8.5,6],[-14.8,9.2,2]])for(let k=0;k<n;k++)tTire(x+(k%2?.04:-.03),.123+k*.247,z+(k%3?.02:-.02),true,k*.7);
   }
 function buildSpots(){const F=SPOTS;
   /* FIRE DEPARTMENT: red brick, 3 bays facing the avenue, hose tower, truck on the apron */
@@ -5710,7 +5720,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll
 document.addEventListener('gesturestart',e=>e.preventDefault());
 window.__pb={get player(){return player},get yaw(){return yaw},get pitch(){return pitch},get keys(){return keys},get started(){return started},get over(){return over},hit:a=>damage(player,a,RED,false,true),get paused(){return paused},get scene(){return scene},get pool(){return HEAD_POOL}};   // read-only test hook
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
-function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1129-1514'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
+function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1129-1519'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});checkUpdate();
 }
 </script>
