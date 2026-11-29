@@ -174,7 +174,7 @@ body.playing #buildTag{display:none}
   <div class="tb" id="tMute" data-key="KeyM" data-tap="1">🔊</div>
   <div class="tb" id="tPause" data-key="KeyP" data-tap="1">II</div>
 </div>
-<div id="buildTag">BUILD 1128-2355</div>
+<div id="buildTag">BUILD 1129-0007</div>
 <div id="rotate"><img src="icons/icon-180.png" alt=""><div>TURN YOUR PHONE SIDEWAYS</div></div>
 
 <div id="hud">
@@ -600,8 +600,8 @@ function duskLayout(){if(DL)return DL;DL={houses:[],trees:[],fences:[],dumpsters
   {let hs=4242;const hr=()=>(hs=(hs*16807)%2147483647)/2147483647,hd=(a,b)=>a+hr()*(b-a);DL.hdrives=[];DL.hwalks=[];
     const PAL=[0xc9b89a,0xa9b8c4,0x9fae8f,0xc7a39a,0xd8d2c4,0xb8a07c,0x8f9eb0,0xc4b38c],ROOF=[0x3b3733,0x4a2f2a,0x2f3438,0x5a4a3a];
     const LW=13,Z0=-131,Z1=-203,n=Math.floor((Z0-Z1)/LW),zoff=Z0-((Z0-Z1)-n*LW)/2;
-    for(const s of[-1,1]){const mid=s*126.5;
-      for(const [edge,dir] of[[s*103,s],[s*150,-s]]){   /* dir: from the street edge into the lot */
+    for(const s of[-1,1]){const mid=s>0?190:s*126.5;   /* east: one row on the old FULL THROTTLE strip past Willow St, facing it (user 2026-11-29; the saloon took the Xena St block) */
+      for(const [edge,dir] of(s>0?[[170,1]]:[[s*103,s],[s*150,-s]])){   /* dir: from the street edge into the lot */
         for(let k=0;k<n;k++){const lz0=zoff-k*LW,lz1=lz0-LW,w=hd(8.5,10.6),d=hd(7.6,9.4),fs=hd(4.8,6.2),two=hr()<.3,h1=two?6.2:3.4,rh=hd(2.2,3.1),cz=(lz0+lz1)/2+hd(-.6,.6),cx=edge+dir*(fs+d/2);
           DL.houses.push({x:cx,z:cz,w,d,h1,rh,face:dir*Math.PI/2,row:0,wall:PAL[Math.floor(hr()*PAL.length)],roof:ROOF[Math.floor(hr()*ROOF.length)],garage:hr()<.45,chim:hr()<.4,lit:hr(),porch:hr()<.5,frontZ:edge+dir*fs});
           const gs=hr()<.5?-1:1,xa=Math.min(edge,edge+dir*fs),xb=Math.max(edge,edge+dir*fs);DL.hdrives.push({z:cz+gs*(w/2-1.8),x0:xa,x1:xb});DL.hwalks.push({z:cz-gs*1.2,x0:xa,x1:xb});
@@ -1371,12 +1371,13 @@ function spawnThug(){const L=duskLayout(),P=player;
 const _th=new THREE.Vector3(),_th2=new THREE.Vector3();
 /* bikers (user 2026-11-28): stay in the FULL THROTTLE lot, wander between spots and in/out of the bar door; when the mech comes near the lot
    they ALL turn on it: the ones that can see it stand and shoot, the rest close in (never leaving the lot). Each one dropped leaves a repair + power-up. */
-const BAR_DOOR=new THREE.Vector3(180.4,0,-166),BAR_OUT=new THREE.Vector3(178.2,0,-166),BAR_WP={s:new THREE.Vector3(178.6,0,-148.4),n:new THREE.Vector3(178.6,0,-183.6)};
-const LOT_SPOTS=[[178.6,-160],[178.6,-172],[178.4,-150],[178.8,-181],[180.8,-137],[192.3,-137],[186,-141],[196,-133],[189,-131],[176.6,-133],[175.8,-176],[175.6,-158],[175.8,-168],[178.6,-185.5],[190,-139]].map(([x,z])=>new THREE.Vector3(x,0,z));
-const lotZone=v=>v.x>180.2&&v.z>-151?'s':v.x>180.2&&v.z<-181?'n':'f';
-function lotClamp(v){v.x=clamp(v.x,170,199);v.z=clamp(v.z,-187,-129);if(v.x>180.2&&v.z<-150.6&&v.z>-181.4)v.x=180.2;return v;}
+const BAR_DX=-67;   /* FULL THROTTLE moved 67 west into the Xena St block, next to the compound (user 2026-11-29); housing moved to the old east strip */
+const BAR_DOOR=new THREE.Vector3(180.4+BAR_DX,0,-166),BAR_OUT=new THREE.Vector3(178.2+BAR_DX,0,-166),BAR_WP={s:new THREE.Vector3(178.6+BAR_DX,0,-148.4),n:new THREE.Vector3(178.6+BAR_DX,0,-183.6)};
+const LOT_SPOTS=[[178.6,-160],[178.6,-172],[178.4,-150],[178.8,-181],[180.8,-137],[192.3,-137],[186,-141],[196,-133],[189,-131],[176.6,-133],[175.8,-176],[175.6,-158],[175.8,-168],[178.6,-185.5],[190,-139]].map(([x,z])=>new THREE.Vector3(x+BAR_DX,0,z));
+const lotZone=v=>v.x>180.2+BAR_DX&&v.z>-151?'s':v.x>180.2+BAR_DX&&v.z<-181?'n':'f';
+function lotClamp(v){v.x=clamp(v.x,170+BAR_DX,199+BAR_DX);v.z=clamp(v.z,-187,-129);if(v.x>180.2+BAR_DX&&v.z<-150.6&&v.z>-181.4)v.x=180.2+BAR_DX;return v;}
 function lotRoute(from,to){const a=lotZone(from),b=lotZone(to),r=[];if(a!==b){if(a!=='f')r.push(BAR_WP[a]);if(b!=='f')r.push(BAR_WP[b]);}r.push(to);return r;}
-function lotDist(p){const dx=Math.max(170-p.x,0,p.x-199),dz=Math.max(-187-p.z,0,p.z+129);return Math.hypot(dx,dz);}
+function lotDist(p){const dx=Math.max(170+BAR_DX-p.x,0,p.x-199-BAR_DX),dz=Math.max(-187-p.z,0,p.z+129);return Math.hypot(dx,dz);}
 function bikerWalk(u,w,sp,dt){const dx=w.x-u.pos.x,dz=w.z-u.pos.z,d=Math.hypot(dx,dz);if(d<.35){u.vel.set(0,0,0);return true;}u.vel.set(dx/d*sp,0,dz/d*sp);u.pos.addScaledVector(u.vel,dt);lotClamp(u.pos);return false;}
 function bikerMove(u,P,dt){const alert=P.alive&&lotDist(P.pos)<38;u.aggro=alert;
   if(u.inside>0){if(alert)u.inside=0;else{u.inside-=dt;u.vel.set(0,0,0);if(u.inside>0)return true;}u.mesh.visible=true;u.pos.copy(BAR_OUT);u.plan=null;u.wait=0;}   /* comes back out of the door */
@@ -1386,7 +1387,7 @@ function bikerMove(u,P,dt){const alert=P.alive&&lotDist(P.pos)<38;u.aggro=alert;
     bikerWalk(u,lotClamp(_th2.copy(P.pos)),3.4,dt);return false;}
   if(u.wait>0){u.wait-=dt;u.vel.set(0,0,0);return false;}
   if(!u.plan||!u.plan.length){if(Math.random()<.4){u.plan=lotRoute(u.pos,BAR_OUT);u.plan.push(BAR_DOOR);u.goIn=true;}else{u.plan=lotRoute(u.pos,LOT_SPOTS[Math.floor(Math.random()*LOT_SPOTS.length)]);u.goIn=false;}}
-  if(bikerWalk(u,u.plan[0],u.walkSp,dt)){u.plan.shift();if(!u.plan.length){if(u.goIn){u.inside=rand(4,11);u.mesh.visible=false;u.pos.set(184,0,-166);return true;}u.wait=rand(4,12);}}
+  if(bikerWalk(u,u.plan[0],u.walkSp,dt)){u.plan.shift();if(!u.plan.length){if(u.goIn){u.inside=rand(4,11);u.mesh.visible=false;u.pos.set(184+BAR_DX,0,-166);return true;}u.wait=rand(4,12);}}
   return false;}
 /* ---- motorcycle riders (user 2026-11-28): bikers on the detailed cruisers race up and down the east-west streets, shoot their pistols at the
    mech as they pass, U-turn at the end of the street and come back, until stepped on or shot. More riders as the level rises; each one killed
@@ -2033,14 +2034,14 @@ function tBikerBar(cx,cz){const RY=-Math.PI/2,W=(lx,ly,lz)=>[cx-lz,ly,cz+lx];
   /* big biker lot (user 2026-11-28): paved over the whole east strip, front + south + north of the bar, rows of parked motorcycles */
   let bs=9191;const br=()=>(bs=(bs*16807)%2147483647)/2147483647;const BC=[0x0f1012,0x0f1012,0x0f1012,0x0f1012,0x5e0f0f,0x16223e,0x0f1012,0x3a3c40,0x0f1012,0x6a1212];
   const lot=(x0,x1,z0,z1)=>tBox('matte',0x2c2c2f,x1-x0,.07,z1-z0,(x0+x1)/2,.045,(z0+z1)/2);
-  lot(169.5,177,-188,-144);lot(169.5,199.5,-144,-129);   /* front of the bar + south lot (north lot removed for trees, user 2026-11-28) */
+  lot(169.5+BAR_DX,177+BAR_DX,-188,-144);lot(169.5+BAR_DX,199.5+BAR_DX,-144,-129);   /* front of the bar + south lot (north lot removed for trees, user 2026-11-28) */
   const row=(x,z0,z1,face)=>{for(let z=z0;z<=z1;z+=1.45){tBox('matte',0xe8e6df,2.6,.02,.08,x,.09,z-.72);if(br()<.4)continue;tBike(x,z,face+(br()-.5)*.25,BC[Math.floor(br()*BC.length)]);}};
-  row(172.6,-186.5,-146.5,-Math.PI/2);   /* one row in front of the porch (fewer bikes, user 2026-11-28) */
-  {const zA=-142.5,zB=-131;row(173.2,zA,zB,Math.PI/2);row(184.4,zA,zB,Math.PI/2);row(195.8,zA,zB,-Math.PI/2);}
+  row(172.6+BAR_DX,-186.5,-146.5,-Math.PI/2);   /* one row in front of the porch (fewer bikes, user 2026-11-28) */
+  {const zA=-142.5,zB=-131;row(173.2+BAR_DX,zA,zB,Math.PI/2);row(184.4+BAR_DX,zA,zB,Math.PI/2);row(195.8+BAR_DX,zA,zB,-Math.PI/2);}
   /* trees where the north lot was (user 2026-11-28) */
-  for(let z=-189;z>-202;z-=br()*2.5+4)for(const x of[172+br()*3,179+br()*4,186+br()*4,193+br()*4]){if(br()<.2)continue;tTree(x,z,.85+br()*.45,br()<.35?1:0);}
+  for(let z=-189;z>-202;z-=br()*2.5+4)for(const x of[172+BAR_DX+br()*3,179+BAR_DX+br()*4,186+BAR_DX+br()*4,193+BAR_DX+br()*4]){if(br()<.2)continue;tTree(x,z,.85+br()*.45,br()<.35?1:0);}
   /* tall wooden lot sign at the street edge (user 2026-11-28): dark planks on two posts, flashing red neon border + FULL THROTTLE on both faces */
-  {const SX=172.8,SZ=-144.6;for(const dx of[-2.6,2.6])tBox('matte',0x2a1a0e,.35,7.4,.35,SX+dx,3.7,SZ);for(let y=4.5;y<7.4;y+=.36)tBox('matte',[0x3a2416,0x33200f,0x40291a][Math.round(y*3)%3],6.6,.33,.3,SX,y,SZ);   /* turned to face Maple Ave (south) + its back the bar, user 2026-11-28 */
+  {const SX=172.8+BAR_DX,SZ=-144.6;for(const dx of[-2.6,2.6])tBox('matte',0x2a1a0e,.35,7.4,.35,SX+dx,3.7,SZ);for(let y=4.5;y<7.4;y+=.36)tBox('matte',[0x3a2416,0x33200f,0x40291a][Math.round(y*3)%3],6.6,.33,.3,SX,y,SZ);   /* turned to face Maple Ave (south) + its back the bar, user 2026-11-28 */
     tBox('matte',0x22150b,6.9,.18,.34,SX,7.45,SZ);tBox('matte',0x22150b,6.9,.18,.34,SX,4.42,SZ);
     const nt=(draw)=>signTex(draw,512,256),bord=nt((g,W,H)=>{g.clearRect(0,0,W,H);for(const [b,a] of[[24,.4],[10,.7],[3,1]]){g.shadowColor='#ff2418';g.shadowBlur=b;g.globalAlpha=a;g.strokeStyle='#ff3a2a';g.lineWidth=7;g.strokeRect(14,14,W-28,H-28);}
         g.globalAlpha=1;g.shadowBlur=10;g.fillStyle='#ffd0c8';for(let k=0;k<22;k++){const u=k/22;for(const [x,y] of[[14+u*(W-28),14],[W-14-u*(W-28),H-14]]){g.beginPath();g.arc(x,y,5,0,7);g.fill();}}}),
@@ -2049,7 +2050,8 @@ function tBikerBar(cx,cz){const RY=-Math.PI/2,W=(lx,ly,lz)=>[cx-lz,ly,cz+lx];
     for(const side of[-1,1])for(const [tx,ph,kind] of[[bord,0,'fast'],[word,1,'slow']]){const m=new THREE.Mesh(new THREE.PlaneGeometry(6.4,3.2),new THREE.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
       m.position.set(SX,5.95,SZ+side*.2);m.rotation.y=side>0?0:Math.PI;m.userData.noAir=true;scene.add(m);(DUSK_DYN.flash||(DUSK_DYN.flash=[])).push({m:m.material,kind,ph});}
     DUSK_GLOWS.push([SX,5.9,SZ+.8,0xff2a1a,9]);}
-  for(const [x,z] of[[181,-136],[191.5,-136]]){tCyl('metal',0x3a3d42,.12,6,x,3,z);tBox('metal',0x3a3d42,.9,.25,.5,x,6,z);tBox('glow',0xffd9a0,.7,.06,.4,x,5.86,z);DUSK_GLOWS.push([x,5.7,z,0xffc890,7]);}   /* lot lamps */
+  for(let z=-131;z>-202;z-=br()*3+4.5)for(const x of[136+br()*4,143.5+br()*4]){if(br()<.25)continue;tTree(x,z,.85+br()*.45,br()<.35?1:0);}   /* trees on the grass between the lot and Willow St (user 2026-11-29) */
+  for(const [x,z] of[[181+BAR_DX,-136],[191.5+BAR_DX,-136]]){tCyl('metal',0x3a3d42,.12,6,x,3,z);tBox('metal',0x3a3d42,.9,.25,.5,x,6,z);tBox('glow',0xffd9a0,.7,.06,.4,x,5.86,z);DUSK_GLOWS.push([x,5.7,z,0xffc890,7]);}   /* lot lamps */
   buildBikeMeshes();}
 const D_FZ=6.5;
 /* red and white dead-end barricade across a street + both sidewalks (user 2026-11-27). Faces local +z (toward the town); W = total width */
@@ -2083,9 +2085,9 @@ function buildBossCompound(){const root=new THREE.Group();root.userData.noAir=tr
   wallRun(-CW_X,CW_BZ,CW_X,CW_BZ,-1);   /* back wall, right behind the data center */
   duskDeadEnds();
   /* grass strips outside the side walls (beyond Mission Ave / Willow St): a playground in the middle of each + trees around it (user 2026-11-27) */
-  for(const s of[-1,1]){const PX=s*185,PZ=-166;if(s>0)tBikerBar(187,PZ);else tPlayground(PX,PZ,0);   /* east playground -> biker bar (user 2026-11-28) */
+  for(const s of[-1,1]){const PX=s*185,PZ=-166;if(s>0)tBikerBar(187+BAR_DX,PZ);else tPlayground(PX,PZ,0);   /* east playground -> biker bar (user 2026-11-28) */
     for(let z=-130;z>-203;z-=dr(4.5,7))for(const x of[s*dr(172.5,175),s*dr(181,189),s*dr(195,197.5)]){if(Math.abs(x-PX)<12.5&&Math.abs(z-PZ)<18.5)continue;if(drand()<.25)continue;
-      if(s>0){const n={};for(const k in TB)n[k]=TB[k].length;tTree(x,z,dr(.85,1.3),drand()<.35?1:0);for(const k in TB)TB[k].length=n[k];continue;}   /* east strip = biker lot: no trees, but same random draws so the rest of the town keeps its layout */
+      if(s>0&&x<190){const n={};for(const k in TB)n[k]=TB[k].length;tTree(x,z,dr(.85,1.3),drand()<.35?1:0);for(const k in TB)TB[k].length=n[k];continue;}   /* east strip = houses now (user 2026-11-29): trees only behind the back fence, same random draws so the rest of the town keeps its layout */
       tTree(x,z,dr(.85,1.3),drand()<.35?1:0);}}
   for(const s of[-1,1])tBox('glow',0xff3a2a,.8,.4,.2,s*10.4,15.2,WALL_Z+2.1);
   for(const s of[-1,1])for(const dx of[-1.4,1.4]){const wx=s*13+dx,fz=WALL_Z+3.52;   /* gate tower windows (guards stand in them) */
@@ -5337,7 +5339,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll
 document.addEventListener('gesturestart',e=>e.preventDefault());
 window.__pb={get player(){return player},get yaw(){return yaw},get pitch(){return pitch},get keys(){return keys},get started(){return started},get over(){return over},hit:a=>damage(player,a,RED,false,true),get paused(){return paused},get scene(){return scene},get pool(){return HEAD_POOL}};   // read-only test hook
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
-function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1128-2355'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
+function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1129-0007'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});checkUpdate();
 }
 </script>
