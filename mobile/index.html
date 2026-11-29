@@ -174,7 +174,7 @@ body.playing #buildTag{display:none}
   <div class="tb" id="tMute" data-key="KeyM" data-tap="1">🔊</div>
   <div class="tb" id="tPause" data-key="KeyP" data-tap="1">II</div>
 </div>
-<div id="buildTag">BUILD 1129-1533</div>
+<div id="buildTag">BUILD 1129-1541</div>
 <div id="rotate"><img src="icons/icon-180.png" alt=""><div>TURN YOUR PHONE SIDEWAYS</div></div>
 
 <div id="hud">
@@ -3869,9 +3869,9 @@ for(const team of(DUSK?[]:[BLUE,RED])){
   {const t=new THREE.Mesh(new THREE.PlaneGeometry(4.6,1.15),stencilLetters('CHARGE','#f2b51d',800)   /* was REPAIR; yellow mech-rear stencil font, canvas matches the 4.6x1.15 plate (user 2026-11-24) */);t.rotation.x=-Math.PI/2;t.rotation.z=team===BLUE?0:Math.PI;t.position.set(0,.56,padZ+(team===BLUE?3.4:-3.4));g.add(t);}
   const b={kind:'base',team,pos:new THREE.Vector3(0,0,z),hp:2500,maxHp:2500,hits:0,hitsMax:50,r:12,hy:8,alive:true,core,pad:{ring:padRing,disc:padDisc},tag:(()=>{const t=makeHealthTag(.19,.053);t.sp.position.set(0,24,z);scene.add(t.sp);return t;})()};
   bases.push(b);ents.push(b);
-  for(const s of[-1,1]){let tu=null;tu=makeTurret(new THREE.Vector3(s*14,6,z),()=>b.alive&&!tu.destroyed?team:null,64,b);   /* range 60 -> 64, same as podium cannons */   // HQ defense cannons can now be destroyed (user 2026-11-22)
-    tu.ent={kind:'hqturret',team,pos:new THREE.Vector3(s*14,6,z),hp:100,maxHp:100,hits:0,hitsMax:HQT_HITS,r:3.0,hy:2.0,alive:true,turret:tu};ents.push(tu.ent);
-    tu.tag=makeHealthTag(.1,.028);tu.tag.sp.position.set(s*14,11.5,z);scene.add(tu.tag.sp);}
+  for(const s of[-1,1]){let tu=null;const mk=DUSK?makeTurret:makeRotaryTurret;tu=mk(new THREE.Vector3(s*14,6,z),()=>b.alive&&!tu.destroyed?team:null,DUSK?64:70,b);   /* City Night: big rotary guns beside each HQ (user 2026-11-29; were twin cannons) */   // HQ defense cannons can now be destroyed (user 2026-11-22)
+    tu.ent={kind:'hqturret',team,pos:new THREE.Vector3(s*14,6,z),hp:100,maxHp:100,hits:0,hitsMax:HQT_HITS,r:DUSK?3.0:3.4,hy:DUSK?2.0:2.6,alive:true,turret:tu};ents.push(tu.ent);
+    tu.tag=makeHealthTag(.1,.028);tu.tag.sp.position.set(s*14,DUSK?11.5:13.8,z);scene.add(tu.tag.sp);}
 }
 if(DUSK){bases.push(BLUE_GHOST);buildBossCompound();}
 /* City Night: the Dusk data center (scientists at the window, no electric tubes) behind each HQ, front facing its HQ (user 2026-11-27).
@@ -4115,6 +4115,40 @@ function makeTurret(pos,teamFn,range,owner){   // runs during the HQ build (befo
   bakeMech({root:g,head,pitchG,lamp},'hqt');   /* lag fix (user 2026-11-27): merge the fixed parts of each moving section */
   const t={pos:pos.clone().setY(pos.y+1.15*S),head,pitchG,lamp,teamFn,range,cd:Math.random(),owner,hq:true};head.rotation.y=pos.z>0?Math.PI:0;turrets.push(t);return t;}
 
+/* HQ rotary gun (user 2026-11-29, original design after the user's naval close-in-weapon photos): octagonal panelled pedestal with a team-glow ring,
+   rounded dome turret with handrail, hatch, ammo drum and sensor, mantlet + 7-barrel cluster with 3 clamp rings and a holed muzzle plate.
+   The cluster spins up when a target is near and fires a fast tracer stream; damage per round rises with the level (rotaryDmg). */
+function makeRotaryTurret(pos,teamFn,range,owner){
+  const R=makeRotaryTurret.mats||(makeRotaryTurret.mats={G:M(0x8e949b,{roughness:.5,metalness:.45}),L:M(0xa9aeb5,{roughness:.45,metalness:.4}),D:M(0x2a2d32,{roughness:.5,metalness:.7}),B:M(0x3a3d42,{roughness:.35,metalness:.85}),H:M(0x0a0a0c,{roughness:.8,metalness:.2}),
+    T:[new THREE.MeshBasicMaterial({color:0x1e7bff}),new THREE.MeshBasicMaterial({color:0xff2a1e})]}),TG=R.T[owner&&owner.team===RED?1:0];
+  const S=2.0,g=new THREE.Group();g.position.copy(pos);g.scale.setScalar(S);scene.add(g);
+  /* pedestal */
+  {const p=cyl(1.25,1.5,.95,R.G,8);p.position.y=.475;p.rotation.y=Math.PI/8;g.add(p);
+   for(let k=0;k<8;k++){const a=k/8*Math.PI*2;box(.04,.9,.04,R.D,Math.cos(a)*1.36,.47,Math.sin(a)*1.36,g);}   /* panel seams on the facets */
+   const lip=cyl(1.32,1.32,.1,R.L,8);lip.position.y=.98;lip.rotation.y=Math.PI/8;g.add(lip);
+   const ring=new THREE.Mesh(torG(1.3,.045,40),TG);ring.rotation.x=Math.PI/2;ring.position.y=.9;g.add(ring);}
+  const head=new THREE.Group();head.position.y=1.03;g.add(head);
+  {const br=cyl(1.12,1.18,.22,R.L,28);br.position.y=.11;head.add(br);for(let k=0;k<12;k++){const a=k/12*Math.PI*2;box(.07,.06,.07,R.D,Math.cos(a)*1.08,.24,Math.sin(a)*1.08,head);}   /* traverse ring + bolts */
+   const dome=new THREE.Mesh(new THREE.LatheGeometry([[0,1.35],[.35,1.33],[.7,1.22],[.92,1.0],[1.03,.7],[1.06,.4],[1.04,.22]].map(([r,y])=>new THREE.Vector2(r,y)),28),R.G);dome.castShadow=true;head.add(dome);   /* rounded dome */
+   const rail=new THREE.Mesh(new THREE.TorusGeometry(.78,.025,6,30,Math.PI*1.3),R.D);rail.rotation.x=Math.PI/2;rail.rotation.z=Math.PI*.85;rail.position.y=1.3;head.add(rail);
+   for(let k=0;k<4;k++){const a=Math.PI*.85+k*Math.PI*1.3/3;box(.04,.16,.04,R.D,Math.cos(a)*.78,1.24,-Math.sin(a)*.78,head);}   /* handrail + stanchions */
+   const hatch=cyl(.26,.28,.06,R.L,16);hatch.position.set(-.25,1.36,-.35);head.add(hatch);box(.18,.04,.05,R.D,-.25,1.4,-.35,head);
+   box(.9,.7,.55,R.G,0,.75,-1.05,head);box(.92,.08,.57,R.D,0,1.08,-1.05,head);for(let k=0;k<3;k++)box(.02,.5,.58,R.D,-.3+k*.3,.75,-1.05,head);   /* rear ammo drum box */
+   box(.32,.28,.3,R.D,.62,1.28,-.25,head);const eye=new THREE.Mesh(sphG(.07),TG);eye.position.set(.62,1.3,-.08);head.add(eye);   /* sensor with team eye */
+   for(const sx of[-1,1])box(.18,.75,.9,R.L,sx*.52,.72,.62,head);}   /* gun cradle cheeks */
+  const pitchG=new THREE.Group();pitchG.position.set(0,.75,.7);head.add(pitchG);
+  {const man=cyl(.42,.42,.9,R.L,20);man.rotation.x=Math.PI/2;man.position.z=.2;pitchG.add(man);const cap=new THREE.Mesh(sphG(.42),R.L);cap.scale.z=.5;cap.position.z=-.25;pitchG.add(cap);   /* mantlet */
+   const col=cyl(.3,.34,.4,R.D,18);col.rotation.x=Math.PI/2;col.position.z=.82;pitchG.add(col);}
+  const spin=new THREE.Group();spin.position.z=1.0;pitchG.add(spin);
+  {for(let k=0;k<7;k++){const a=k/7*Math.PI*2,bx=Math.cos(a)*.17,by=Math.sin(a)*.17;const b=cyl(.05,.05,2.7,R.B,10);b.rotation.x=Math.PI/2;b.position.set(bx,by,1.35);spin.add(b);
+     const hole=cyl(.032,.032,.02,R.H,8);hole.rotation.x=Math.PI/2;hole.position.set(bx,by,2.77);spin.add(hole);}
+   for(const z of[.35,1.3,2.25]){const c=cyl(.25,.25,.09,R.D,20);c.rotation.x=Math.PI/2;c.position.z=z;spin.add(c);}   /* clamp rings */
+   const mp=cyl(.27,.27,.14,R.L,20);mp.rotation.x=Math.PI/2;mp.position.z=2.7;spin.add(mp);const ch=cyl(.08,.08,.03,R.H,12);ch.rotation.x=Math.PI/2;ch.position.z=2.78;spin.add(ch);   /* muzzle plate + centre bore */
+   const ax=cyl(.07,.07,2.6,R.D,8);ax.rotation.x=Math.PI/2;ax.position.z=1.3;spin.add(ax);}
+  const lamp=box(.26,.26,.26,E(0x9aa3b5),.3,1.22,-.7,head);
+  bakeMech({root:g,head,pitchG,spin,lamp},'rot');
+  const t={pos:pos.clone().setY(pos.y+(1.03+.75)*S),head,pitchG,spin,lamp,teamFn,range,cd:Math.random(),owner,hq:true,rotary:true,sv:0,n:0,S};head.rotation.y=pos.z>0?Math.PI:0;turrets.push(t);return t;}
+const rotaryDmg=()=>lerp(1.0,3.6,(DIFF.level-1)/9);   /* damage per round, ~13 rounds/s per gun: level 1 ~13/s per gun (old twin cannon ~12/s) -> level 10 ~47/s per gun (user 2026-11-29) */
 function makeHealthTag(w,h){const c=document.createElement('canvas');c.width=256;c.height=72;const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false,fog:false,sizeAttenuation:false}));sp.scale.set(w,h,1);sp.renderOrder=5;return {sp,c,tex,last:-1};}
 function drawHealthTag(tag,frac,label){const key=Math.round(frac*1000)+label;if(tag.last===key)return;tag.last=key;
@@ -4718,7 +4752,7 @@ function kill(e,team,byPlayer){
     setTimeout(()=>{explosion(_t2.set(e.pos.x,e.pos.y+2,e.pos.z),9);camShake=Math.max(camShake,.7);},900);                                         // final big blast
     T.head.position.y-=.5;T.head.rotation.z=rand(-.5,.5);T.head.rotation.x=rand(-.25,.25);T.pitchG.rotation.x=.6;T.lamp.material.color.setHex(0x111111);
     T.head.traverse(m=>{if(m.isMesh&&m!==T.lamp)m.material=WRECK_MAT;});
-    feed(`${e.team===BLUE?'Your':'Enemy'} HQ defense cannon destroyed!`,e.team===BLUE?'r':'b');}
+    feed(`${e.team===BLUE?'Your':'Enemy'} HQ ${T.rotary?'rotary gun':'defense cannon'} destroyed!`,e.team===BLUE?'r':'b');}
   else if(e.kind==='cannon'){const o=e.outpost;o.destroyed=true;o.owner=null;o.v=0;
     for(let i=0;i<5;i++)setTimeout(()=>explosion(_t2.set(o.pos.x+rand(-3,3),rand(2,7),o.pos.z+rand(-3,3)),rand(3,6)),i*160);
     const T=o.turret;T.head.position.y-=.9;T.head.rotation.z=rand(-.45,.45);T.pitchG.rotation.x=.55;T.lamp.material.color.setHex(0x111111);
@@ -5240,13 +5274,18 @@ function updateTurrets(dt){
     if(tu.mats&&tu.lastTeam!==team){tu.lastTeam=team;tu.mats.armor.color.setHex(CANNON_ARMOR[team]);tu.mats.glow.color.setHex(CANNON_GLOW[team]);}
     if(team===null)continue;
     tu.cd-=dt;
+    if(tu.rotary)tu.spin.rotation.z+=tu.sv*32*dt;   /* barrel cluster spin */
     let best=null,bd=tu.range*tu.range;
     for(const e of ents){if(!e.alive||e.team===team||e.kind==='base'||e.team===null)continue;center(e,_t);let d=_t.distanceToSquared(tu.pos);if(e.air)d*=.5;if(d<bd){bd=d;best=e;}}
     if(!best){   // idle: swing round to face the enemy side (blue faces -z, red faces +z) and level the barrels
       const idle=team===BLUE?Math.PI:0;let d=idle-tu.head.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));
-      tu.head.rotation.y+=d*clamp(dt*1.5,0,1);tu.pitchG.rotation.x*=Math.max(0,1-dt*2);continue;}
+      tu.head.rotation.y+=d*clamp(dt*1.5,0,1);tu.pitchG.rotation.x*=Math.max(0,1-dt*2);if(tu.rotary)tu.sv=Math.max(0,tu.sv-dt*.8);continue;}
     center(best,_t);_t2.copy(_t).sub(tu.pos);
     tu.head.rotation.y=Math.atan2(_t2.x,_t2.z);tu.pitchG.rotation.x=-Math.atan2(_t2.y,Math.hypot(_t2.x,_t2.z));
+    if(tu.rotary){tu.sv=Math.min(1,tu.sv+dt*2.2);if(tu.sv>.7&&tu.cd<=0){   /* rotary gun: spin up, then a fast tracer stream */
+        const tt=_t2.length()/SPEED.bullet;if(best.vel)_t.addScaledVector(best.vel,tt);_t2.copy(_t).sub(tu.pos).normalize();_t2.x+=rand(-.012,.012);_t2.y+=rand(-.01,.01);_t2.z+=rand(-.012,.012);_t2.normalize();
+        _c.copy(tu.pos).addScaledVector(_t2,3.9*tu.S);fire('bullet',team,_c,_t2,rotaryDmg(),{tracer:true});tu.n++;
+        if(tu.n%2===0){muzzleFlash(_c,_t2);sfx('mg',tu.pos,.45);}tu.cd=.075*DIFF.turretMul;}continue;}
     if(tu.cd<=0){
       // lead the target a little
       const big=tu.heavy||tu.hq;   // HQ and podium cannons share the same stats (user 2026-11-24)
@@ -5788,7 +5827,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll
 document.addEventListener('gesturestart',e=>e.preventDefault());
 window.__pb={get player(){return player},get yaw(){return yaw},get pitch(){return pitch},get keys(){return keys},get started(){return started},get over(){return over},hit:a=>damage(player,a,RED,false,true),get paused(){return paused},get scene(){return scene},get pool(){return HEAD_POOL}};   // read-only test hook
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
-function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1129-1533'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
+function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1129-1541'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});checkUpdate();
 }
 </script>
