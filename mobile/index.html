@@ -174,7 +174,7 @@ body.playing #buildTag{display:none}
   <div class="tb" id="tMute" data-key="KeyM" data-tap="1">🔊</div>
   <div class="tb" id="tPause" data-key="KeyP" data-tap="1">II</div>
 </div>
-<div id="buildTag">BUILD 1129-0154</div>
+<div id="buildTag">BUILD 1129-0157</div>
 <div id="rotate"><img src="icons/icon-180.png" alt=""><div>TURN YOUR PHONE SIDEWAYS</div></div>
 
 <div id="hud">
@@ -1334,10 +1334,10 @@ function clubGeos(role,vi){const k=role+vi;if(_THG[k])return _THG[k];let g;
     for(const sd of[-1,1])for(let i=0;i<COATP.length-1;i++){const [r0,y0]=COATP[i],[r1,y1]=COATP[i+1];for(const t of[0,.25,.5,.75]){const r=r0+(r1-r0)*t,y=y0+(y1-y0)*t,q=jit(i*5+t*7+sd*3),w=.062+.03*q;base.push({geo:USPH,col:q>.6?FUR:COAT,m:_ps(sd*(r*Math.sin(OPEN)-.012*q),y+.02*(q-.5),r*Math.cos(OPEN)*.72+.008,w,w*1.15,w*.85)});}}   /* fluffy fur down both front edges: dense, uneven puffs */
     for(let a=OPEN;a<=Math.PI*2-OPEN+.01;a+=.17){const q=jit(a*11);base.push({geo:USPH,col:q>.55?FUR:COAT,m:_ps(Math.sin(a)*.258,.61+.02*q,Math.cos(a)*.258*.72,.1+.04*q,.075+.03*q,.09)});}   /* fur hem */
     for(let a=OPEN*.75;a<=Math.PI*2-OPEN*.75+.01;a+=.28){const q=jit(a*5+1);base.push({geo:USPH,col:q>.5?FUR:COAT,m:_ps(Math.sin(a)*.155,1.555+.03*q,Math.cos(a)*.135,.14+.05*q,.12+.03*q,.13)});}   /* big fur collar */
-    const hair=[{geo:USPH,col:HAIR,m:_ps(0,1.835,-.025,.235,.2,.255)},{geo:latheG([[0,1.24],[.05,1.245],[.095,1.28],[.125,1.36],[.14,1.47],[.145,1.6],[.15,1.71],[.145,1.8],[.11,1.87],[0,1.9]],.5),col:HAIR,m:_pm(0,0,-.088)},   /* back hair: smooth bell, fullest at the shoulders, soft taper to the ends (user 2026-11-29: less boxy, a bit shorter) */
-      ...[-.075,-.02,.035,.08].map((x,i)=>({geo:USPH,col:HAIR,m:_ps(x,1.265+.022*((i*3)%2)-.01*(i%3),-.095,.065,.07,.055)})),   /* rounded tips */
-      {geo:latheG([[0,1.38],[.022,1.39],[.036,1.48],[.038,1.62],[.03,1.7],[0,1.74]],.7),col:HAIR,m:_pm(-.16,0,-.02)},   /* side strand */
-      {geo:latheG([[0,1.34],[.02,1.35],[.034,1.45],[.037,1.6],[.03,1.69],[0,1.73]],.7),col:HAIR,m:_pm(.152,0,.04)},   /* strand falling over the shoulder */{geo:USPH,col:HAIR,m:_ps(.06,1.86,.07,.15,.07,.12)}];   /* long hair, a strand over the shoulder, side-swept fringe */
+    const hair=[{geo:USPH,col:HAIR,m:_ps(0,1.835,-.025,.235,.2,.255)},{geo:latheG([[0,1.22],[.07,1.225],[.13,1.26],[.17,1.35],[.19,1.47],[.2,1.6],[.205,1.71],[.19,1.8],[.13,1.87],[0,1.9]],.62),col:HAIR,m:_pm(0,0,-.085)},   /* back hair: smooth bell, fullest at the shoulders, soft taper to the ends (user 2026-11-29: less boxy, a bit shorter) */
+      ...[-.11,-.035,.04,.11].map((x,i)=>({geo:USPH,col:HAIR,m:_ps(x,1.25+.025*((i*3)%2)-.01*(i%3),-.1,.1,.09,.09)})),   /* rounded tips */
+      {geo:latheG([[0,1.36],[.03,1.375],[.05,1.47],[.052,1.62],[.04,1.7],[0,1.74]],.8),col:HAIR,m:_pm(-.165,0,-.02)},   /* side strand */
+      {geo:latheG([[0,1.32],[.028,1.335],[.046,1.44],[.05,1.6],[.04,1.69],[0,1.73]],.75),col:HAIR,m:_pm(.158,0,.045)},   /* strand falling over the shoulder */{geo:USPH,col:HAIR,m:_ps(.06,1.86,.07,.15,.07,.12)}];   /* long hair, a strand over the shoulder, side-swept fringe */
     base.push(...headItems(SK,HAIR,0x1a2a3a,hair),{geo:UBOX,col:0xb01838,m:_ps(0,1.705,.104,.055,.018,.012)},...[-1,1].flatMap(sx=>[{geo:UBOX,col:0x050505,m:_ps(sx*.048,1.808,.108,.056,.01,.01)},{geo:USPH,col:0xd4af37,m:_ps(sx*.104,1.71,0,.03,.03,.03)}]),
       {geo:latheG([[.068,1.585],[.072,1.595],[.068,1.6]],1,0),col:0xd4af37,m:_pm(0,0,0)},{geo:USPH,col:0xd4af37,m:_ps(0,1.565,.07,.035,.04,.02)});   /* lips, eyeliner, gold earrings, necklace + pendant */
     const up=[...upperItems(COAT,.155)],fo=[...foreItems(COAT,.135),{geo:USPH,col:FUR,m:_ps(0,-.29,.02,.13,.09,.13)}],b=base.slice();   /* sleeves with fur cuffs */
@@ -5554,7 +5554,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll
 document.addEventListener('gesturestart',e=>e.preventDefault());
 window.__pb={get player(){return player},get yaw(){return yaw},get pitch(){return pitch},get keys(){return keys},get started(){return started},get over(){return over},hit:a=>damage(player,a,RED,false,true),get paused(){return paused},get scene(){return scene},get pool(){return HEAD_POOL}};   // read-only test hook
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
-function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1129-0154'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
+function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1129-0157'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});checkUpdate();
 }
 </script>
