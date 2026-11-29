@@ -174,7 +174,7 @@ body.playing #buildTag{display:none}
   <div class="tb" id="tMute" data-key="KeyM" data-tap="1">🔊</div>
   <div class="tb" id="tPause" data-key="KeyP" data-tap="1">II</div>
 </div>
-<div id="buildTag">BUILD 1129-0111</div>
+<div id="buildTag">BUILD 1129-0113</div>
 <div id="rotate"><img src="icons/icon-180.png" alt=""><div>TURN YOUR PHONE SIDEWAYS</div></div>
 
 <div id="hud">
@@ -2191,7 +2191,9 @@ function tStripClub(){const cx=-117.5,cz=-177,RY=Math.PI/2,W=(lx,ly,lz)=>[cx+lz,
     /* red carpet to the sidewalk + brass posts with red velvet ropes */
     tBox('matte',0xa30f1f,2.4,.04,7.1,0,.04,FZ+3.55);for(const sx of[-1,1])tBox('matte',0xd4af37,.05,.045,7.1,sx*1.22,.045,FZ+3.55);
     for(const x of[-1.65,1.65]){const zs=[FZ+1.6,FZ+3.2,FZ+4.8];for(const z of zs){tCyl('metal',0xd4af37,.05,1,x,.5,z);tCyl('metal',0xd4af37,.17,.05,x,.025,z);tAdd('metal',USPH,0xd4af37,x,1.03,z,0,0,0,.13,.13,.13);}
-      for(let i=0;i<2;i++)tBox('matte',0x8a0a1a,.07,.07,1.55,x,.84,(zs[i]+zs[i+1])/2);}
+      for(let i=0;i<2;i++){const N=12,za=zs[i]+.08,zb=zs[i+1]-.08,y0=.94,sag=.32,pt=t=>[za+(zb-za)*t,y0-sag*(1-(2*t-1)**2)];   /* velvet rope drooping between the posts (user photo 2026-11-29) */
+        for(let k=0;k<N;k++){const [z1,y1]=pt(k/N),[z2,y2]=pt((k+1)/N),dz=z2-z1,dy=y2-y1;tCyl('matte',0xb8101e,.042,Math.hypot(dz,dy)+.02,x,(y1+y2)/2,(z1+z2)/2,Math.atan2(dz,dy));}
+        for(const z of[za,zb])tCyl('metal',0xd4af37,.05,.1,x,y0,z,Math.PI/2);}}   /* brass end clips */
     tBox('matte',0x0c080e,7.6,3.9,.1,0,6.95,FZ+.24);   /* dark sign board */
   });
   addBlock(cx,cz,D,L,H);   /* 44 long x 15 deep: z -155..-199, front x -110 */
@@ -5513,7 +5515,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll
 document.addEventListener('gesturestart',e=>e.preventDefault());
 window.__pb={get player(){return player},get yaw(){return yaw},get pitch(){return pitch},get keys(){return keys},get started(){return started},get over(){return over},hit:a=>damage(player,a,RED,false,true),get paused(){return paused},get scene(){return scene},get pool(){return HEAD_POOL}};   // read-only test hook
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
-function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1129-0111'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
+function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1129-0113'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});checkUpdate();
 }
 </script>
