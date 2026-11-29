@@ -299,7 +299,7 @@ function paintSpots(R,g,X,Z,S){   /* ground: aprons, lots, patio */
   R(F.grocery.x0,F.grocery.z0,F.grocery.x1,F.grocery.z1,'#2c2d31');
   g.fillStyle='#d8d8d0';for(let z=F.grocery.z0+3;z<F.grocery.z1-2;z+=3.2){for(const x0 of[-55,-38]){g.fillRect(X(x0),Z(z),9*S,.16*S);}}
   for(const x of[-46,-29])g.fillRect(X(x)-.08*S,Z(F.grocery.z0+3),.16*S,(F.grocery.z1-F.grocery.z0-5)*S);
-  R(F.donut.x0,F.donut.z0,F.donut.x1,F.donut.z1,'#6a6660');
+  R(F.donut.x0,F.donut.z0,F.donut.x1,F.donut.z1,'#6a6660');R(F.donut.x0,F.donut.z0+1.5,21.2,F.donut.z1-1.5,'#2c2d31');g.fillStyle='#d8d8d0';for(let i=0;i<=6;i++)g.fillRect(X(16.3),Z(32+i*2.9)-.08*S,4.9*S,.16*S);   /* donut lot: asphalt + 6 stalls facing the shop (user 2026-11-29) */
   R(F.coffee.x0,F.coffee.z0,F.coffee.x0+9,F.coffee.z1,'#8b6f58');g.strokeStyle='rgba(60,40,30,.6)';g.lineWidth=Math.max(1,S*.06);
   for(let x=F.coffee.x0;x<F.coffee.x0+9;x+=1)for(let z=F.coffee.z0;z<F.coffee.z1;z+=1)g.strokeRect(X(x),Z(z),S,S);}
 function tChair(x,z,ry,c){tFrame(x,0,z,ry,()=>{tBox('metal',c,.5,.06,.5,0,.48,0);tBox('metal',c,.5,.55,.06,0,.78,-.24);for(const a of[-.21,.21])for(const b of[-.21,.21])tBox('metal',0x222,.04,.48,.04,a,.24,b);});}
@@ -501,6 +501,7 @@ function buildSpots(){const F=SPOTS;
      for(let i=0;i<150;i++){const u=Math.random()*Math.PI*2,v=(Math.random()<.5?-1:1)*(.45+Math.random()*1.9),R0=2.32,r0=.87,ly=(R0+r0*Math.cos(v))*Math.sin(u),lx=(R0+r0*Math.cos(v))*Math.cos(u),lz=r0*Math.sin(v);
        tBox('glow',SPR[i%SPR.length],.07,.07,.3,dx+lz,dy+ly,cz-lx,Math.random()*3,Math.random()*3,Math.random()*3);}}
     tBox('metal',0x3a3d42,.4,.8,.4,(x0+x1)/2,h+.4,cz);
+    for(let i=0;i<6;i++)tBox('matte',0xb8b4aa,.25,.14,1.6,20.9,.07,33.45+i*2.9);   /* wheel stops */
     litSign('DONUTS','#ffffff','#e0478a',7,1.2,x0-.1,4,cz,-Math.PI/2,0xff7ab8);tDoor('glass',x0-.07,0,cz+6,-Math.PI/2,1.2,2.4);}
   /* COFFEE SHOP: awning + outdoor tables, chairs and umbrellas */
   {const x0=23,x1=36,z0=F.coffee.z0+2,z1=F.coffee.z1-2,cz=(z0+z1)/2,h=5.2;addBlock((x0+x1)/2,cz,x1-x0,z1-z0,h);
@@ -596,6 +597,8 @@ function duskLayout(){if(DL)return DL;const _dn=SPOTS.donut;SPOTS.donut=DONUT_OL
   {const D=_dn,inD=(x,z)=>x>D.x0&&x<D.x1&&z>D.z0&&z<D.z1;   /* new donut corner: drop the 2 houses there */
     DL.houses=DL.houses.filter(h=>!inD(h.x,h.z));DL.drives=DL.drives.filter(d=>!inD(d.x,(d.z0+d.z1)/2));DL.walks=DL.walks.filter(d=>!inD(d.x,(d.z0+d.z1)/2));
     DL.trees=DL.trees.filter(t=>!inD(t.x,t.z));DL.fences=DL.fences.filter(f=>f.side?!inD(f.x,(f.z0+f.z1)/2):!inD((f.x0+f.x1)/2,f.z));DL.dumpsters=DL.dumpsters.filter(b=>!inD(b.x,b.z));
+    {let ps=5151;const pr=()=>(ps=(ps*16807)%2147483647)/2147483647,CC=[0x8a1c1c,0x1d3a66,0xd8d8d2,0x1b1b1e,0x6b6f75,0xb8862a];   /* a few cars nosed in toward the donut shop */
+      for(let i=0;i<6;i++){if(i===2||pr()<.35)continue;const q=pr();DL.cars.push({x:18.7+(pr()-.5)*.4,z:33.45+i*2.9+(pr()-.5)*.4,ry:Math.PI/2+(pr()-.5)*.12,kind:q<.6?0:q<.85?1:2,col:CC[Math.floor(pr()*CC.length)]});}}
     /* old donut lot -> houses + trees (own RNG, same recipe as the town's houses) */
     let ds=9631;const r=()=>(ds=(ds*16807)%2147483647)/2147483647,rr=(a,b)=>a+r()*(b-a);const PAL=[0xc9b89a,0xa9b8c4,0x9fae8f,0xc7a39a,0xd8d2c4,0xb8a07c,0x8f9eb0,0xc4b38c],ROOF=[0x3b3733,0x4a2f2a,0x2f3438,0x5a4a3a];
     const bz0=-125,bz1=-82,az=(bz0+bz1)/2,ah=2.5,LW=13,off=15.5;
