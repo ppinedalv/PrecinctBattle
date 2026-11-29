@@ -174,7 +174,7 @@ body.playing #buildTag{display:none}
   <div class="tb" id="tMute" data-key="KeyM" data-tap="1">🔊</div>
   <div class="tb" id="tPause" data-key="KeyP" data-tap="1">II</div>
 </div>
-<div id="buildTag">BUILD 1129-1459</div>
+<div id="buildTag">BUILD 1129-1502</div>
 <div id="rotate"><img src="icons/icon-180.png" alt=""><div>TURN YOUR PHONE SIDEWAYS</div></div>
 
 <div id="hud">
@@ -682,7 +682,7 @@ function duskLayout(){if(DL)return DL;const _dn=SPOTS.donut;SPOTS.donut=DONUT_OL
     DL.houses=DL.houses.filter(h=>!inD(h.x,h.z));DL.drives=DL.drives.filter(d=>!inD(d.x,(d.z0+d.z1)/2));DL.walks=DL.walks.filter(d=>!inD(d.x,(d.z0+d.z1)/2));
     DL.trees=DL.trees.filter(t=>!inD(t.x,t.z));DL.fences=DL.fences.filter(f=>f.side?!inD(f.x,(f.z0+f.z1)/2):!inD((f.x0+f.x1)/2,f.z));DL.dumpsters=DL.dumpsters.filter(b=>!inD(b.x,b.z));
     {let ps=5151;const pr=()=>(ps=(ps*16807)%2147483647)/2147483647,CC=[0x8a1c1c,0x1d3a66,0xd8d8d2,0x1b1b1e,0x6b6f75,0xb8862a];   /* a few cars nosed in toward the donut shop */
-      for(let i=0;i<6;i++){if(i===2||pr()<.35)continue;const q=pr();DL.cars.push({x:18.7+(pr()-.5)*.4,z:33.45+i*2.9+(pr()-.5)*.4,ry:Math.PI/2+(pr()-.5)*.12,kind:q<.6?0:q<.85?1:2,col:CC[Math.floor(pr()*CC.length)]});}}
+      let n=0;const DC=[0xb3141a,0x2e7a3a,0xe8c21a];for(let i=0;i<6;i++){if(i===2||pr()<.35)continue;const q=pr();DL.cars.push({x:18.7+(pr()-.5)*.4,z:33.45+i*2.9+(pr()-.5)*.4,ry:Math.PI/2+(pr()-.5)*.12,kind:q<.6?0:q<.85?1:2,col:(pr(),DC[n++%3])});}}   /* red, green, yellow (user 2026-11-29) */
     /* old donut lot -> houses + trees (own RNG, same recipe as the town's houses) */
     let ds=9631;const r=()=>(ds=(ds*16807)%2147483647)/2147483647,rr=(a,b)=>a+r()*(b-a);const PAL=[0xc9b89a,0xa9b8c4,0x9fae8f,0xc7a39a,0xd8d2c4,0xb8a07c,0x8f9eb0,0xc4b38c],ROOF=[0x3b3733,0x4a2f2a,0x2f3438,0x5a4a3a];
     const bz0=-125,bz1=-82,az=(bz0+bz1)/2,ah=2.5,LW=13,off=15.5;
@@ -5659,7 +5659,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll
 document.addEventListener('gesturestart',e=>e.preventDefault());
 window.__pb={get player(){return player},get yaw(){return yaw},get pitch(){return pitch},get keys(){return keys},get started(){return started},get over(){return over},hit:a=>damage(player,a,RED,false,true),get paused(){return paused},get scene(){return scene},get pool(){return HEAD_POOL}};   // read-only test hook
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
-function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1129-1459'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
+function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1129-1502'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});checkUpdate();
 }
 </script>
