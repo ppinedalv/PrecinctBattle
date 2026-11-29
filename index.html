@@ -1535,7 +1535,7 @@ function updateRiders(dt){if(!DUSK)return;const P=player;
     riderEngine(r,P,dt);}}
 /* club people (user 2026-11-29): 2 bouncers flank the double doors, 6 ladies stroll the frontage, stop to pose, run when the mech comes close */
 const CLUB={x0:-105.2,x1:-103.2,z0:-198,z1:-156,door:-177};
-function spawnClub(){for(const [k,dz] of[[0,-2.9],[1,2.9]]){const u=makeThug('bouncer',-109.1,CLUB.door+dz,0,k);u.mesh.scale.set(1.6,1.54,1.6);u.hp=u.maxHp=60;u.r=1.44;u.hy=1.74;u.face0=u.heading=Math.PI/2;}
+function spawnClub(){for(const [k,dz] of[[0,-2.9],[1,2.9]]){const u=makeThug('bouncer',-109.1,CLUB.door+dz,0,k);u.mesh.scale.set(1.28,1.232,1.28);u.hp=u.maxHp=60;u.r=1.15;u.hy=1.39;u.face0=u.heading=Math.PI/2;}
   for(let k=0;k<12;k++){const u=makeThug('lady',rand(CLUB.x0,CLUB.x1),rand(CLUB.z0,CLUB.z1),0,k);u.hp=u.maxHp=20;u.walkSp=rand(.9,1.25);u.face0=Math.PI/2;u.wait=rand(0,4);
     if(k%3===0){u.inside=rand(2,14);u.mesh.visible=false;u.pos.set(-113,0,CLUB.door);}}   /* a couple start inside the club */
   for(let k=0;k<6;k++){const sp=CB_SPOTS[k*2%CB_SPOTS.length],u=makeThug('biker',sp.x+rand(-.6,.6),sp.z+rand(-1,1),0,k+3);u.club=true;u.walkSp=rand(1.1,1.5);u.wait=rand(0,6);
