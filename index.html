@@ -1793,9 +1793,9 @@ function updateBikes(dt){if(!BIKES.fixed)return;const P=player;
       if(d.wheel)d.sz+=(d.t>.6?2.2:0)*dt*60*.05;   /* the wheel wobbles over onto its side */
       if(Math.abs(d.vy)<1&&Math.hypot(d.vx,d.vz)<.5&&d.t>1.2){d.rest=true;if(d.wheel){m.rotation.set(0,m.rotation.y,Math.PI/2);m.position.y=.09;}else m.position.y=d.h;}}}}
 function tBikerBar(cx,cz){const RY=-Math.PI/2,W=(lx,ly,lz)=>[cx-lz,ly,cz+lx];
-  tFrame(cx,0,cz,RY,()=>{const WD=[0x3a2416,0x33200f,0x40291a,0x2e1c10],BAT=0x22150b,RED=0xc4241c,RUST=0x7a3b25,L=30,D=13,FZ=D/2;
+  tFrame(cx,0,cz,RY,()=>{const WD=[0x8a5532,0x7d4b2b,0x94603a,0x82502e],BAT=0x5e371d,RED=0xc4241c,RUST=0x7a3b25,L=30,D=13,FZ=D/2;   /* lighter warm teak-brown wood (user photo 2026-11-28, was near-black) */
     /* gravel lot in front + porch deck */
-    tBox('matte',0x3d2a1c,L,.3,4,0,.15,FZ+2);
+    tBox('matte',0x7a4a2a,L,.3,4,0,.15,FZ+2);
     /* hall, taller middle section, false fronts (wings 9, centre 13.5) */
     tBox('matte',WD[0],L,6.5,D,0,3.25,0);tBox('matte',WD[1],12,10,D,0,5,0);
     for(const sx of[-1,1])tBox('matte',WD[2],9,9,.5,sx*10.5,4.5,FZ+.25);tBox('matte',WD[3],12.4,13.5,.6,0,6.75,FZ+.3);
@@ -1807,18 +1807,18 @@ function tBikerBar(cx,cz){const RY=-Math.PI/2,W=(lx,ly,lz)=>[cx-lz,ly,cz+lx];
     tBox('glow',RED,12.4,.18,.1,0,13.5,FZ+.68);for(const sx of[-1,1])tBox('glow',RED,.18,13.5,.1,sx*6.2,6.75,FZ+.68);
     tBox('matte',0x1f140c,10.6,5.6,.08,0,10.1,FZ+.7);for(const [w,h,y] of[[10.8,.14,12.9],[10.8,.14,7.3]])tBox('glow',RED,w,h,.1,0,y,FZ+.74);   /* sign board + red frame */
     /* upper wing windows (warm light) */
-    for(const sx of[-1,1])for(const x of[8.5,12.5]){tBox('matte',0x1a120b,1.5,1.8,.1,sx*x,6.9,FZ+.7);tBox('glow',0x8a5a2a,1.2,1.5,.05,sx*x,6.9,FZ+.74);tBox('matte',BAT,1.2,.08,.06,sx*x,6.9,FZ+.78);tBox('matte',BAT,.08,1.5,.06,sx*x,6.9,FZ+.78);}
+    for(const sx of[-1,1])for(const x of[8.5,12.5]){tBox('matte',0x4a2a16,1.5,1.8,.1,sx*x,6.9,FZ+.7);tBox('glow',0x8a5a2a,1.2,1.5,.05,sx*x,6.9,FZ+.74);tBox('matte',BAT,1.2,.08,.06,sx*x,6.9,FZ+.78);tBox('matte',BAT,.08,1.5,.06,sx*x,6.9,FZ+.78);}
     /* rust metal porch roof on wood posts */
     tBox('metal',RUST,L,.14,4.4,0,4.55,FZ+2.4,0,.12);for(let x=-14.6;x<=14.7;x+=.55)tBox('metal',0x5e2c1b,.05,.05,4.4,x,4.63,FZ+2.4,0,.12);
-    for(let x=-14;x<=14.1;x+=5.6)tBox('matte',0x2a1a0e,.3,4.4,.3,x,2.2,FZ+4.2);
+    for(let x=-14;x<=14.1;x+=5.6)tBox('matte',0x6a3f22,.3,4.4,.3,x,2.2,FZ+4.2);
     for(let x=-14;x<=14;x+=1.4)tBox('glow',0xffc070,.12,.12,.12,x,4.15,FZ+4.3);   /* string lights */
     /* two garage openings with half-raised roll-up doors, glass double door in the middle */
     for(const sx of[-1,1]){const gx=sx*9.6;tBox('matte',0x0b0907,6,3.8,.1,gx,1.9,FZ+.68);tBox('glow',0x3a2412,5.6,1.2,.06,gx,1.5,FZ+.7);
       tBox('metal',0x8d8b85,6,1,.1,gx,3.35,FZ+.72);for(let y=2.95;y<=3.8;y+=.22)tBox('metal',0x6f6d68,6,.04,.06,gx,y,FZ+.78);tBox('matte',BAT,6.4,.25,.12,gx,3.95,FZ+.74);}
-    tBox('matte',0x1a120b,3.4,3.2,.1,0,1.6,FZ+.68);for(const sx of[-.8,.8])tBox('glow',0x24303a,1.4,2.8,.05,sx,1.55,FZ+.72);tBox('matte',BAT,.12,3,.08,0,1.6,FZ+.76);
+    tBox('matte',0x4a2a16,3.4,3.2,.1,0,1.6,FZ+.68);for(const sx of[-.8,.8])tBox('glow',0x24303a,1.4,2.8,.05,sx,1.55,FZ+.72);tBox('matte',BAT,.12,3,.08,0,1.6,FZ+.76);
     for(const sx of[-1,1])tBox('glow',0x6a4626,2,1.1,.05,sx*3.6,2.2,FZ+.72);   /* front windows */
     /* barrels + a picnic table by the porch */
-    for(const [x,z] of[[-13.6,FZ+3.2],[13.6,FZ+3.4],[12.8,FZ+3.1]]){tCyl('matte',0x4e321e,.42,1,x,.8,z);for(const y of[.45,1.1])tCyl('metal',0x2a2a2a,.44,.06,x,y,z);}
+    for(const [x,z] of[[-13.6,FZ+3.2],[13.6,FZ+3.4],[12.8,FZ+3.1]]){tCyl('matte',0x6e4426,.42,1,x,.8,z);for(const y of[.45,1.1])tCyl('metal',0x2a2a2a,.44,.06,x,y,z);}
     });
   /* sign: two lines of big red letters, glowing a little at dusk */
   /* sign: own textures (the shared sign atlas is full, user 2026-11-28): two lines of big red letters on dark planks, glowing a little */
