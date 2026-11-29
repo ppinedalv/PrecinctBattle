@@ -518,14 +518,20 @@ function duskLayout(){if(DL)return DL;DL={houses:[],trees:[],fences:[],dumpsters
     const LW=13,Z0=-131,Z1=-203,n=Math.floor((Z0-Z1)/LW),zoff=Z0-((Z0-Z1)-n*LW)/2;
     for(const s of[-1,1]){const mid=s>0?190:s*126.5;   /* east: one row on the old FULL THROTTLE strip past Willow St, facing it (user 2026-11-29; the saloon took the Xena St block) */
       for(const [edge,dir] of(s>0?[[170,1]]:[[s*103,s],[s*150,-s]])){   /* dir: from the street edge into the lot */
-        for(let k=0;k<n;k++){const lz0=zoff-k*LW,lz1=lz0-LW,w=hd(8.5,10.6),d=hd(7.6,9.4),fs=hd(4.8,6.2),two=hr()<.3,h1=two?6.2:3.4,rh=hd(2.2,3.1),cz=(lz0+lz1)/2+hd(-.6,.6),cx=edge+dir*(fs+d/2);
+        for(let k=0;k<n;k++){const drop=s<0&&edge===-103,nH=DL.houses.length,nD=DL.hdrives.length,nW=DL.hwalks.length,nT=DL.trees.length,nF=DL.fences.length;   /* whole west-side Patrick St row (5 lots) -> EXOTICA EROTICA club + lot (user 2026-11-29); same draws so the other houses keep their look */
+          const lz0=zoff-k*LW,lz1=lz0-LW,w=hd(8.5,10.6),d=hd(7.6,9.4),fs=hd(4.8,6.2),two=hr()<.3,h1=two?6.2:3.4,rh=hd(2.2,3.1),cz=(lz0+lz1)/2+hd(-.6,.6),cx=edge+dir*(fs+d/2);
           DL.houses.push({x:cx,z:cz,w,d,h1,rh,face:dir*Math.PI/2,row:0,wall:PAL[Math.floor(hr()*PAL.length)],roof:ROOF[Math.floor(hr()*ROOF.length)],garage:hr()<.45,chim:hr()<.4,lit:hr(),porch:hr()<.5,frontZ:edge+dir*fs});
           const gs=hr()<.5?-1:1,xa=Math.min(edge,edge+dir*fs),xb=Math.max(edge,edge+dir*fs);DL.hdrives.push({z:cz+gs*(w/2-1.8),x0:xa,x1:xb});DL.hwalks.push({z:cz-gs*1.2,x0:xa,x1:xb});
           if(hr()<.85)DL.trees.push({x:edge+dir*hd(1.8,2.8),z:cz-gs*(w/2+.2),s:hd(.85,1.25),kind:hr()<.3?1:0});
           if(hr()<.6)DL.trees.push({x:mid-dir*hd(2.2,4),z:cz+hd(-3,3),s:hd(.8,1.2),kind:hr()<.4?1:0});
-          DL.fences.push({x0:Math.min(cx+dir*d/2,mid),x1:Math.max(cx+dir*d/2,mid),z:lz1+.1});}   /* lot divider */
+          DL.fences.push({x0:Math.min(cx+dir*d/2,mid),x1:Math.max(cx+dir*d/2,mid),z:lz1+.1});   /* lot divider */
+          if(drop){DL.houses.length=nH;DL.hdrives.length=nD;DL.hwalks.length=nW;DL.trees.length=nT;DL.fences.length=nF;}}
       }
-      DL.fences.push({side:1,x:mid,z0:Z1+.5,z1:Z0});}}   /* back fence between the two rows */
+      DL.fences.push({side:1,x:mid,z0:Z1+.5,z1:Z0});}
+    /* EXOTICA EROTICA parking lot (user 2026-11-29): front row (short, leaves a driveway off Patrick St) + back row, nose-in, ~80% full */
+    const CC=[0x8a1c1c,0x1d3a66,0xd8d8d2,0x1b1b1e,0x6b6f75,0x2e5a3a,0xb8862a,0x5b2a5e,0x1b1b1e,0xd8d8d2];
+    for(const [x,z0,ry] of[[-108.2,-133.4,-Math.PI/2],[-121.6,-133.4,Math.PI/2]])for(let z=z0;z>=-151;z-=2.9){if(hr()<.2||(x>-110&&((z<-138&&z>-146)||z<-146)))continue;   /* driveway gap + motorcycle spaces in the front row */   /* driveway gap in the front row */
+      const r=hr();DL.cars.push({x:x+hd(-.2,.2),z:z+hd(-.12,.12),ry:ry+hd(-.05,.05),kind:r<.6?0:r<.85?1:2,col:CC[Math.floor(hr()*CC.length)]});}}   /* back fence between the two rows */
   return DL;}
 function duskGroundTex(){const L=duskLayout(),N=BIGTEX?4096:2048,W=Math.max(HALF_X,HALF_Z)+40,H=W,S=N/(2*W);   /* square paint area: the texture must stay square or the painted streets drift off the buildings (bug 2026-11-27 after HALF_Z 200 -> 206) */
   const c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d');
@@ -1194,6 +1200,39 @@ function bikerGeos(vi){const k='biker'+vi;if(_THG[k])return _THG[k];const v=vi%3
     c.push(...pistolItems(_pm(1.02,1.22,-.055,0,0,.75).multiply(_pm(0,0,0,0,Math.PI/2,0))));   /* the same handgun lying flat on its side next to the right hand, on top of the lot surface (user 2026-11-28) */
     g.corpse=mergeColored(c);}
   g.torsoItems=torso;g.skin=SKIN;return (_THG[k]=g);}
+/* EXOTICA EROTICA club people (user 2026-11-29, original low-poly designs):
+   bouncer = big man in a black suit, white shirt + black tie, black sunglasses, hands clasped in front;
+   lady = long hair, bikini (white/pink/black/red/purple), open fur coat (mink/white/black/pink/brown), black heels.
+   Neither shoots; killing one drops a power-up crate (thugDown). */
+function spreadCorpse(base,upper,fore,hand,thigh,shin){const c=base.slice();
+  for(const s of[-1,1]){const S=_pm(s*.29,1.47,0,0,0,s*(1.95+.15*s)),E=S.clone().multiply(_pm(0,-.31,0,0,0,s*.45));
+    for(const a of upper)c.push({geo:a.geo,col:a.col,m:S.clone().multiply(a.m)});for(const a of fore)c.push({geo:a.geo,col:a.col,m:E.clone().multiply(a.m)});c.push({geo:USPH,col:hand,m:E.clone().multiply(_ps(0,-.35,.02,.075,.1,.065))});
+    const H=_pm(s*.1,.92,0,0,0,s*.38),K=H.clone().multiply(_pm(0,-.46,0,.12,0,-s*.1));for(const a of thigh)c.push({geo:a.geo,col:a.col,m:H.clone().multiply(a.m)});for(const a of shin)c.push({geo:a.geo,col:a.col,m:K.clone().multiply(a.m)});}
+  return mergeColored(c);}
+function clubGeos(role,vi){const k=role+vi;if(_THG[k])return _THG[k];let g;
+  if(role==='bouncer'){const SK=[0x8a5a3a,0xc89870,0x5a3a26,0xe0b088][vi%4],SUIT=0x0c0c0e,DK=0x060607;
+    const cap=vi%2?[{geo:USPH,col:0x111111,m:_ps(0,1.835,-.02,.212,.14,.232)}]:[{geo:USPH,col:SK,m:_ps(0,1.83,-.015,.205,.16,.225)}];   /* buzz cut / shaved head */
+    const base=[...torsoItems(SUIT,SUIT,DK),{geo:rboxL(.5,.13,.29,.06),col:SUIT,m:_pm(0,1.52,0)},{geo:UBOX,col:0xf2f2f0,m:_ps(0,1.43,.142,.11,.24,.01)},{geo:UBOX,col:0x050505,m:_ps(0,1.39,.15,.04,.28,.008)},
+      ...[-1,1].map(sx=>({geo:UBOX,col:0x1c1c20,m:_pm(sx*.075,1.43,.15,0,0,sx*.35).multiply(_ps(0,0,0,.05,.26,.008))})),   /* white shirt, black tie, lapels */
+      ...headItems(SK,0x111111,0x0e0e0e,cap),{geo:UBOX,col:0x030303,m:_ps(0,1.797,.118,.2,.055,.025)},{geo:UBOX,col:0x030303,m:_ps(0,1.81,.0,.215,.018,.23)}];   /* black wraparound sunglasses */
+    const b=base.slice();for(const s of[-1,1]){const S=_pm(s*.29,1.47,0,-.35,0,s*.12),E=S.clone().multiply(_pm(0,-.31,0,-.8,0,-s*.7));
+      for(const a of upperItems(SUIT,.15))b.push({geo:a.geo,col:a.col,m:S.clone().multiply(a.m)});for(const a of foreItems(SUIT,.13))b.push({geo:a.geo,col:a.col,m:E.clone().multiply(a.m)});b.push({geo:USPH,col:SK,m:E.clone().multiply(_ps(0,-.35,.02,.085,.1,.075))});}   /* hands clasped in front */
+    const th=thighItems(SUIT),sh=shinItems(SUIT,0x0a0a0a).map(x=>x.col===0xd8d8d0?{...x,col:0x0a0a0a}:x);
+    g={body:mergeColored(b),leg:mergeColored(th),shin:mergeColored(sh),corpse:spreadCorpse(base,upperItems(SUIT,.15),foreItems(SUIT,.13),SK,th,sh)};}
+  else{const SK=[0xf0c8a0,0xe0b088,0xc89870,0x8a5a3a,0xf5d0b0,0xb07a50][vi%6],HAIR=[0x2a1a12,0x0e0b0a,0x6a4428,0xd8b878,0x3a2418,0x1a1210][vi%6],
+      COAT=[0xb09a88,0xf2efe8,0x1c1a1c,0xe8b8c8,0x8a6a50,0xc8b8a8][vi%6],BK=[0xf4f4f0,0xe0287a,0x111111,0xc8142a,0x8a3ad8,0xf4f4f0][vi%6],HEEL=0x0e0e0e;
+    const hair=[{geo:USPH,col:HAIR,m:_ps(0,1.83,-.02,.22,.18,.24)},{geo:rboxL(.36,.5,.12,.05),col:HAIR,m:_pm(0,1.58,-.13)},{geo:rboxL(.08,.4,.08,.03),col:HAIR,m:_pm(.17,1.6,-.02)},{geo:rboxL(.08,.4,.08,.03),col:HAIR,m:_pm(-.17,1.6,-.02)}];
+    const base=[{geo:rboxL(.3,.46,.19,.09),col:SK,m:_pm(0,1.28,0)},{geo:rboxL(.36,.11,.2,.05),col:SK,m:_pm(0,1.48,0)},{geo:rboxL(.34,.2,.22,.08),col:SK,m:_pm(0,1.0,0)},
+      ...[-1,1].map(sx=>({geo:USPH,col:BK,m:_ps(sx*.072,1.38,.088,.13,.12,.1)})),{geo:UBOX,col:BK,m:_ps(0,1.37,-.01,.3,.04,.19)},{geo:rboxL(.35,.1,.23,.04),col:BK,m:_pm(0,.95,0)},   /* bikini top + bottom */
+      {geo:rboxL(.47,.14,.27,.06),col:COAT,m:_pm(0,1.5,0)},{geo:rboxL(.44,.8,.07,.03),col:COAT,m:_pm(0,1.11,-.12)},...[-1,1].map(sx=>({geo:rboxL(.11,.8,.26,.04),col:COAT,m:_pm(sx*.19,1.11,-.005)})),   /* open fur coat */
+      ...[-1,1].map(sx=>({geo:USPH,col:COAT,m:_ps(sx*.13,1.52,.07,.15,.13,.13)})),{geo:USPH,col:COAT,m:_ps(0,1.56,-.08,.36,.15,.15)},   /* fluffy fur collar */
+      ...headItems(SK,HAIR,0x0e0e0e,hair),{geo:UBOX,col:0xb01838,m:_ps(0,1.705,.104,.055,.016,.01)},{geo:UBOX,col:0xd4af37,m:_ps(0,1.585,.06,.1,.012,.04)}];   /* red lips, gold necklace */
+    const up=upperItems(COAT,.15),fo=foreItems(COAT,.13),b=base.slice();
+    for(const s of[-1,1]){const S=_pm(s*.27,1.46,0,.06,0,s*.13),E=S.clone().multiply(_pm(0,-.31,0,-.3,0,0));for(const a of up)b.push({geo:a.geo,col:a.col,m:S.clone().multiply(a.m)});for(const a of fo)b.push({geo:a.geo,col:a.col,m:E.clone().multiply(a.m)});b.push({geo:USPH,col:SK,m:E.clone().multiply(_ps(0,-.36,.02,.065,.09,.06))});}
+    const th=[{geo:limbG(.47,.08,.058,.01,1,1.1),col:SK,m:_pm(0,-.23,0)},{geo:USPH,col:SK,m:_ps(0,-.46,0,.065,.07,.075)}],
+      sh=[{geo:limbG(.43,.058,.044,.014,1,1.08),col:SK,m:_pm(0,-.2,.01)},...shoeItems(HEEL,-.455,.05,.82).map(x=>({...x,col:HEEL})),{geo:UBOX,col:HEEL,m:_ps(0,-.44,-.06,.04,.07,.04)}];   /* black heels */
+    g={body:mergeColored(b),leg:mergeColored(th),shin:mergeColored(sh),corpse:spreadCorpse(base,up,fo,SK,th,sh)};}
+  return (_THG[k]=g);}
 /* picture tattoos (user 2026-11-28: the small ink patches did not show): an eagle on every chest, a coiled snake on the arms of every 2nd man.
    One canvas atlas, one decal mesh per biker (quads stuck to the chest and the outer side of the posed arms). */
 let _TAT_M=null;function tatMat(){if(_TAT_M)return _TAT_M;const c=document.createElement('canvas');c.width=1024;c.height=512;const g=c.getContext('2d');const K='#0a0a0c',OR='#f0a020',RD='#e0401c',YL='#f4b820';
@@ -1229,7 +1268,7 @@ const _TAT_G={};function tatGeo(snake){const k=snake?1:0;if(_TAT_G[k])return _TA
       quad(M.clone().multiply(_pm(0,0,hd,0,0,0)),.12,h,768/1024,896/1024,0,1);quad(M.clone().multiply(_pm(0,0,-hd,0,Math.PI,0)),.12,h,768/1024,896/1024,0,1);}}   /* front + back of the arm */
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.computeVertexNormals();return (_TAT_G[k]=g);}
 let _PATCH_M=null;const PATCH_G=(()=>{const g=new THREE.PlaneGeometry(.34,.34);g.rotateY(Math.PI);g.translate(0,1.31,-.162);return g;})();
-function thugGeos(role,vi){if(role==='biker')return bikerGeos(vi);const k=role+vi;if(_THG[k])return _THG[k];
+function thugGeos(role,vi){if(role==='biker')return bikerGeos(vi);if(role==='bouncer'||role==='lady')return clubGeos(role,vi);const k=role+vi;if(_THG[k])return _THG[k];
   const MO=role==='molotov',SHIRT=MO?0x18181b:[0x2a2c30,0x6a1c1c,0x22365a,0x3d4a2a,0x5a4a32][vi],PANTS=MO?0x111113:[0x1e2a3c,0x2a2a2a,0x3a3328,0x232326,0x2c3440][vi],SKIN=[0xc89870,0x8a5a3a,0xf0c8a0,0x5a3a26,0xb07a50][vi],HAND=MO?0x0e0e10:SKIN,GUN=0x0d0d0f,DK=0x141416;   /* Molotov throwers: all black hoodie, pants, gloves, ski-mask (user 2026-11-27) */
   const cap=role==='guard'?[{geo:USPH,col:0x22262c,m:_ps(0,1.86,0,.235,.17,.25)},{geo:UBOX,col:0x22262c,m:_ps(0,1.84,.02,.48,.03,.5)}]
     :role==='gun'?[{geo:USPH,col:DK,m:_ps(0,1.84,-.01,.215,.15,.235)},{geo:UBOX,col:DK,m:_ps(0,1.835,.17,.2,.025,.16)}]
@@ -1260,6 +1299,7 @@ function thugGeos(role,vi){if(role==='biker')return bikerGeos(vi);const k=role+v
 const CORPSES=[];
 function thugDown(e,team){if(e.G&&e.G.corpse){for(const ch of e.mesh.children)ch.visible=false;const cm=new THREE.Mesh(e.G.corpse,THUG_MAT);cm.castShadow=true;e.mesh.add(cm);if(e.role==='biker')e.mesh.add(new THREE.Mesh(tatGeo(false),tatMat()));   /* the eagle chest tattoo stays on the body */e.mesh.rotation.y+=rand(-.4,.4);}CORPSES.push({g:e.mesh,t:0,y:e.mesh.position.y});bloodUnder(e.mesh.position.x,e.mesh.position.y,e.mesh.position.z,e.mesh.rotation.y,rand(1.8,2.6));if(e.flame)e.flame.visible=false;for(const l of e.legs){l.rotation.x=0;l.children[0].rotation.x=.15;}if(e.arm)e.arm.rotation.x=0;if(e.fore)e.fore.rotation.x=-.15;
   if(e.role==='biker'){const r=Math.random();dropCrate(e.pos,r<.3?'bullets':r<.55?'cannon':r<.8?'missile':'repair');}   /* biker: one drop, mostly ammo (bullets 30%, cannon 25%, missiles 25%, repair 20%; user 2026-11-28) */
+  else if(e.role==='bouncer'||e.role==='lady')dropCrate(e.pos);   /* club people: always a power-up (user 2026-11-29) */
   else if((team===BLUE||PVP)&&Math.random()<.4)dropCrate(e.pos);
   while(CORPSES.length>45){const c=CORPSES.shift();scene.remove(c.g);}}
 function updateCorpses(dt){updateBlood(dt);for(const c of CORPSES){if(c.t>=1)continue;c.t=Math.min(1,c.t+dt*2.4);const k=c.t*c.t;c.g.rotation.x=-Math.PI/2*k;c.g.position.y=c.y+.16*k;}}
@@ -1380,6 +1420,17 @@ function updateRiders(dt){if(!DUSK)return;const P=player;
         fire('bullet',RED,mz,_th,2.5+DIFF.level*.5,{tracer:true,small:true});muzzleFlash(mz,_th);gunshotSound(mz);}}}
     else r.burst=0;
     riderEngine(r,P,dt);}}
+/* club people (user 2026-11-29): 2 bouncers flank the double doors, 6 ladies stroll the frontage, stop to pose, run when the mech comes close */
+const CLUB={x0:-104.6,x1:-103.3,z0:-198,z1:-156,door:-177};
+function spawnClub(){for(const [k,dz] of[[0,-2.9],[1,2.9]]){const u=makeThug('bouncer',-109.1,CLUB.door+dz,0,k);u.mesh.scale.setScalar(1.28);u.hp=u.maxHp=60;u.r=1.1;u.hy=1.45;u.face0=u.heading=Math.PI/2;}
+  for(let k=0;k<6;k++){const u=makeThug('lady',rand(CLUB.x0,CLUB.x1),rand(CLUB.z0,CLUB.z1),0,k);u.hp=u.maxHp=20;u.walkSp=rand(.9,1.25);u.face0=Math.PI/2;u.wait=rand(0,4);}}
+function clubMove(u,P,dt){if(u.role==='bouncer'){u.vel.set(0,0,0);return false;}
+  const near=P.alive&&Math.hypot(P.pos.x-u.pos.x,P.pos.z-u.pos.z)<16;
+  if(near&&!u.scared){u.scared=true;u.wait=0;u.to=new THREE.Vector3(rand(CLUB.x0,CLUB.x1),0,P.pos.z>CLUB.door?CLUB.z0+rand(0,3):CLUB.z1-rand(0,3));}else if(!near)u.scared=false;
+  if(u.wait>0){u.wait-=dt;u.vel.set(0,0,0);return false;}
+  if(!u.to)u.to=new THREE.Vector3(rand(CLUB.x0,CLUB.x1),0,rand(CLUB.z0,CLUB.z1));
+  const dx=u.to.x-u.pos.x,dz=u.to.z-u.pos.z,d=Math.hypot(dx,dz);if(d<.3){u.to=null;u.vel.set(0,0,0);if(!near)u.wait=rand(1.5,5);return false;}
+  const sp=near?3.6:u.walkSp;u.vel.set(dx/d*sp,0,dz/d*sp);u.pos.addScaledVector(u.vel,dt);return true;}
 function spawnBikers(){for(let k=0;k<18;k++){const sp=LOT_SPOTS[k%LOT_SPOTS.length],u=makeThug('biker',sp.x+rand(-1,1),sp.z+rand(-1,1),0,k);u.walkSp=rand(1.1,1.5);u.runner=k%2===0;u.wait=rand(0,6);u.inside=k%5===0?rand(1,8):0;if(u.inside>0)u.mesh.visible=false;}}
 function throwMolotov(u,P){const hand=u.fore.localToWorld(_th.set(0,-.49,0)).clone(),T=clamp(Math.hypot(P.pos.x-u.pos.x,P.pos.z-u.pos.z)/17,.8,1.9),G=22;
   const tx=P.pos.x+P.vel.x*T*.55+rand(-2.2,2.2),tz=P.pos.z+P.vel.z*T*.55+rand(-2.2,2.2),ty=Math.max(0,P.pos.y);
@@ -1558,17 +1609,18 @@ function updateThugs(dt,t){const P=player;
     for(let n=0;n<3;n++)if(Math.random()<dt*14*(.4+.6*k)){const c=[0x1c1c1e,0x2a2a2d,0x3a3a3e][Math.floor(Math.random()*3)];
       dustP(P.pos.x+rand(-1.1,1.1),P.pos.y+P.hy+rand(-.6,1.4),P.pos.z+rand(-1.1,1.1),{color:c,life:rand(1.6,2.6),a:rand(.8,1.4),b:rand(3.5,6),drag:.6,rot:rand(-.6,.6),alpha:.2+.45*k,vx:rand(-.4,.4),vy:rand(1.5,3),vz:rand(-.4,.4)});}
     if(P.smokeT>3.5&&Math.random()<.3)puff(_c.set(P.pos.x+rand(-1,1),P.pos.y+P.hy+rand(-.5,1),P.pos.z+rand(-1,1)),Math.random()<.5?0xff6a1a:0xffb040,rand(.3,.6),rand(1,2),rand(.3,.5),0,rand(1,3),0);}updateCorpses(dt);updateFlames(dt);updateBlast(dt);
-  if(BOSS&&BOSS.alive&&P.alive){DUSK_DYN.thugT=(DUSK_DYN.thugT??3)-dt;if(DUSK_DYN.thugT<=0){DUSK_DYN.thugT=lerp(6,2.2,(DIFF.level-1)/9);if(THUGS.filter(u=>u.alive&&u.role!=='guard'&&u.role!=='biker').length<thugCap())spawnThug();}}
+  if(BOSS&&BOSS.alive&&P.alive){DUSK_DYN.thugT=(DUSK_DYN.thugT??3)-dt;if(DUSK_DYN.thugT<=0){DUSK_DYN.thugT=lerp(6,2.2,(DIFF.level-1)/9);if(THUGS.filter(u=>u.alive&&u.role!=='guard'&&u.role!=='biker'&&u.role!=='bouncer'&&u.role!=='lady').length<thugCap())spawnThug();}}
   for(let i=THUGS.length-1;i>=0;i--){const u=THUGS[i];if(!u.alive){THUGS.splice(i,1);continue;}
     if(u.frozen>0){u.frozen-=dt;continue;}
     if(P.alive&&P.pos.y<2&&Math.abs(u.pos.y-P.pos.y)<2&&Math.hypot(P.pos.x-u.pos.x,P.pos.z-u.pos.z)<2.2){kill(u,BLUE,true);continue;}   /* stepped on / walked through (user 2026-11-27: 2.2, was 1.9) */
     const dx=P.pos.x-u.pos.x,dz=P.pos.z-u.pos.z,d=Math.hypot(dx,dz),range=u.role==='molotov'?32:u.role==='guard'||u.role==='biker'?80:55;
     u.think-=dt;if(u.think<=0){u.think=.3;u.los=P.alive&&d<range&&losClear(_th.set(u.pos.x,u.pos.y+1.6,u.pos.z),center(P,_th2),P.r);}
     let moving=false;
-    if(u.role==='biker'){if(bikerMove(u,P,dt))continue;moving=u.vel.lengthSq()>.2;if(!u.aggro)u.los=false;}
+    if(u.role==='bouncer'||u.role==='lady'){moving=clubMove(u,P,dt);u.los=false;}
+    else if(u.role==='biker'){if(bikerMove(u,P,dt))continue;moving=u.vel.lengthSq()>.2;if(!u.aggro)u.los=false;}
     else if(u.role!=='guard'&&P.alive&&!(u.los&&(u.role!=='molotov'||d>7))){const sp=d>45?5.2:3.3;moveGround(u,P.pos,u.role==='molotov'?22:30,sp,dt);moving=u.vel.lengthSq()>.2;}
     else u.vel.set(0,0,0);
-    const face=moving&&!u.los?Math.atan2(u.vel.x,u.vel.z):u.los||u.role!=='biker'?Math.atan2(dx,dz):u.heading;let df=face-u.heading;df=Math.atan2(Math.sin(df),Math.cos(df));u.heading+=clamp(df,-6*dt,6*dt);
+    const face=u.face0!==undefined?(moving?Math.atan2(u.vel.x,u.vel.z):P.alive&&d<40?Math.atan2(dx,dz):u.face0):moving&&!u.los?Math.atan2(u.vel.x,u.vel.z):u.los||u.role!=='biker'?Math.atan2(dx,dz):u.heading;let df=face-u.heading;df=Math.atan2(Math.sin(df),Math.cos(df));u.heading+=clamp(df,-6*dt,6*dt);
     u.ph+=dt*(moving?u.vel.length()*2.6:0);const sw=moving?Math.sin(u.ph)*.6:0;u.legs[0].rotation.x=sw;u.legs[1].rotation.x=-sw;{const ka=moving?(u.vel.length()>4?1.2:.75):0,c=Math.cos(u.ph);u.legs[0].children[0].rotation.x=moving?.08+ka*Math.max(0,-c):0;u.legs[1].children[0].rotation.x=moving?.08+ka*Math.max(0,c):0;}   /* knees */
     u.mesh.position.copy(u.pos);u.mesh.rotation.y=u.heading;
     if(!u.los||!P.alive){u.burst=0;if(u.arm)u.arm.rotation.x=lerp(u.arm.rotation.x,0,dt*6);continue;}
@@ -1969,6 +2021,82 @@ function tBikerBar(cx,cz){const RY=-Math.PI/2,W=(lx,ly,lz)=>[cx-lz,ly,cz+lx];
   for(let z=-131;z>-202;z-=br()*3+4.5)for(const x of[136+br()*4,143.5+br()*4]){if(br()<.25)continue;tTree(x,z,.85+br()*.45,br()<.35?1:0);}   /* trees on the grass between the lot and Willow St (user 2026-11-29) */
   for(const [x,z] of[[181+BAR_DX,-136],[191.5+BAR_DX,-136]]){tCyl('metal',0x3a3d42,.12,6,x,3,z);tBox('metal',0x3a3d42,.9,.25,.5,x,6,z);tBox('glow',0xffd9a0,.7,.06,.4,x,5.86,z);DUSK_GLOWS.push([x,5.7,z,0xffc890,7]);}   /* lot lamps */
   buildBikeMeshes();}
+/* ---- EXOTICA EROTICA strip club (user 2026-11-29): replaces the 4 north houses on Patrick St (west side). Original design in the style of the
+   user's reference photo: dark plum two-storey hall, arched windows with neon tube outlines (magenta below, blue above), neon trim, a black
+   awning over glass double doors, red carpet with brass posts + velvet ropes. Neon woman silhouettes (original poses, drawn in code) glow in the
+   upper arches and on the side wall over the parking lot. */
+/* neon woman silhouette: body drawn as a mask from a pose skeleton, eroded to a tube outline, then glowed */
+const LADY_POSES=[
+  {N:[122,112],W:[130,195],P:[134,255],a:[[[84,72],[114,48]],[[184,176],[158,232]]],l:[[[146,372],[122,488]],[[128,368],[150,488]]],h:1},
+  {N:[128,112],W:[122,195],P:[128,255],a:[[[90,64],[114,20]],[[166,64],[142,18]]],l:[[[118,372],[110,490]],[[152,368],[160,490]]],h:-1},
+  {N:[126,112],W:[128,195],P:[128,255],a:[[[80,165],[62,222]],[[178,88],[206,44]]],l:[[[116,372],[114,490]],[[184,330],[178,430]]],h:1},
+  {N:[116,112],W:[122,195],P:[140,255],a:[[[70,172],[106,228]],[[180,170],[164,226]]],l:[[[128,370],[124,490]],[[166,366],[154,486]]],h:-1},
+  {N:[128,112],W:[128,195],P:[128,255],a:[[[80,84],[110,74]],[[176,84],[146,74]]],l:[[[112,372],[106,490]],[[148,370],[162,488]]],h:1},
+  {N:[120,114],W:[134,196],P:[128,258],a:[[[96,170],[82,240]],[[160,74],[138,62]]],l:[[[120,374],[116,490]],[[156,362],[140,480]]],h:1}];
+function ladyMask(g,p){const add=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k],nrm=(a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1;return [dx/L,dy/L];},prp=d=>[-d[1],d[0]];
+  const dot=(c,r)=>{g.beginPath();g.arc(c[0],c[1],r,0,7);g.fill();};
+  const limb=(a,b,wa,wb)=>{const d=nrm(a,b),n=prp(d);g.beginPath();g.moveTo(...add(a,n,wa/2));g.lineTo(...add(b,n,wb/2));g.lineTo(...add(b,n,-wb/2));g.lineTo(...add(a,n,-wa/2));g.closePath();g.fill();dot(a,wa/2);dot(b,wb/2);};
+  const d1=nrm(p.N,p.W),n1=prp(d1),d2=nrm(p.W,p.P),n2=prp(d2);
+  const SH=[add(add(p.N,n1,24),d1,10),add(add(p.N,n1,-24),d1,10)],HP=[add(p.P,n2,15),add(p.P,n2,-15)];
+  const mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2],lp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+  const pts=[SH[0],add(lp(p.N,p.W,.42),n1,26),add(p.W,n1,15),add(p.P,n2,31),add(p.P,d2,22),add(p.P,n2,-31),add(p.W,n1,-15),add(lp(p.N,p.W,.42),n1,-26),SH[1],add(p.N,d1,-3)];
+  g.beginPath();g.moveTo(...mid(pts[pts.length-1],pts[0]));for(let i=0;i<pts.length;i++)g.quadraticCurveTo(...pts[i],...mid(pts[i],pts[(i+1)%pts.length]));g.closePath();g.fill();   /* torso: shoulders, bust, waist, hips */
+  limb(add(p.N,d1,6),add(p.N,d1,-16),13,11);const Hc=add(p.N,d1,-34),ang=Math.atan2(d1[1],d1[0])-Math.PI/2;
+  g.beginPath();g.ellipse(Hc[0],Hc[1],15,19,ang,0,7);g.fill();g.beginPath();g.ellipse(...add(Hc,d1,-4),19,21,ang,0,7);g.fill();   /* head + hair */
+  limb(add(Hc,n1,p.h*12),add(add(p.N,n1,p.h*16),d1,48),24,7);   /* long hair falling over one shoulder */
+  const side=(pt,ref)=>pt[0]<ref[0];
+  for(const [E,Hd] of p.a){const S=(side(E,p.N)===side(SH[0],p.N))?SH[0]:SH[1];limb(S,E,15,11);limb(E,Hd,11,7);dot(Hd,5.5);}
+  for(const [K,A] of p.l){const H=(K[0]<p.P[0])===(HP[0][0]<p.P[0])?HP[0]:HP[1];limb(H,K,32,17);limb(K,A,17,8);const sx=A[0]>=K[0]?1:-1;limb(A,[A[0]+sx*15,A[1]+14],9,4);limb([A[0]-sx*2,A[1]+3],[A[0]-sx*4,A[1]+17],4,2.5);}}   /* thighs, calves, pointed heels */
+function neonLadyTex(pose,col){const W=256,H=512,mk=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;return c;};
+  const A=mk();{const g=A.getContext('2d');g.fillStyle='#fff';ladyMask(g,pose);}
+  const B=mk();{const g=B.getContext('2d');g.drawImage(A,0,0);g.globalCompositeOperation='destination-in';for(let k=0;k<16;k++){const a=k/16*Math.PI*2;g.drawImage(A,Math.cos(a)*5,Math.sin(a)*5);}}
+  const O=mk();{const g=O.getContext('2d');g.drawImage(A,0,0);g.globalCompositeOperation='destination-out';g.drawImage(B,0,0);}
+  const tint=(src,c)=>{const o=mk(),g=o.getContext('2d');g.drawImage(src,0,0);g.globalCompositeOperation='source-in';g.fillStyle=c;g.fillRect(0,0,W,H);return o;};
+  const Oc=tint(O,col),Ow=tint(O,'#ffffff'),Af=tint(A,col);
+  return signTex(g=>{g.clearRect(0,0,W,H);g.globalAlpha=.16;g.drawImage(Af,0,0);for(const [b,a] of[[30,.55],[14,.85],[5,1]]){g.shadowColor=col;g.shadowBlur=b;g.globalAlpha=a;g.drawImage(Oc,0,0);}g.shadowBlur=0;g.globalAlpha=.6;g.drawImage(Ow,0,0);g.globalAlpha=1;},W,H);}
+const ARC_G=new THREE.TorusGeometry(1,.045,6,24,Math.PI);
+function tStripClub(){const cx=-117.5,cz=-177,RY=Math.PI/2,W=(lx,ly,lz)=>[cx+lz,ly,cz-lx],L=44,D=15,AX=[4.55,7.95,11.35,14.75,18.15].flatMap(v=>[-v,v]),H=9.5,FZ=D/2,PINK=0xff4fd8,PURP=0xa64aff;
+  const neonMesh=(tex,w,h,lx,ly,lz,ry=0,ph=0)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));m.position.set(...W(lx,ly,lz));m.rotation.y=RY+ry;m.userData.noAir=true;scene.add(m);DUSK_DYN.neon.push({m:m.material,base:1,ph});return m;};
+  tFrame(cx,0,cz,RY,()=>{
+    tBox('matte',0x2a1830,L,H,D,0,H/2,0);tBox('matte',0x170c1c,L+.6,.5,D+.6,0,H+.25,0);tBox('matte',0x170c1c,L+.2,.35,.3,0,4.8,FZ+.14);   /* hall, cornice, floor band */
+    tBox('glow',0x4a1446,L,4.6,.04,0,2.3,FZ+.02);tBox('glow',0x1c2050,L,4.6,.04,0,7.25,FZ+.02);   /* magenta wash below, blue wash above (photo look) */
+    for(const x of[6.25,9.65,13.05,16.45,19.85,L/2-.15].flatMap(v=>[-v,v]))tBox('matte',0x22122a,.5,H,.26,x,H/2,FZ+.13);for(const x of[-2.9,2.9])tBox('matte',0x22122a,.5,4.6,.26,x,2.3,FZ+.13);   /* pilasters */
+    const arch=(x,yb,w,h,inC,tube)=>{tBox('matte',0x120914,w+.36,h+w/2+.3,.06,x,yb+(h+w/2)/2,FZ+.05);tBox('glow',inC,w,h,.04,x,yb+h/2,FZ+.08);tCyl('glow',inC,w/2,.04,x,yb+h,FZ+.08,Math.PI/2);
+      for(const sx of[-1,1])tBox('glow',tube,.09,h,.09,x+sx*w/2,yb+h/2,FZ+.12);tAdd('glow',ARC_G,tube,x,yb+h,FZ+.12,0,0,0,w/2,w/2,1);tBox('matte',0x170c1c,w+.5,.14,.3,x,yb-.07,FZ+.16);};
+    for(const x of AX){arch(x,.9,2,2.2,0xb0308f,0xff8ae8);arch(x,5.4,2,2,0x2a5cff,0xcfe6ff);}
+    tBox('glow',PINK,L,.1,.1,0,H-.12,FZ+.2);for(const sx of[-1,1])tBox('glow',PURP,.1,H,.1,sx*(L/2+.06),H/2,FZ+.06);   /* neon roof line + corner tubes */
+    tBox('glow',PURP,.1,.1,D,-(L/2+.06),H-.12,0);tBox('glow',0x2a1040,.04,H-1,D-1,-(L/2+.03),(H-1)/2+.3,0);   /* side wall over the lot: neon line + purple wash */
+    /* glass double doors, gold handles, pink neon frame */
+    tBox('matte',0x0a080c,3.7,3.5,.1,0,1.75,FZ+.06);for(const sx of[-1,1]){tBox('metal',0x15101a,1.55,3.15,.08,sx*.8,1.58,FZ+.12);tBox('metal',0xd4af37,.07,.9,.07,sx*.16,1.5,FZ+.2);}
+    tBox('glow',PINK,3.8,.08,.08,0,3.5,FZ+.15);for(const sx of[-1,1])tBox('glow',PINK,.08,3.5,.08,sx*1.88,1.75,FZ+.15);
+    /* black awning on two posts, neon edge, lights underneath */
+    tBox('matte',0x120c16,4.9,.28,3.9,0,4.0,FZ+1.95);tBox('glow',PINK,4.9,.09,.09,0,3.85,FZ+3.9);for(const sx of[-1,1]){tBox('glow',PINK,.09,.09,3.9,sx*2.45,3.85,FZ+1.95);tCyl('metal',0x2a2a30,.06,3.9,sx*2.3,1.95,FZ+3.75);}
+    for(const z of[1,2.2,3.4])tBox('glow',0xffe0f0,.5,.05,.25,0,3.84,FZ+z);
+    /* red carpet to the sidewalk + brass posts with red velvet ropes */
+    tBox('matte',0xa30f1f,2.4,.04,7.1,0,.04,FZ+3.55);for(const sx of[-1,1])tBox('matte',0xd4af37,.05,.045,7.1,sx*1.22,.045,FZ+3.55);
+    for(const x of[-1.65,1.65]){const zs=[FZ+1.6,FZ+3.2,FZ+4.8];for(const z of zs){tCyl('metal',0xd4af37,.05,1,x,.5,z);tCyl('metal',0xd4af37,.17,.05,x,.025,z);tAdd('metal',USPH,0xd4af37,x,1.03,z,0,0,0,.13,.13,.13);}
+      for(let i=0;i<2;i++)tBox('matte',0x8a0a1a,.07,.07,1.55,x,.84,(zs[i]+zs[i+1])/2);}
+    tBox('matte',0x0c080e,7.6,3.9,.1,0,6.95,FZ+.24);   /* dark sign board */
+  });
+  addBlock(cx,cz,D,L,H);   /* 44 long x 15 deep: z -155..-199, front x -110 */
+  /* "Exotica / Erotica" neon sign over the doors: pink and purple script tubes + blinking border */
+  const sign=signTex((g,Wd,Hd)=>{g.clearRect(0,0,Wd,Hd);g.textAlign='center';g.textBaseline='middle';const F="italic 700 270px 'Brush Script MT','Snell Roundhand','Apple Chancery','Segoe Script',cursive";
+    for(const [t,y,c,core] of[['Exotica',Hd*.29,'#ff3ad0','#ffe2f7'],['Erotica',Hd*.73,'#b45cff','#f0e2ff']]){g.font=F;for(const [b,a] of[[34,.45],[16,.75],[5,1]]){g.shadowColor=c;g.shadowBlur=b;g.globalAlpha=a;g.strokeStyle=c;g.lineWidth=12;g.strokeText(t,Wd/2,y,Wd*.9);}g.globalAlpha=1;g.shadowBlur=10;g.fillStyle=core;g.fillText(t,Wd/2,y,Wd*.9);}},1024,512);
+  neonMesh(sign,7.3,3.65,0,6.95,FZ+.5,0,.5);
+  const bord=signTex((g,Wd,Hd)=>{g.clearRect(0,0,Wd,Hd);for(const [b,a] of[[26,.45],[10,.8],[3,1]]){g.shadowColor='#ff3ad0';g.shadowBlur=b;g.globalAlpha=a;g.strokeStyle='#ff5ad8';g.lineWidth=8;g.strokeRect(16,16,Wd-32,Hd-32);}g.globalAlpha=1;g.shadowBlur=8;g.fillStyle='#ffe2f7';for(let k=0;k<26;k++){const u=k/26;for(const [x,y] of[[16+u*(Wd-32),16],[Wd-16-u*(Wd-32),Hd-16]]){g.beginPath();g.arc(x,y,6,0,7);g.fill();}}},1024,512);
+  {const m=new THREE.Mesh(new THREE.PlaneGeometry(7.6,3.9),new THREE.MeshBasicMaterial({map:bord,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));m.position.set(...W(0,6.95,FZ+.45));m.rotation.y=RY;m.userData.noAir=true;scene.add(m);(DUSK_DYN.flash||(DUSK_DYN.flash=[])).push({m:m.material,kind:'fast',ph:0});}
+  /* neon women: one in every upper arch, two big ones on the side wall facing the parking lot */
+  const COLS=['#ff4fd8','#b45cff','#ff6ab0','#7ac8ff','#ff4fd8','#b45cff'],TX=LADY_POSES.map((p,i)=>neonLadyTex(p,COLS[i]));
+  AX.forEach((x,i)=>neonMesh(TX[i%TX.length],1.5,3,x,6.85,FZ+.16,0,i*1.3));
+  [[-3.6,2],[3.6,4]].forEach(([z,i],j)=>neonMesh(TX[i],3,6,-(L/2+.12),4.3,z,-Math.PI/2,j*2.1));
+  DUSK_GLOWS.push([...W(0,6.9,FZ+1.6),0xff3ad0,11],[...W(0,3.4,FZ+2.4),0xff8ad8,6],[...W(-L/2-.8,4.5,0),0xb45cff,9]);
+  for(const x of[-8,8])DUSK_GLOWS.push([...W(x,2.2,FZ+1),0xff4fd8,5],[...W(x,6.4,FZ+1),0x5a8aff,5]);
+  /* parking lot: asphalt, stall lines, 2 lamp posts (cars come from duskLayout) */
+  tBox('matte',0x2a2a2e,22.5,.07,20.5,-114.75,.045,-141.75);
+  for(let z=-131.95;z>-153;z-=2.9){tBox('matte',0xe8e6df,5,.02,.08,-121.6,.09,z);if(!(z<-137.5&&z>-146.5))tBox('matte',0xe8e6df,5,.02,.08,-108.2,.09,z);}
+  {let ms=777;const mr=()=>(ms=(ms*16807)%2147483647)/2147483647,MC=[0x0f1012,0x5e0f0f,0x0f1012,0x16223e,0x6a1212,0x3a3c40];   /* parked motorcycles (user 2026-11-29), crushable like the biker-lot bikes */
+    for(let z=-146.4;z>=-151.4;z-=1.25)tBike(-108.6+(mr()-.5)*.3,z,-Math.PI/2+(mr()-.5)*.25,MC[Math.floor(mr()*MC.length)]);}
+  for(const z of[-136.5,-147.5]){tCyl('metal',0x3a3d42,.12,6,-114.6,3,z);tBox('metal',0x3a3d42,.9,.25,.5,-114.6,6,z);tBox('glow',0xffd9e8,.7,.06,.4,-114.6,5.86,z);DUSK_GLOWS.push([-114.6,5.7,z,0xffc8e0,7]);}}
 const D_FZ=6.5;
 /* red and white dead-end barricade across a street + both sidewalks (user 2026-11-27). Faces local +z (toward the town); W = total width */
 function deadEnd(cx,cz,ry,W){const n=Math.round(W/2);tFrame(cx,0,cz,ry,()=>{for(let k=0;k<=3;k++)tBox('metal',0x3a3d42,.2,1.6,.2,-W/2+1+k*(W-2)/3,.8,0);
@@ -1999,7 +2127,7 @@ function buildBossCompound(){const root=new THREE.Group();root.userData.noAir=tr
     tBox('glow',0xfff1c8,1.2,.6,.2,s*13,19.5,WALL_Z+3.6);DUSK_GLOWS.push([s*13,19.5,WALL_Z+4.4,0xfff1c8,9]);
 }
   wallRun(-CW_X,CW_BZ,CW_X,CW_BZ,-1);   /* back wall, right behind the data center */
-  duskDeadEnds();
+  tStripClub();duskDeadEnds();   /* club first: its parked motorcycles join BIKES before buildBikeMeshes() runs in tBikerBar */
   /* grass strips outside the side walls (beyond Mission Ave / Willow St): a playground in the middle of each + trees around it (user 2026-11-27) */
   for(const s of[-1,1]){const PX=s*185,PZ=-166;if(s>0)tBikerBar(187+BAR_DX,PZ);else tPlayground(PX,PZ,0);   /* east playground -> biker bar (user 2026-11-28) */
     for(let z=-130;z>-203;z-=dr(4.5,7))for(const x of[s*dr(172.5,175),s*dr(181,189),s*dr(195,197.5)]){if(Math.abs(x-PX)<12.5&&Math.abs(z-PZ)<18.5)continue;if(drand()<.25)continue;
@@ -2227,7 +2355,7 @@ function gateBreach(e){const T=GATE_BLOCK;let i=buildings.indexOf(T);if(i>=0)bui
   for(let k=0;k<8;k++)setTimeout(()=>{explosion(_bt.set(rand(-9,9),rand(1,14),WALL_Z+rand(-1,3)),rand(4,8));},k*130);
   setTimeout(()=>{explosion(_bt.set(0,7,WALL_Z+2),12);camShake=Math.max(camShake,1.2);},1000);
   feed('GATE BREACHED! Get in there and destroy the boss!','b');}
-function duskBegin(){const l=diffLevel;spawnBikers();for(const a of BOSS_RIG.arms)a.ent.hitsMax=10+l;   /* stronger arms (user 2026-11-26): 15 hits at level 5 */GATE.hitsMax=12+l;   /* stronger gate (user 2026-11-26): 17 missile / cannon hits at level 5, 22 at level 10 */BOSS.hitsMax=Math.round(60+l*6);   /* boss takes more hits (user 2026-11-27): 66 at level 1, 90 at 5, 120 at 10 (was 44 / 60 / 80) */
+function duskBegin(){const l=diffLevel;spawnBikers();spawnClub();for(const a of BOSS_RIG.arms)a.ent.hitsMax=10+l;   /* stronger arms (user 2026-11-26): 15 hits at level 5 */GATE.hitsMax=12+l;   /* stronger gate (user 2026-11-26): 17 missile / cannon hits at level 5, 22 at level 10 */BOSS.hitsMax=Math.round(60+l*6);   /* boss takes more hits (user 2026-11-27): 66 at level 1, 90 at 5, 120 at 10 (was 44 / 60 / 80) */
   const n=[2,2,3,3,4,4,5,6,7,8][l-1];for(let i=0;i<n;i++)spawnVan(i);DUSK_DYN.vanN=n;   /* gang vans rise every level (user 2026-11-27; was 2..5) */
   for(let i=0;i<2;i++)spawnIceTruck();   /* exactly 2 ice-cream trucks in town at a time on every level (user 2026-11-27); each one that dies respawns 25 s later */
   rival.alive=false;rival.lives=0;rival.respawn=Infinity;rival.rig.root.visible=false;
