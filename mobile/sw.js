@@ -1,5 +1,5 @@
 // Precinct Battle offline cache. VERSION is rewritten by tools/build_mobile.py on every build.
-const VERSION='78fc0b6a5e';
+const VERSION='67b48b35ca';
 const CACHE='pb-'+VERSION;
 const FILES=['./','index.html','manifest.json','vendor/three.module.js','vendor/addons/geometries/RoundedBoxGeometry.js',
   'vendor/addons/environments/RoomEnvironment.js','icons/icon-180.png','icons/icon-192.png','icons/icon-512.png','music/dusk_dishonor.mp3'];

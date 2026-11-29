@@ -174,7 +174,7 @@ body.playing #buildTag{display:none}
   <div class="tb" id="tMute" data-key="KeyM" data-tap="1">🔊</div>
   <div class="tb" id="tPause" data-key="KeyP" data-tap="1">II</div>
 </div>
-<div id="buildTag">BUILD 1129-0105</div>
+<div id="buildTag">BUILD 1129-0106</div>
 <div id="rotate"><img src="icons/icon-180.png" alt=""><div>TURN YOUR PHONE SIDEWAYS</div></div>
 
 <div id="hud">
@@ -1296,7 +1296,8 @@ function spreadCorpse(base,upper,fore,hand,thigh,shin){const c=base.slice();
 function clubGeos(role,vi){const k=role+vi;if(_THG[k])return _THG[k];let g;
   if(role==='bouncer'){const SK=[0x8a5a3a,0xc89870,0x5a3a26,0xe0b088][vi%4],SUIT=0x0c0c0e,DK=0x060607;
     const cap=vi%2?[{geo:USPH,col:0x111111,m:_ps(0,1.835,-.02,.212,.14,.232)}]:[{geo:USPH,col:SK,m:_ps(0,1.83,-.015,.205,.16,.225)}];   /* buzz cut / shaved head */
-    const base=[...torsoItems(SUIT,SUIT,DK),{geo:rboxL(.5,.13,.29,.06),col:SUIT,m:_pm(0,1.52,0)},{geo:UBOX,col:0xf2f2f0,m:_ps(0,1.43,.142,.11,.24,.01)},{geo:UBOX,col:0x050505,m:_ps(0,1.39,.15,.04,.28,.008)},
+    const base=[...torsoItems(SUIT,SUIT,DK),{geo:rboxL(.5,.13,.29,.06),col:SUIT,m:_pm(0,1.52,0)},{geo:rboxL(.58,.32,.36,.12),col:SUIT,m:_pm(0,1.4,0)},{geo:USPH,col:SUIT,m:_ps(0,1.12,.06,.58,.58,.5)},{geo:USPH,col:SUIT,m:_ps(0,.98,0,.5,.3,.4)},   /* fat (user 2026-11-29): heavy chest, big round belly, wide hips */
+      {geo:UBOX,col:0xf2f2f0,m:_ps(0,1.45,.185,.12,.2,.01)},{geo:UBOX,col:0x050505,m:_ps(0,1.47,.195,.045,.16,.008)},{geo:UBOX,col:0x050505,m:_pm(0,1.27,.3,-.5,0,0).multiply(_ps(0,0,0,.05,.26,.01))},{geo:USPH,col:SK,m:_ps(0,1.655,.06,.21,.11,.18)},   /* shirt, tie over the belly, double chin */
       ...[-1,1].map(sx=>({geo:UBOX,col:0x1c1c20,m:_pm(sx*.075,1.43,.15,0,0,sx*.35).multiply(_ps(0,0,0,.05,.26,.008))})),   /* white shirt, black tie, lapels */
       ...headItems(SK,0x111111,0x0e0e0e,cap),{geo:UBOX,col:0x030303,m:_ps(0,1.797,.118,.2,.055,.025)},{geo:UBOX,col:0x030303,m:_ps(0,1.81,.0,.215,.018,.23)}];   /* black wraparound sunglasses */
     const b=base.slice();for(const s of[-1,1]){const S=_pm(s*.29,1.47,0,-.35,0,s*.12),E=S.clone().multiply(_pm(0,-.31,0,-.8,0,-s*.7));
@@ -1506,7 +1507,7 @@ function updateRiders(dt){if(!DUSK)return;const P=player;
     riderEngine(r,P,dt);}}
 /* club people (user 2026-11-29): 2 bouncers flank the double doors, 6 ladies stroll the frontage, stop to pose, run when the mech comes close */
 const CLUB={x0:-104.6,x1:-103.3,z0:-198,z1:-156,door:-177};
-function spawnClub(){for(const [k,dz] of[[0,-2.9],[1,2.9]]){const u=makeThug('bouncer',-109.1,CLUB.door+dz,0,k);u.mesh.scale.setScalar(1.28);u.hp=u.maxHp=60;u.r=1.1;u.hy=1.45;u.face0=u.heading=Math.PI/2;}
+function spawnClub(){for(const [k,dz] of[[0,-2.9],[1,2.9]]){const u=makeThug('bouncer',-109.1,CLUB.door+dz,0,k);u.mesh.scale.set(1.42,1.28,1.38);u.hp=u.maxHp=60;u.r=1.2;u.hy=1.45;u.face0=u.heading=Math.PI/2;}
   for(let k=0;k<6;k++){const u=makeThug('lady',rand(CLUB.x0,CLUB.x1),rand(CLUB.z0,CLUB.z1),0,k);u.hp=u.maxHp=20;u.walkSp=rand(.9,1.25);u.face0=Math.PI/2;u.wait=rand(0,4);
     if(k%3===0){u.inside=rand(2,10);u.mesh.visible=false;u.pos.set(-113,0,CLUB.door);}}   /* a couple start inside the club */
   for(let k=0;k<6;k++){const sp=CB_SPOTS[k*2%CB_SPOTS.length],u=makeThug('biker',sp.x+rand(-.6,.6),sp.z+rand(-1,1),0,k+3);u.club=true;u.walkSp=rand(1.1,1.5);u.wait=rand(0,6);
@@ -5507,7 +5508,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll
 document.addEventListener('gesturestart',e=>e.preventDefault());
 window.__pb={get player(){return player},get yaw(){return yaw},get pitch(){return pitch},get keys(){return keys},get started(){return started},get over(){return over},hit:a=>damage(player,a,RED,false,true),get paused(){return paused},get scene(){return scene},get pool(){return HEAD_POOL}};   // read-only test hook
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
-function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1129-0105'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
+function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1129-0106'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});checkUpdate();
 }
 </script>
