@@ -4677,19 +4677,21 @@ function kill(e,team,byPlayer){
     for(let i=0;i<5;i++)setTimeout(()=>explosion(_t2.set(o.pos.x+rand(-3,3),rand(2,7),o.pos.z+rand(-3,3)),rand(3,6)),i*160);
     const T=o.turret;T.head.position.y-=.9;T.head.rotation.z=rand(-.45,.45);T.pitchG.rotation.x=.55;T.lamp.material.color.setHex(0x111111);
     T.head.traverse(m=>{if(m.isMesh&&m.material!==T.lamp.material){m.material=WRECK_MAT;}});
-    o.beacon.visible=false;o.ringMat.color.setHex(0x3a3d44);feed(`${o.name} destroyed!`,team===BLUE?'b':'r');}
+    o.beacon.visible=false;o.ringMat.color.setHex(0x3a3d44);feed(`${o.name} destroyed!`,team===BLUE?'b':'r');
+    if(!DUSK&&(team===BLUE||PVP))dropAround(o.pos,['repair',null,Math.random()<.5?null:undefined].filter(k=>k!==undefined));}   /* City Night: a destroyed cannon drops a repair + and 1-2 random supply crates (user 2026-11-29) */
   else if(e.kind==='gate')gateBreach(e);
   else if(e.kind==='bossarm')bossArmDown(e);
   else if(e.kind==='thug')thugDown(e,team);   /* lies on the ground, lifeless (user 2026-11-26) */
   else if(e.kind==='rider')riderDown(e);
   else{scene.remove(e.mesh);e.mesh.traverse(o=>{if(o.isSprite||o.userData.ownMat)o.material.dispose();});   // free per-unit GPU materials (glow sprites, roller eye)
-    if((team===BLUE||PVP)&&Math.random()<(DUSK?.4:.3))dropCrate(e.pos);   /* dusk: no repair pad, so a few more crates */}}
+    if((team===BLUE||PVP)&&Math.random()<(DUSK?.4:e.kind==='tank'?.7:.5))dropCrate(e.pos);   /* dusk: no repair pad, so a few more crates; City Night: tanks 70%, drones/rollers 50% (user 2026-11-29, was 30%) */}}
 const WRECK_MAT=new THREE.MeshStandardMaterial({color:0x15161a,roughness:.95,metalness:.2});
 const PICKUPS={
   bullets:{color:0xffd24a,css:'#ffd24a',label:'Gatling ammo +300',apply:P=>{P.mg=Math.min(MG_MAX,P.mg+300);}},
   cannon:{color:0xff8a2a,css:'#ff8a2a',label:'Cannon shells +20',apply:P=>{P.sh=Math.min(SH_MAX,P.sh+20);}},
   missile:{color:0xff4a7a,css:'#ff4a7a',label:'Missiles +10',apply:P=>{P.ms=Math.min(MS_MAX,P.ms+10);}},
-  repair:{color:0x3dff8a,css:'#3dff8a',label:'Hull repaired +120',apply:P=>{P.hp=Math.min(P.maxHp,P.hp+120);}}};
+  repair:{color:0x3dff8a,css:'#3dff8a',label:'Hull repaired +120',apply:P=>{P.hp=Math.min(P.maxHp,P.hp+120);}},
+  emp:{color:0x4ad8ff,css:'#4ad8ff',label:'EMP recharged +1',apply:P=>{if(P===player)empCharges=Math.min(EMP_MAX,empCharges+1);else P.empCharges=Math.min(EMP_MAX,(P.empCharges||0)+1);}}};   /* City Night only (user 2026-11-29) */
 const PK_GEO={wire:new THREE.WireframeGeometry(new THREE.IcosahedronGeometry(.9,1)),glass:new THREE.SphereGeometry(.86,24,16),ring:new THREE.TorusGeometry(1,.05,6,32)};
 function pkMat(c){return new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.75,flatShading:true,roughness:.35,metalness:.3});}
 function pkIcon(kind,c){const g=new THREE.Group(),m=pkMat(c),add=(geo,x,y,z,rx=0,ry=0,rz=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);g.add(o);return o;};
@@ -4699,6 +4701,7 @@ function pkIcon(kind,c){const g=new THREE.Group(),m=pkMat(c),add=(geo,x,y,z,rx=0
     const a2=(geo,x,y,z,ry=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.rotation.y=ry;r.add(o);};
     a2(new THREE.CylinderGeometry(.08,.08,.7,6),0,0,0);a2(new THREE.ConeGeometry(.08,.24,6),0,.47,0);
     for(let i=0;i<4;i++)a2(new THREE.BoxGeometry(.02,.2,.16),Math.cos(i*Math.PI/2)*.1,-.28,Math.sin(i*Math.PI/2)*.1,-i*Math.PI/2);}
+  else if(kind==='emp'){const pts=[[.06,.42],[-.2,.02],[.02,.02],[-.1,-.42],[.22,.06],[0,.06]];const sh=new THREE.Shape(pts.map(([x,y])=>new THREE.Vector2(x,y)));const gl=new THREE.ExtrudeGeometry(sh,{depth:.14,bevelEnabled:false});gl.translate(0,0,-.07);add(gl,0,0,0);}   /* lightning bolt */
   else{add(new THREE.BoxGeometry(.62,.2,.2),0,0,0);add(new THREE.BoxGeometry(.2,.62,.2),0,0,0);add(new THREE.BoxGeometry(.2,.2,.62),0,0,0);}
   return g;}
 let camShake=0;
@@ -4722,8 +4725,9 @@ function freeCrate(c){scene.remove(c.g);scene.remove(c.ring);   /* free each cra
   const mats=new Set(),geos=new Set();
   for(const root of[c.g,c.ring])root.traverse(o=>{if(o.material)mats.add(o.material);if(o.geometry&&!shared.has(o.geometry))geos.add(o.geometry);});
   for(const m of mats)m.dispose();for(const g of geos)g.dispose();}
+function dropAround(pos,kinds){const a0=Math.random()*6.28;kinds.forEach((k,i)=>{const a=a0+i*6.28/kinds.length,q=new THREE.Vector3(pos.x+Math.cos(a)*5.5,1.8,pos.z+Math.sin(a)*5.5);dropCrate(insideBuilding(q)?pos:q,k||undefined);});}   /* several crates in a ring around a wreck */
 function dropCrate(pos,kIn){
-  const r=Math.random(),kind=kIn||(r<.3?'bullets':r<.5?'cannon':r<.68?'missile':'repair'),P=PICKUPS[kind],c=P.color;
+  const r=Math.random(),kind=kIn||(DUSK?(r<.3?'bullets':r<.5?'cannon':r<.68?'missile':'repair'):(r<.25?'bullets':r<.43?'cannon':r<.61?'missile':r<.7?'emp':'repair')),P=PICKUPS[kind],c=P.color;
   const g=new THREE.Group();g.position.set(pos.x,1.8,pos.z);scene.add(g);
   const glass=new THREE.Mesh(PK_GEO.glass,new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.14,blending:THREE.AdditiveBlending,depthWrite:false}));g.add(glass);
   const wire=new THREE.LineSegments(PK_GEO.wire,new THREE.LineBasicMaterial({color:c,transparent:true,opacity:.7,blending:THREE.AdditiveBlending,depthWrite:false}));g.add(wire);
