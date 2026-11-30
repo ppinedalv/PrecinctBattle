@@ -1540,7 +1540,7 @@ function makeThug(role,x,z,y=0,vIn){const vi=vIn??Math.floor(Math.random()*5),G=
   const u={kind:'thug',role,team:RED,pos:new THREE.Vector3(x,y,z),vel:V(),hp:role==='guard'?45:28,maxHp:role==='guard'?45:28,r:.9,moveR:.55,hy:1.15,alive:true,mesh:grp,legs,arm,fore,flame,G,
     cd:rand(.8,2.5),burst:0,bt:0,think:0,los:false,ph:Math.random()*6,side:Math.random()<.5?1:-1,throwT:0,heading:Math.random()*6};
   grp.position.copy(u.pos);scene.add(grp);ents.push(u);THUGS.push(u);return u;}
-function thugCap(){return [7,9,11,13,15,18,21,24,27,30][DIFF.level-1];}   /* armed people on the street rise every level (user 2026-11-27; was 7..21) */
+function thugCap(){return [4,6,8,10,13,16,19,22,26,30][DIFF.level-1];}   /* fewer armed people on the low levels (user 2026-11-29; was 7,9,11,13,15,18,21,24,27,30) */   /* armed people on the street rise every level (user 2026-11-27; was 7..21) */
 function spawnThug(){const L=duskLayout(),P=player;
   for(let i=0;i<30;i++){let x,z;if(Math.random()<.75){const p=L.pedPaths[Math.floor(Math.random()*L.pedPaths.length)],t=Math.random();x=p.ax+(p.bx-p.ax)*t;z=p.az+(p.bz-p.az)*t;}
     else{const a=L.alleys[Math.floor(Math.random()*L.alleys.length)];x=rand(a.x0+3,a.x1-3);z=a.z;}
@@ -1573,7 +1573,7 @@ function bikerMove(u,P,dt){const alert=P.alive&&lotDist(P.pos)<38;u.aggro=alert;
    drops a charge-up (repair). Engine = ORIGINAL synthesized V-twin loop with a real Doppler pitch shift (the user's YouTube clip has no stated
    licence, so no audio from it is used). */
 const RIDERS=[];let riderRespawn=[];
-function riderCount(){return [1,1,2,2,2,3,3,4,4,5][DIFF.level-1];}
+function riderCount(){return [1,1,1,2,2,2,3,3,4,5][DIFF.level-1];}   /* user 2026-11-29; was 1,1,2,2,2,3,3,4,4,5 */
 function riderBodyGeo(vi){const G=bikerGeos(vi),k='rider'+vi;if(_THG[k])return _THG[k];const SK=G.skin,JEANS=0x3a5888,BOOT=0x0e0e10,it=G.torsoItems.slice();
   for(const s of[-1,1]){const H=_pm(s*.12,.92,0,-1.3,0,0),K=H.clone().multiply(_pm(0,-.46,0,1.2,0,0));for(const a of thighItems(JEANS))it.push({geo:a.geo,col:a.col,m:H.clone().multiply(a.m)});
     for(const a of shinItems(JEANS,BOOT))it.push({geo:a.geo,col:a.col===0xd8d8d0?0x0a0a0a:a.col,m:K.clone().multiply(a.m)});}   /* seated: thighs forward, shins down to the pegs */
@@ -1900,7 +1900,7 @@ function updateThugs(dt,t){const P=player;
     for(let n=0;n<3;n++)if(Math.random()<dt*14*(.4+.6*k)){const c=[0x1c1c1e,0x2a2a2d,0x3a3a3e][Math.floor(Math.random()*3)];
       dustP(P.pos.x+rand(-1.1,1.1),P.pos.y+P.hy+rand(-.6,1.4),P.pos.z+rand(-1.1,1.1),{color:c,life:rand(1.6,2.6),a:rand(.8,1.4),b:rand(3.5,6),drag:.6,rot:rand(-.6,.6),alpha:.2+.45*k,vx:rand(-.4,.4),vy:rand(1.5,3),vz:rand(-.4,.4)});}
     if(P.smokeT>3.5&&Math.random()<.3)puff(_c.set(P.pos.x+rand(-1,1),P.pos.y+P.hy+rand(-.5,1),P.pos.z+rand(-1,1)),Math.random()<.5?0xff6a1a:0xffb040,rand(.3,.6),rand(1,2),rand(.3,.5),0,rand(1,3),0);}updateCorpses(dt);updateFlames(dt);updateBlast(dt);
-  if(BOSS&&BOSS.alive&&P.alive){DUSK_DYN.thugT=(DUSK_DYN.thugT??3)-dt;if(DUSK_DYN.thugT<=0){DUSK_DYN.thugT=lerp(6,2.2,(DIFF.level-1)/9);if(THUGS.filter(u=>u.alive&&u.role!=='guard'&&u.role!=='biker'&&u.role!=='bouncer'&&u.role!=='lady'&&u.role!=='mechanic').length<thugCap())spawnThug();}}
+  if(BOSS&&BOSS.alive&&P.alive){DUSK_DYN.thugT=(DUSK_DYN.thugT??3)-dt;if(DUSK_DYN.thugT<=0){DUSK_DYN.thugT=lerp(9,2.2,(DIFF.level-1)/9);if(THUGS.filter(u=>u.alive&&u.role!=='guard'&&u.role!=='biker'&&u.role!=='bouncer'&&u.role!=='lady'&&u.role!=='mechanic').length<thugCap())spawnThug();}}
   for(let i=THUGS.length-1;i>=0;i--){const u=THUGS[i];if(!u.alive){THUGS.splice(i,1);continue;}
     if(u.frozen>0){u.frozen-=dt;continue;}
     if(P.alive&&P.pos.y<2&&Math.abs(u.pos.y-P.pos.y)<2&&Math.hypot(P.pos.x-u.pos.x,P.pos.z-u.pos.z)<2.2){kill(u,BLUE,true);continue;}   /* stepped on / walked through (user 2026-11-27: 2.2, was 1.9) */
@@ -2678,7 +2678,7 @@ function gateBreach(e){const T=GATE_BLOCK;let i=buildings.indexOf(T);if(i>=0)bui
   setTimeout(()=>{explosion(_bt.set(0,7,WALL_Z+2),12);camShake=Math.max(camShake,1.2);},1000);
   feed('GATE BREACHED! Get in there and destroy the boss!','b');}
 function duskBegin(){const l=diffLevel;spawnBikers();spawnClub();spawnMechanics();for(const a of BOSS_RIG.arms)a.ent.hitsMax=10+l;   /* stronger arms (user 2026-11-26): 15 hits at level 5 */GATE.hitsMax=12+l;   /* stronger gate (user 2026-11-26): 17 missile / cannon hits at level 5, 22 at level 10 */BOSS.hitsMax=Math.round(60+l*6);   /* boss takes more hits (user 2026-11-27): 66 at level 1, 90 at 5, 120 at 10 (was 44 / 60 / 80) */
-  const n=[2,2,3,3,4,4,5,6,7,8][l-1];for(let i=0;i<n;i++)spawnVan(i);DUSK_DYN.vanN=n;   /* gang vans rise every level (user 2026-11-27; was 2..5) */
+  const n=[1,2,2,3,3,4,5,6,7,8][l-1];for(let i=0;i<n;i++)spawnVan(i);   /* user 2026-11-29: level 1 = 1 van (was 2) */DUSK_DYN.vanN=n;   /* gang vans rise every level (user 2026-11-27; was 2..5) */
   for(let i=0;i<2;i++)spawnIceTruck();   /* exactly 2 ice-cream trucks in town at a time on every level (user 2026-11-27); each one that dies respawns 25 s later */
   rival.alive=false;rival.lives=0;rival.respawn=Infinity;rival.rig.root.visible=false;
   for(let i=0,k=Math.round(thugCap()*.5);i<k;i++)spawnThug();}
@@ -4636,6 +4636,7 @@ function splashDamage(pos,r,dmg,team,byPlayer,heavy){if(DUSK&&team===BLUE)pedBla
 const stats={kills:0,start:0};
 let flashT=0;
 const GUN_HITS_PER=e=>e.boss?14:e.kind==='base'?10:e.kind==='bossarm'?6:4;   /* rotary gun vs hit-count structures (user 2026-11-26): cannons + HQ turrets 4 bullets = 1 heavy hit, HQ 10 bullets (was 20 for all: far too slow) */
+const DUSK_HIT=[.5,.56,.62,.69,.76,.83,.9,.95,.98,1];   /* Dusk Streets: every enemy hit on the player (guns, bikers, riders, Molotovs, fire, vans, ice trucks, boss lasers/lightning) scaled down on lower levels; level 10 unchanged (user 2026-11-29) */
 function damage(e,amt,team,byPlayer,heavy,gun){
   if(!e.alive)return;
   // red and blue deal the same damage at every difficulty (redDmg multiplier removed 2026-11-21 at user request)
@@ -4648,7 +4649,7 @@ function damage(e,amt,team,byPlayer,heavy,gun){
   if(e.hitsMax){if(e.team===null)return;if(!heavy){if(!gun)return;const N=GUN_HITS_PER(e);e.gunAcc=(e.gunAcc||0)+1;if(e.gunAcc<N){e.hp=e.maxHp*(1-(e.hits+e.gunAcc/N)/e.hitsMax);return;}e.gunAcc=0;}e.hits++;if(e.kind==='base')e.flashT=.45;e.hp=e.maxHp*(1-(e.hits+(e.gunAcc||0)/GUN_HITS_PER(e))/e.hitsMax);   /* health bar also counts bullets toward the next hit */
     if(e.kind==='base'&&(e.hits===Math.round(e.hitsMax*.5)||e.hits===Math.round(e.hitsMax*.8)))feed(`${e.boss?'BOSS':(e.team?'RED':'BLUE')+' HQ'} at ${e.hitsMax-e.hits} hits left`,e.team?'b':'r');
     if(e.hits>=e.hitsMax)kill(e,team,byPlayer);return;}
-  if(e.isPlayer){if(player.shieldT>0){shieldHit(player);return;}amt*=PVP?(player.mode<.5?DIFF.rivalArmorW:DIFF.rivalArmorH):player.mode<.5?(DIFF.level>=9?DIFF.rivalArmorW:.7):(DIFF.level>=9?DIFF.rivalArmorH:1);flashT=.25;}   // SS-07 armor: takes 70% Walker / 100% hover; levels 9-10 = same heavy armor as RX-13 (lvl 9: 40%/60%, lvl 10: 35%/55%) (user 2026-11-22)
+  if(e.isPlayer){if(player.shieldT>0){shieldHit(player);return;}amt*=PVP?(player.mode<.5?DIFF.rivalArmorW:DIFF.rivalArmorH):player.mode<.5?(DIFF.level>=9?DIFF.rivalArmorW:.7):(DIFF.level>=9?DIFF.rivalArmorH:1);if(DUSK&&!PVP)amt*=DUSK_HIT[DIFF.level-1];flashT=.25;}   // SS-07 armor: takes 70% Walker / 100% hover; levels 9-10 = same heavy armor as RX-13 (lvl 9: 40%/60%, lvl 10: 35%/55%) (user 2026-11-22)
   else if(e===rival){if(rival.shieldT>0){shieldHit(rival);return;}}
   if(e===rival){amt*=(rival.mode||0)<.5?DIFF.rivalArmorW:DIFF.rivalArmorH;if(PVP)rival.flashT=.25;}   // levels 1-6: same armor as SS-07 (30% in Walker, none hovering); level 7: takes 60% Walker / 85% hovering; level 8: takes 50% Walker / 75% hovering; levels 9-10: heavy armor (takes 40% in Walker, 60% hovering)
   e.hp-=amt;
