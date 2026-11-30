@@ -221,7 +221,8 @@ sub('pitch=clamp(pitch+((keys.ArrowDown?1:0)-(keys.ArrowUp?1:0))*1.1*dt,-.7118,.
 # headlights look ON from the player's chase camera (iPhone build only, user 2026-11-25): a soft beam shining forward-down from
 # each front hover-pod lamp, bright at the lens and fading out, plus a bigger halo that peeks round the pod from behind
 sub("const sl=new THREE.SpotLight(0xeaf4ff,DUSK?63:90,40,.42,.55,1.3);   /* dusk streets: 30% dimmer headlights (user 2026-11-27) */sl.position.set(0,0,.7);sl.target.position.set(0,-1.6,9);pod.add(sl);pod.add(sl.target);}",
-    "const sl=new THREE.SpotLight(0xeaf4ff,DUSK?41:58,40,.42,.55,1.3);sl.position.set(0,0,.7);sl.target.position.set(0,-1.6,9);pod.add(sl);pod.add(sl.target);"   # 90 -> 72 -> 58 (two 20% cuts)
+    # no real SpotLight on iPhone (user 2026-11-30, lag): the 4 headlight spotlights (2 per mech) were lit into every
+    # material on screen; the glowing lens, the soft beam below and the ground pool still make the headlights look on
     "const bg=new THREE.CylinderGeometry(.3,3.4,17,24,1,true);bg.translate(0,-8.5,0);"
     "const bm=new THREE.ShaderMaterial({transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,uniforms:{col:{value:new THREE.Color(0xeaf4ff)}},"
     "vertexShader:'varying float vH;void main(){vH=uv.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',"
