@@ -174,7 +174,7 @@ body.playing #buildTag{display:none}
   <div class="tb" id="tMute" data-key="KeyM" data-tap="1">🔊</div>
   <div class="tb" id="tPause" data-key="KeyP" data-tap="1">II</div>
 </div>
-<div id="buildTag">BUILD 1129-1907</div>
+<div id="buildTag">BUILD 1129-1915</div>
 <div id="rotate"><img src="icons/icon-180.png" alt=""><div>TURN YOUR PHONE SIDEWAYS</div></div>
 
 <div id="hud">
@@ -2659,7 +2659,7 @@ function bossBeam(from,to){   /* soft, blurry-edged laser (user 2026-11-26): thi
   for(let k=0;k<4;k++)dustP(to.x,to.y,to.z,{tex:DEBRIS_TEX,color:0x0c0b0a,life:rand(.5,.9),a:rand(.12,.22),b:rand(.12,.22),drag:.3,rot:rand(-6,6),alpha:.9,vx:rand(-6,6),vy:rand(2,7),vz:rand(-6,6),grav:18,floor:0});}
 const _bt=new THREE.Vector3(),_bt2=new THREE.Vector3();
 function bossTarget(){let best=null,bd=1e9;for(const e of ents){if(!e.alive||e.team!==BLUE||e.kind==='base'||e.kind==='cannon'||e.kind==='hqturret')continue;
-  const d=Math.hypot(e.pos.x,e.pos.z-BOSS_Z);if(d>105)continue;const sc=d-(e.isPlayer?25:0);if(sc<bd){bd=sc;best=e;}}return best;}
+  const d=Math.hypot(e.pos.x,e.pos.z-BOSS_Z);if(d>Math.max(105,MECH_RANGE+30))continue;   /* lasers + lightning always out-reach the mech's weapons on the boss (range + boss size + blast, user 2026-11-29) */const sc=d-(e.isPlayer?25:0);if(sc<bd){bd=sc;best=e;}}return best;}
 function updateBoss(b,dt,t){const R=BOSS_RIG,lvl=DIFF.level;
   const f=Math.max(0,b.flashT||0);b.flashT=Math.max(0,f-dt);const k=f/.45;R.brainMat.emissiveIntensity=.35+.25*Math.sin(t*2.2)+k*2.4;
   R.brain.scale.setScalar(BRAIN_S*(1+.015*Math.sin(t*2.2)));LIQ_U.t.value=t;R.brain.position.y=BRAIN_Y+.14*Math.sin(t*.9);updateBrainEyes(dt);R.brain.rotation.y=Math.sin(t*.4)*.1;R.brain.rotation.z=Math.sin(t*.55)*.04;
@@ -4622,7 +4622,7 @@ const PULSE_TIP=[0x3f9bff,0xff4a3d].map(c=>new THREE.SpriteMaterial({map:GLOW,co
 const FIRE_HALO=new THREE.SpriteMaterial({map:GLOW,color:0xff6a14,blending:THREE.AdditiveBlending,depthWrite:false});
 const FIRE_CORE=new THREE.SpriteMaterial({map:GLOW,color:0xffd27a,blending:THREE.AdditiveBlending,depthWrite:false});
 const SPEED={bullet:150,shell:95,flak:120,missile:58};
-const MECH_RANGE=120;   /* both mechs (user 2026-11-29): lock-on cut 40% (200 -> 120) and gatling, cannon and missiles all reach the same 120 */
+const MECH_RANGE=75;   /* both mechs (user 2026-11-29): lock-on + gatling, cannon and missiles all reach 75 (was 200 lock, then 120: still hit 2 blocks over). Streets are ~66 apart: next street yes, 2 blocks no */
 function fire(type,team,from,dir,dmg,opts={}){
   let mesh;
   if(opts.tracer){mesh=new THREE.Mesh(PG.tracer,TRACER_MAT[team][0]);mesh.add(new THREE.Mesh(PG.tracerHalo,TRACER_MAT[team][1]));
@@ -5108,7 +5108,7 @@ function computeAim(){
    if(r.z<1){el.style.display='block';el.style.left=((r.x+1)/2*innerWidth)+'px';el.style.top=((1-r.y)/2*innerHeight)+'px';}else el.style.display='none';}
   // missile lock
   lockTarget=null;let best=.3;
-  for(const e of ents){if(!e.alive||e.team===BLUE)continue;center(e,_t);if(_t.distanceTo(player.pos)>MECH_RANGE)continue;   // lock reach = MECH_RANGE (was 200, cut 40% by user 2026-11-29)
+  for(const e of ents){if(!e.alive||e.team===BLUE)continue;center(e,_t);if(_t.distanceTo(player.pos)>MECH_RANGE)continue;   // lock reach = MECH_RANGE (was 200; user 2026-11-29)
     
     _t.project(camera);if(_t.z>1)continue;const d=Math.hypot(_t.x*camera.aspect,_t.y);if(d<best){best=d;lockTarget=e;}}
   const L=$('lock');
@@ -5839,7 +5839,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll
 document.addEventListener('gesturestart',e=>e.preventDefault());
 window.__pb={get player(){return player},get yaw(){return yaw},get pitch(){return pitch},get keys(){return keys},get started(){return started},get over(){return over},hit:a=>damage(player,a,RED,false,true),get paused(){return paused},get scene(){return scene},get pool(){return HEAD_POOL}};   // read-only test hook
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
-function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1129-1907'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
+function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1129-1915'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});checkUpdate();
 }
 </script>
