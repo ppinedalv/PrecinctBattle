@@ -646,7 +646,7 @@ function duskLayout(){if(DL)return DL;const _dn=SPOTS.donut;SPOTS.donut=DONUT_OL
           DL.fences.push({x0:Math.min(cx+dir*d/2,mid),x1:Math.max(cx+dir*d/2,mid),z:lz1+.1});   /* lot divider */
           if(drop){DL.houses.length=nH;DL.hdrives.length=nD;DL.hwalks.length=nW;DL.trees.length=nT;DL.fences.length=nF;}}
       }
-      DL.fences.push({side:1,x:mid,z0:Z1+.5,z1:Z0});}
+      DL.fences.push({side:1,x:mid,z0:s<0?-152:Z1+.5,z1:Z0});}   /* west: fence only behind the club lot now; no fence between the club building and the houses behind it (user 2026-11-29) */
     /* EXOTICA EROTICA parking lot (user 2026-11-29): front row (short, leaves a driveway off Patrick St) + back row, nose-in, ~80% full */
     const CC=[0x8a1c1c,0x1d3a66,0xd8d8d2,0x1b1b1e,0x6b6f75,0x2e5a3a,0xb8862a,0x5b2a5e,0x1b1b1e,0xd8d8d2];
     for(const [x,z0,ry] of[[-108.2,-133.4,-Math.PI/2],[-121.6,-133.4,Math.PI/2]])for(let z=z0;z>=-151;z-=2.9){if(hr()<.38||(x>-110&&((z<-138&&z>-146)||z<-146)))continue;   /* ~40% empty spaces, driveway gap + motorcycle spaces in the front row */
@@ -2417,7 +2417,9 @@ function tStripClub(){const cx=-117.5,cz=-177,RY=Math.PI/2,W=(lx,ly,lz)=>[cx+lz,
   for(const x of[-8,8])DUSK_GLOWS.push([...W(x,2.2,FZ+1),0xff4fd8,5],[...W(x,6.4,FZ+1),0x5a8aff,5]);
   /* parking lot: asphalt, stall lines, 2 lamp posts (cars come from duskLayout) */
   tBox('matte',0x2a2a2e,23,.07,20.5,-114.5,.045,-141.75);   /* lot now runs right up to Patrick St's sidewalk (x -103) */
-  tBox('matte',0x2a2a2e,7,.07,47,-106.5,.045,-175.5);   /* lot asphalt continues along the whole club front, wall (x -110) to the sidewalk, no turf (user 2026-11-29) */
+  tBox('matte',0x2a2a2e,7,.07,51.5,-106.5,.045,-177.75);   /* lot asphalt continues along the whole club front, wall (x -110) to the sidewalk, no turf, on to the barricade (user 2026-11-29) */
+  tBox('matte',0x2a2a2e,16,.07,3,-118,.045,-153.5);   /* graffiti side: no grass strip, the lot runs up to the wall (z -155) */
+  tBox('matte',0x2a2a2e,16,.07,4.5,-118,.045,-201.25);   /* south end: asphalt from the wall (z -199) to the Patrick St dead-end barricade line (z -203.5) */
   for(let z=-131.95;z>-153;z-=2.9){tBox('matte',0xe8e6df,5,.02,.08,-121.6,.09,z);if(!(z<-137.5&&z>-146.5))tBox('matte',0xe8e6df,5,.02,.08,-108.2,.09,z);}
   {let ms=777;const mr=()=>(ms=(ms*16807)%2147483647)/2147483647,MC=[0x0f1012,0x5e0f0f,0x0f1012,0x16223e,0x6a1212,0x3a3c40];   /* parked motorcycles (user 2026-11-29), crushable like the biker-lot bikes */
     for(let z=-146.2;z>=-151.6;z-=1.1+mr()*.8){if(mr()<.25)continue;tBike(-108.6+(mr()-.5)*1.1,z,-Math.PI/2+(mr()-.5)*.8+(mr()<.25?Math.PI:0),MC[Math.floor(mr()*MC.length)]);}   /* scattered, random angles */
