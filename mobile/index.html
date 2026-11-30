@@ -174,7 +174,7 @@ body.playing #buildTag{display:none}
   <div class="tb" id="tMute" data-key="KeyM" data-tap="1">🔊</div>
   <div class="tb" id="tPause" data-key="KeyP" data-tap="1">II</div>
 </div>
-<div id="buildTag">BUILD 1129-1643</div>
+<div id="buildTag">BUILD 1129-1652</div>
 <div id="rotate"><img src="icons/icon-180.png" alt=""><div>TURN YOUR PHONE SIDEWAYS</div></div>
 
 <div id="hud">
@@ -2461,7 +2461,8 @@ function tStripClub(){const cx=-117.5,cz=-177,RY=Math.PI/2,W=(lx,ly,lz)=>[cx+lz,
       tBox('matte',0x120c16,4.9,AH,3.9,0,AY,FZ+1.95);tBox('metal',0x2a2a30,5.02,.07,4.0,0,AT+.035,FZ+1.98);tBox('metal',0x2a2a30,5.02,.07,4.0,0,AB-.035,FZ+1.98);   /* body + top/bottom frame lips */
       for(const [y,c] of[[AB+AH*.2,PINK],[AY,BLUE],[AT-AH*.2,PINK]]){tBox('glow',c,4.94,.11,.09,0,y,FZ+3.93);for(const sx of[-1,1])tBox('glow',c,.09,.11,3.9,sx*2.47,y,FZ+1.95);}
       for(const sx of[-1,1]){tCyl('metal',0x2a2a30,.07,AB,sx*2.3,AB/2,FZ+3.75);tCyl('metal',0x2a2a30,.11,.06,sx*2.3,.03,FZ+3.75);}
-      for(const z of[1,2.2,3.4])tBox('glow',0xffe0f0,.5,.05,.25,0,AB-.08,FZ+z);}
+      for(const z of[1,2.2,3.4])tBox('glow',0xffe0f0,.5,.05,.25,0,AB-.08,FZ+z);
+      addBlock(cx+FZ+1.98,cz,4.0,5.02,AT+.07);Object.assign(buildings[buildings.length-1],{y0:AB-.07,walkUnder:true});}   /* solid awning: the mech can jump up and stand on it; people still walk under it (user 2026-11-29) */
     /* red carpet to the sidewalk + brass posts with red velvet ropes */
     tBox('matte',0xa30f1f,2.4,.04,7.1,0,.04,FZ+3.55);for(const sx of[-1,1])tBox('matte',0xd4af37,.05,.045,7.1,sx*1.22,.045,FZ+3.55);
     for(const x of[-1.65,1.65]){const zs=[FZ+1.6,FZ+3.2,FZ+4.8];for(const z of zs){tCyl('metal',0xd4af37,.05,1,x,.5,z);tCyl('metal',0xd4af37,.17,.05,x,.025,z);tAdd('metal',USPH,0xd4af37,x,1.03,z,0,0,0,.13,.13,.13);}
@@ -4269,7 +4270,7 @@ function groundAt(x,z,r,y){let g=rampHeight(x,z);
 function pushOut(p,r){
   for(const b of buildings){
     if(p.y>=b.h-.05)continue;
-    if(b.y0!==undefined&&p.y+5.6<=b.y0)continue;   /* raised roof (gas canopy): units pass underneath */
+    if(b.y0!==undefined&&(p.y+5.6<=b.y0||(b.walkUnder&&r<1.2&&p.y<b.y0)))continue;   /* raised roof (gas canopy): units pass underneath; walkUnder (club awning): people pass under, the mech doesn't */
     if(p.x>b.x0-r&&p.x<b.x1+r&&p.z>b.z0-r&&p.z<b.z1+r){
       const cx=clamp(p.x,b.x0,b.x1),cz=clamp(p.z,b.z0,b.z1),dx=p.x-cx,dz=p.z-cz,d=Math.hypot(dx,dz);
       if(d>1e-4){if(d<r){p.x=cx+dx/d*r;p.z=cz+dz/d*r;}}
@@ -5830,7 +5831,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll
 document.addEventListener('gesturestart',e=>e.preventDefault());
 window.__pb={get player(){return player},get yaw(){return yaw},get pitch(){return pitch},get keys(){return keys},get started(){return started},get over(){return over},hit:a=>damage(player,a,RED,false,true),get paused(){return paused},get scene(){return scene},get pool(){return HEAD_POOL}};   // read-only test hook
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
-function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1129-1643'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
+function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1129-1652'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});checkUpdate();
 }
 </script>
