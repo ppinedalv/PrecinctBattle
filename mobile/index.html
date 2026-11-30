@@ -174,7 +174,7 @@ body.playing #buildTag{display:none}
   <div class="tb" id="tMute" data-key="KeyM" data-tap="1">🔊</div>
   <div class="tb" id="tPause" data-key="KeyP" data-tap="1">II</div>
 </div>
-<div id="buildTag">BUILD 1129-1600</div>
+<div id="buildTag">BUILD 1129-1603</div>
 <div id="rotate"><img src="icons/icon-180.png" alt=""><div>TURN YOUR PHONE SIDEWAYS</div></div>
 
 <div id="hud">
@@ -621,7 +621,7 @@ function buildSpots(){const F=SPOTS;
         for(const z of[bz-sd*.95,bz+sd*.95])tBox('matte',0xb8b2a6,BX1-BX0+.2,.22,.12,(BX0+BX1)/2,.11,z);for(const x of[BX0-.05,BX1+.05])tBox('matte',0xb8b2a6,.12,.22,1.9,x,.11,bz);   /* stone edging */
         for(let x=BX0+.9,k=0;x<BX1-.5;x+=1.6,k++){if(k%2===0){const r=.55+fr()*.12;tAdd('matte',LEAF_G[Math.floor(fr()*LEAF_N)],k%4?0x2f5a2a:0x3e6e30,x,r*.8,bz,fr()*3,fr()*3,0,r*1.5,r*1.3,r*1.5);}   /* alternating bushes: round green / lighter green */
           else{for(let f=0;f<5;f++)tAdd('matte',LEAF_G[Math.floor(fr()*LEAF_N)],0x3a6a2c,x+(fr()-.5)*1.1,.22,bz+(fr()-.5)*1.2,fr()*3,fr()*3,0,.45,.28,.45);   /* low green foliage */
-            const c0=Math.floor(fr()*FL.length);for(let f=0;f<26;f++)tAdd('matte',USPH,FL[(c0+(f%3))%FL.length],x+(fr()-.5)*1.4,.36+fr()*.22,bz+(fr()-.5)*1.5,0,0,0,.26,.18,.26);}}}   /* dense blooms, 3 colours per clump */
+            const c0=Math.floor(fr()*FL.length);for(let f=0;f<26;f++)tAdd('matte',USPH_S,FL[(c0+(f%3))%FL.length],x+(fr()-.5)*1.4,.36+fr()*.22,bz+(fr()-.5)*1.5,0,0,0,.26,.18,.26);}}}   /* dense blooms, 3 colours per clump */
       for(const lz of[cz-12.6,cz+12.6]){const lx=30;tCyl('metal',0x3a3d42,.12,7,lx,3.5,lz);tBox('metal',0x2a2c30,.5,.25,1.4,lx,7,lz);tBox('glow',0xf4f7ff,.4,.05,1.2,lx,6.86,lz);DUSK_GLOWS.push([lx,6.6,lz,0xf4f7ff,6]);}}}
   /* GROCERY STORE + parking lot */
   {const x0=-82,x1=-62,z0=F.grocery.z0+1,z1=F.grocery.z1-1,cz=(z0+z1)/2,h=8;addBlock((x0+x1)/2,cz,x1-x0,z1-z0,h+.5);
@@ -809,6 +809,7 @@ function duskGroundTex(){const L=duskLayout(),N=BIGTEX?4096:2048,W=Math.max(HALF
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;}
 
 /* ---- static town: every plain part is collected and merged into 3 meshes (matte, metal, glow) by vertex colour = very few draw calls */
+const USPH_S=new THREE.IcosahedronGeometry(.5,1);   /* 80-tri round for tiny parts (fur puffs, flower blooms): same look at their size, half the triangles (lag pass 2026-11-29) */
 const UBOX=new THREE.BoxGeometry(1,1,1),UCYL=new THREE.CylinderGeometry(.5,.5,1,12),UCYL6=new THREE.CylinderGeometry(.5,.5,1,6),USPH=new THREE.SphereGeometry(.5,10,8),UICO=new THREE.IcosahedronGeometry(.5,1),UCONE=new THREE.ConeGeometry(.5,1,8);
 const UPRISM=(()=>{const s=new THREE.Shape();s.moveTo(-.5,0);s.lineTo(.5,0);s.lineTo(0,1);s.lineTo(-.5,0);const g=new THREE.ExtrudeGeometry(s,{depth:1,bevelEnabled:false});g.translate(0,0,-.5);g.rotateY(Math.PI/2);return g;})();   /* gable roof: ridge along x */
 let TB={matte:[],metal:[],glow:[],stop:[],lab:[],roof:[]};
@@ -1494,9 +1495,9 @@ function clubGeos(role,vi){const k=role+vi;if(_THG[k])return _THG[k];let g;
       {geo:latheG(band(1.345,1.39,.006,2),SZ),col:BK,m:_pm(0,0,0)},...[-1,1].map(sx=>({geo:USPH,col:BK,m:_ps(sx*.066,1.385,.098,.125,.115,.095)})),   /* bikini top: band + cups */
       {geo:latheG(band(.9,1.0,.007),SZ),col:BK,m:_pm(0,0,0)},{geo:UBOX,col:0x6a4a3a,m:_ps(0,1.13,.093,.012,.016,.004)},{geo:USPH,col:0xd8d8e0,m:_ps(0,1.115,.096,.016,.016,.01)},   /* bikini bottom, navel + piercing */
       {geo:latheG(COATP,.72,OPEN),col:COAT,m:_pm(0,0,0)},{geo:latheG(COATP.map(([r,y])=>[r*.95,y]).reverse(),.72,OPEN),col:LINE,m:_pm(0,0,0)}];   /* coat shell + satin lining */
-    for(const sd of[-1,1])for(let i=0;i<COATP.length-1;i++){const [r0,y0]=COATP[i],[r1,y1]=COATP[i+1];for(const t of[0,.25,.5,.75]){const r=r0+(r1-r0)*t,y=y0+(y1-y0)*t,q=jit(i*5+t*7+sd*3),w=.062+.03*q;base.push({geo:USPH,col:q>.6?FUR:COAT,m:_ps(sd*(r*Math.sin(OPEN)-.012*q),y+.02*(q-.5),r*Math.cos(OPEN)*.72+.008,w,w*1.15,w*.85)});}}   /* fluffy fur down both front edges: dense, uneven puffs */
-    for(let a=OPEN;a<=Math.PI*2-OPEN+.01;a+=.17){const q=jit(a*11);base.push({geo:USPH,col:q>.55?FUR:COAT,m:_ps(Math.sin(a)*.258,.61+.02*q,Math.cos(a)*.258*.72,.1+.04*q,.075+.03*q,.09)});}   /* fur hem */
-    for(let a=OPEN*.75;a<=Math.PI*2-OPEN*.75+.01;a+=.28){const q=jit(a*5+1);base.push({geo:USPH,col:q>.5?FUR:COAT,m:_ps(Math.sin(a)*.155,1.555+.03*q,Math.cos(a)*.135,.14+.05*q,.12+.03*q,.13)});}   /* big fur collar */
+    for(const sd of[-1,1])for(let i=0;i<COATP.length-1;i++){const [r0,y0]=COATP[i],[r1,y1]=COATP[i+1];for(const t of[0,.25,.5,.75]){const r=r0+(r1-r0)*t,y=y0+(y1-y0)*t,q=jit(i*5+t*7+sd*3),w=.062+.03*q;base.push({geo:USPH_S,col:q>.6?FUR:COAT,m:_ps(sd*(r*Math.sin(OPEN)-.012*q),y+.02*(q-.5),r*Math.cos(OPEN)*.72+.008,w,w*1.15,w*.85)});}}   /* fluffy fur down both front edges: dense, uneven puffs */
+    for(let a=OPEN;a<=Math.PI*2-OPEN+.01;a+=.17){const q=jit(a*11);base.push({geo:USPH_S,col:q>.55?FUR:COAT,m:_ps(Math.sin(a)*.258,.61+.02*q,Math.cos(a)*.258*.72,.1+.04*q,.075+.03*q,.09)});}   /* fur hem */
+    for(let a=OPEN*.75;a<=Math.PI*2-OPEN*.75+.01;a+=.28){const q=jit(a*5+1);base.push({geo:USPH_S,col:q>.5?FUR:COAT,m:_ps(Math.sin(a)*.155,1.555+.03*q,Math.cos(a)*.135,.14+.05*q,.12+.03*q,.13)});}   /* big fur collar */
     const hair=[{geo:USPH,col:HAIR,m:_ps(0,1.835,-.025,.235,.2,.255)},{geo:latheG([[0,1.22],[.07,1.225],[.13,1.26],[.17,1.35],[.19,1.47],[.2,1.6],[.205,1.71],[.19,1.8],[.13,1.87],[0,1.9]],.62),col:HAIR,m:_pm(0,0,-.085)},   /* back hair: smooth bell, fullest at the shoulders, soft taper to the ends (user 2026-11-29: less boxy, a bit shorter) */
       ...[-.11,-.035,.04,.11].map((x,i)=>({geo:USPH,col:HAIR,m:_ps(x,1.25+.025*((i*3)%2)-.01*(i%3),-.1,.1,.09,.09)})),   /* rounded tips */
       {geo:latheG([[0,1.36],[.03,1.375],[.05,1.47],[.052,1.62],[.04,1.7],[0,1.74]],.8),col:HAIR,m:_pm(-.165,0,-.02)},   /* side strand */
@@ -4061,21 +4062,22 @@ function buildTunnel(T){
   const g=new THREE.Group();g.position.set(T.x,0,T.zm);scene.add(g);const d=T.dir;
   const ang=Math.atan(TUNNEL_DEPTH/TUNNEL_RAMP),L=Math.hypot(TUNNEL_DEPTH,TUNNEL_RAMP);
   const ramp=box(TUNNEL_HW*2,.3,L,conc,0,-TUNNEL_DEPTH/2-.15,d*TUNNEL_RAMP/2,g);ramp.rotation.x=d*ang;
-  for(let k=0;k<6;k++){const zz=d*(1.5+k*2),yy=-Math.min(TUNNEL_DEPTH,(1.5+k*2)*TUNNEL_DEPTH/TUNNEL_RAMP)+.02;const st=box(TUNNEL_HW*2-.4,.04,.25,M(0xd9a21b,{emissive:0x3a2800}),0,yy,zz,g);st.rotation.x=d*ang;}
+  const stripe=M(0xd9a21b,{emissive:0x3a2800}),haz=M(0xffffff,{map:HAZ}),tcol=E(TC);   /* shared per tunnel so the static parts merge (lag pass 2026-11-29) */
+  for(let k=0;k<6;k++){const zz=d*(1.5+k*2),yy=-Math.min(TUNNEL_DEPTH,(1.5+k*2)*TUNNEL_DEPTH/TUNNEL_RAMP)+.02;const st=box(TUNNEL_HW*2-.4,.04,.25,stripe,0,yy,zz,g);st.rotation.x=d*ang;}
   box(TUNNEL_HW*2,.3,3.2,conc,0,-TUNNEL_DEPTH-.15,d*(TUNNEL_RAMP+1.5),g);
   for(const s of[-1,1]){box(.5,TUNNEL_DEPTH+.6,16,conc,s*(TUNNEL_HW+.25),-TUNNEL_DEPTH/2+.3,d*8,g);
-    box(.7,1.1,16.6,conc,s*(TUNNEL_HW+.35),.55,d*8,g);box(.72,.12,16.6,M(0xffffff,{map:HAZ}),s*(TUNNEL_HW+.35),1.13,d*8,g);
-    for(let k=0;k<4;k++){const zz=d*(2+k*3.8),yy=-Math.min(TUNNEL_DEPTH-1,(2+k*3.8)*TUNNEL_DEPTH/TUNNEL_RAMP)+1.2;box(.06,.12,1.2,E(TC),s*(TUNNEL_HW-.03),yy,zz,g);}}
+    box(.7,1.1,16.6,conc,s*(TUNNEL_HW+.35),.55,d*8,g);box(.72,.12,16.6,haz,s*(TUNNEL_HW+.35),1.13,d*8,g);
+    for(let k=0;k<4;k++){const zz=d*(2+k*3.8),yy=-Math.min(TUNNEL_DEPTH-1,(2+k*3.8)*TUNNEL_DEPTH/TUNNEL_RAMP)+1.2;box(.06,.12,1.2,tcol,s*(TUNNEL_HW-.03),yy,zz,g);}}
   // back wall with the dark tunnel arch and a glow from inside
   box(TUNNEL_HW*2+1,TUNNEL_DEPTH+.6,.5,conc,0,-TUNNEL_DEPTH/2+.3,d*16,g);
   box(5,3.6,.1,dark,0,-TUNNEL_DEPTH+1.8,d*(16-.3),g);
   const gl=new THREE.Sprite(SH.teamGlow[T.team]);gl.position.set(0,-TUNNEL_DEPTH+1.8,d*15.4);gl.scale.set(6,4,1);g.add(gl);
-  box(5.6,.25,.3,E(TC),0,-TUNNEL_DEPTH+3.75,d*(16-.35),g);
+  box(5.6,.25,.3,tcol,0,-TUNNEL_DEPTH+3.75,d*(16-.35),g);
   // portal header above ground at the deep end + blinking warning lights
-  box(TUNNEL_HW*2+1.6,1.6,1.4,conc,0,.8,d*16.2,g);box(TUNNEL_HW*2+1.62,.3,1.42,E(TC),0,1.2,d*16.2,g);
+  box(TUNNEL_HW*2+1.6,1.6,1.4,conc,0,.8,d*16.2,g);box(TUNNEL_HW*2+1.62,.3,1.42,tcol,0,1.2,d*16.2,g);
   const warn=[];for(const s of[-1,1]){const w=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,color:0xff2a1a,blending:THREE.AdditiveBlending,depthWrite:false}));w.position.set(s*(TUNNEL_HW+.6),1.9,d*16.2);w.scale.set(1.4,1.4,1);g.add(w);warn.push(w);}
-  box(TUNNEL_HW*2,.04,.55,M(0xffffff,{map:HAZ}),0,.03,-d*.3,g);
-  T.warn=warn;}
+  box(TUNNEL_HW*2,.04,.55,haz,0,.03,-d*.3,g);
+  T.warn=warn;bakeMech({root:g,warn,gl},'tun'+T.team);}   /* merge the static ramp parts per material; warning lights + glow stay separate */
 // HQ side turrets (2026-11-22, user): 30% larger, white + green like the laser hover robots, more detail; damage back to the original (user 2026-11-22)
 function makeTurret(pos,teamFn,range,owner){   // runs during the HQ build (before this line), so materials are made here, not as top-level consts
   const HQT=makeTurret.mats||(makeTurret.mats={W:M(0xf1f3f6,{roughness:.22,metalness:.08}),D:M(0x1a1c21,{roughness:.45,metalness:.7}),G:[new THREE.MeshBasicMaterial({color:0x1e7bff}),new THREE.MeshBasicMaterial({color:0xff2a1e})]}),HQT_WHITE=HQT.W,HQT_DARK=HQT.D,HQT_GREEN=HQT.G[owner&&owner.team===RED?1:0];   // glow: saturated blue on Blue HQ, red on Red HQ (light tints washed out to white, user 2026-11-24)
@@ -5827,7 +5829,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll
 document.addEventListener('gesturestart',e=>e.preventDefault());
 window.__pb={get player(){return player},get yaw(){return yaw},get pitch(){return pitch},get keys(){return keys},get started(){return started},get over(){return over},hit:a=>damage(player,a,RED,false,true),get paused(){return paused},get scene(){return scene},get pool(){return HEAD_POOL}};   // read-only test hook
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
-function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1129-1600'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
+function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1129-1603'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});checkUpdate();
 }
 </script>
