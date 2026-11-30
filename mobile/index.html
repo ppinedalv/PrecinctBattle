@@ -174,7 +174,7 @@ body.playing #buildTag{display:none}
   <div class="tb" id="tMute" data-key="KeyM" data-tap="1">🔊</div>
   <div class="tb" id="tPause" data-key="KeyP" data-tap="1">II</div>
 </div>
-<div id="buildTag">BUILD 1129-1705</div>
+<div id="buildTag">BUILD 1129-1710</div>
 <div id="rotate"><img src="icons/icon-180.png" alt=""><div>TURN YOUR PHONE SIDEWAYS</div></div>
 
 <div id="hud">
@@ -4150,8 +4150,9 @@ function makeRotaryTurret(pos,teamFn,range,owner){
    const ax=cyl(.07,.07,2.6,R.D,8);ax.rotation.x=Math.PI/2;ax.position.z=1.3;spin.add(ax);}
   const lamp=box(.26,.26,.26,E(0x9aa3b5),.3,1.22,-.7,head);
   bakeMech({root:g,head,pitchG,spin,lamp},'rot');
-  const t={pos:pos.clone().setY(pos.y+(1.03+.75)*S),head,pitchG,spin,lamp,teamFn,range,cd:Math.random(),owner,hq:true,rotary:true,sv:0,n:0,S};head.rotation.y=pos.z>0?Math.PI:0;turrets.push(t);return t;}
-const rotaryDmg=()=>lerp(1.0,3.6,(DIFF.level-1)/9);   /* damage per round, ~13 rounds/s per gun: level 1 ~13/s per gun (old twin cannon ~12/s) -> level 10 ~47/s per gun (user 2026-11-29) */
+  const t={pos:pos.clone().setY(pos.y+(1.03+.75)*S),head,pitchG,spin,lamp,teamFn,range,cd:Math.random(),owner,hq:true,rotary:true,sv:0,n:0,bn:0,S};head.rotation.y=pos.z>0?Math.PI:0;turrets.push(t);return t;}
+const rotaryDmg=()=>lerp(.8,4.2,(DIFF.level-1)/9);   /* user 2026-11-29: steeper, .8 at level 1 -> 4.2 at level 10 (was 1.0 -> 3.6) */
+const rotaryBurst=()=>[5,6,8,9,11,13,15,17,20,24][DIFF.level-1],rotaryPause=()=>lerp(2.4,1.1,(DIFF.level-1)/9);   /* rotary guns fire short bursts, longer + harder each level, then pause (user 2026-11-29; was one endless stream) */   /* damage per round, ~13 rounds/s per gun: level 1 ~13/s per gun (old twin cannon ~12/s) -> level 10 ~47/s per gun (user 2026-11-29) */
 function makeHealthTag(w,h){const c=document.createElement('canvas');c.width=256;c.height=72;const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false,fog:false,sizeAttenuation:false}));sp.scale.set(w,h,1);sp.renderOrder=5;return {sp,c,tex,last:-1};}
 function drawHealthTag(tag,frac,label){const key=Math.round(frac*1000)+label;if(tag.last===key)return;tag.last=key;
@@ -5293,7 +5294,7 @@ function updateTurrets(dt){
     if(tu.rotary){tu.sv=Math.min(1,tu.sv+dt*2.2);if(tu.sv>.7&&tu.cd<=0){   /* rotary gun: spin up, then a fast tracer stream */
         const tt=_t2.length()/SPEED.bullet;if(best.vel)_t.addScaledVector(best.vel,tt);_t2.copy(_t).sub(tu.pos).normalize();_t2.x+=rand(-.012,.012);_t2.y+=rand(-.01,.01);_t2.z+=rand(-.012,.012);_t2.normalize();
         _c.copy(tu.pos).addScaledVector(_t2,3.9*tu.S);fire('bullet',team,_c,_t2,rotaryDmg(),{tracer:true});tu.n++;
-        if(tu.n%2===0){muzzleFlash(_c,_t2);sfx('mg',tu.pos,.45);}tu.cd=.075*DIFF.turretMul;}continue;}
+        if(tu.n%2===0){muzzleFlash(_c,_t2);sfx('mg',tu.pos,.45);}tu.cd=.075*DIFF.turretMul;if(++tu.bn>=rotaryBurst()){tu.bn=0;tu.cd=rotaryPause();}}continue;}
     if(tu.cd<=0){
       // lead the target a little
       const big=tu.heavy||tu.hq;   // HQ and podium cannons share the same stats (user 2026-11-24)
@@ -5835,7 +5836,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll
 document.addEventListener('gesturestart',e=>e.preventDefault());
 window.__pb={get player(){return player},get yaw(){return yaw},get pitch(){return pitch},get keys(){return keys},get started(){return started},get over(){return over},hit:a=>damage(player,a,RED,false,true),get paused(){return paused},get scene(){return scene},get pool(){return HEAD_POOL}};   // read-only test hook
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
-function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1129-1705'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
+function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1129-1710'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});checkUpdate();
 }
 </script>
