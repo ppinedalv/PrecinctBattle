@@ -174,7 +174,7 @@ body.playing #buildTag{display:none}
   <div class="tb" id="tMute" data-key="KeyM" data-tap="1">🔊</div>
   <div class="tb" id="tPause" data-key="KeyP" data-tap="1">II</div>
 </div>
-<div id="buildTag">BUILD 1129-2228</div>
+<div id="buildTag">BUILD 1129-2232</div>
 <div id="rotate"><img src="icons/icon-180.png" alt=""><div>TURN YOUR PHONE SIDEWAYS</div></div>
 
 <div id="hud">
@@ -607,9 +607,9 @@ function buildSpots(){const F=SPOTS;
       tBox('matte',0x26201c,1.8,2.4,.1,fx,8.4,fz,ry);for(let k=0;k<5;k++){if(Math.abs(ox)>.5)tBox('matte',0x8a8276,.22,.08,1.7,fx+ox*.08,7.4+k*.45,fz,0,0,-.5);else tBox('matte',0x8a8276,1.7,.08,.22,fx,7.4+k*.45,fz+oz*.08,ry,-.5);}}   /* front face: tilt the slats about their own long axis (was the world X axis, which twisted them diagonally; user 2026-11-29) */
     tBox('metal',0xd9b24a,.18,2.2,.18,tx,17.2,cz);tBox('metal',0xd9b24a,.18,.18,1.2,tx,17.7,cz);
     tBox('matte',0x4a2e1a,.14,3.2,2.4,tf-.05,1.75,cz);tBox('matte',0x2a1a10,.16,3.2,.08,tf-.07,1.75,cz);for(const dz of[-.6,.6])tBox('metal',0xd9b24a,.08,.3,.08,tf-.14,1.7,cz+dz*.3);
-    tBox('matte',0xd2ccbf,.3,.35,3,tf-.1,3.55,cz);tBox('matte',0x3a3438,2.6,.2,3.4,tf-1.3,3.83,cz);   /* entry awning: flat (was tilted up at the front) and deeper, 1.4 -> 2.6 (user 2026-11-29) */
+    tBox('matte',0xd2ccbf,.3,.35,3,tf-.1,3.55,cz);tBox('matte',0x3a3438,1.4,.2,3.4,tf-.7,3.83,cz);   /* entry awning: original 1.4 depth, but flat (was tilted up at the front; user 2026-11-29) */
     for(let k=0;k<3;k++)tBox('matte',0xb8b2a6,1-k*.33+.4,.18,3.6-k*.3,tf-.7+k*.17,.09+k*.18,cz);
-    for(const dz of[-1,1])tCyl('matte',0xd2ccbf,.16,3.73,tf-2.3,1.865,cz+dz*1.55);   /* columns moved out under the awning's front edge, up to its underside */
+    for(const dz of[-1,1])tCyl('matte',0xd2ccbf,.16,3.73,tf-1.1,1.865,cz+dz*1.55);   /* columns back in their old spot, up to the flat awning's underside */
     const STG=stainedGlassTex(),ROSE=roseWindowTex(),SM=new THREE.MeshBasicMaterial({map:STG,transparent:true,alphaTest:.3,side:THREE.DoubleSide}),RM=new THREE.MeshBasicMaterial({map:ROSE,transparent:true,alphaTest:.3});
     const rose=new THREE.Mesh(new THREE.CircleGeometry(.95,32),RM);rose.position.set(tf-.04,7.9-3.4+.1,cz);rose.rotation.y=-Math.PI/2;
     rose.position.y=4.95;scene.add(rose);tAdd('matte',torusG(.98,.12,28),0xd2ccbf,tf-.06,4.95,cz,0,Math.PI/2,0);
@@ -784,7 +784,9 @@ function duskGroundTex(){const L=duskLayout(),N=BIGTEX?4096:2048,W=Math.max(HALF
   for(const d of L.hdrives||[])R(d.x0,d.z-1.5,d.x1,d.z+1.5,'#6c6963');for(const d of L.hwalks||[])R(d.x0,d.z-.6,d.x1,d.z+.6,'#6f6b64');
   for(const a of L.alleys)R(a.x0,a.z-a.w/2,a.x1,a.z+a.w/2,'#34332f');
   paintSpots(R,g,X,Z,S);
+  R(13,-62,46,-14,'#2c2d31');   /* chapel block: lot asphalt right up to the sidewalks on all three street sides, no grass (user 2026-11-29); the stall lines + front walk are redrawn on top */
   for(const [za,zb,sa,sb] of[[-56.6,-47.4,-56.5,-52],[-30.6,-21.4,-26,-21.5]]){R(15,za,45.5,zb,'#2c2d31');g.fillStyle='#d8d8d0';for(let i=0;i<10;i++)g.fillRect(X(18.05+i*2.9)-.08*S,Z(sa),.16*S,(sb-sa)*S);}   /* chapel lots */
+  R(13,(SPOTS.chapel.z0+SPOTS.chapel.z1)/2-1.2,SPOTS.chapel.x0+12,(SPOTS.chapel.z0+SPOTS.chapel.z1)/2+1.2,'#8a857b');   /* chapel front walk, back on top of the asphalt, now reaching the avenue sidewalk at x 13 (user 2026-11-29) */
   {R(AUTO.x0,AUTO.z0,AUTO.x1,AUTO.z1,'#39393c');R(-38,9.6,-22,14,'#8e8a82');R(-22,11.2,-16.5,13.4,'#8e8a82');}   /* auto care: asphalt lot, concrete bay aprons + office walk */
   {R(-35,138.3,-13,164.7,'#2c2d31');g.fillStyle='#d8d8d0';   /* bank lot: asphalt, stall lines, concrete walk + entry apron, brighter grass beds */
     for(let i=0;i<8;i++){const x=-34.85+i*2.9;g.fillRect(X(x)-.08*S,Z(139.5),.16*S,6.5*S);g.fillRect(X(x)-.08*S,Z(156.5),.16*S,7*S);}
@@ -5849,7 +5851,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll
 document.addEventListener('gesturestart',e=>e.preventDefault());
 window.__pb={get player(){return player},get yaw(){return yaw},get pitch(){return pitch},get keys(){return keys},get started(){return started},get over(){return over},hit:a=>damage(player,a,RED,false,true),get paused(){return paused},get scene(){return scene},get pool(){return HEAD_POOL}};   // read-only test hook
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
-function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1129-2228'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
+function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1129-2232'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});checkUpdate();
 }
 </script>
