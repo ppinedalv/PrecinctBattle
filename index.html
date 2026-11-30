@@ -2378,12 +2378,12 @@ function tStripClub(){const cx=-117.5,cz=-177,RY=Math.PI/2,W=(lx,ly,lz)=>[cx+lz,
     {const AB=3.7,AT=4.58,AH=AT-AB,AY=(AB+AT)/2,BLUE=0x2a5cff;
       tBox('matte',0x120c16,4.9,AH,3.9,0,AY,FZ+1.95);tBox('metal',0x2a2a30,5.02,.07,4.0,0,AT+.035,FZ+1.98);tBox('metal',0x2a2a30,5.02,.07,4.0,0,AB-.035,FZ+1.98);   /* body + top/bottom frame lips */
       for(const [y,c] of[[AB+AH*.2,PINK],[AY,BLUE],[AT-AH*.2,PINK]]){tBox('glow',c,4.94,.11,.09,0,y,FZ+3.93);for(const sx of[-1,1])tBox('glow',c,.09,.11,3.9,sx*2.47,y,FZ+1.95);}
-      for(const sx of[-1,1]){tCyl('metal',0x2a2a30,.07,AB,sx*2.3,AB/2,FZ+3.75);tCyl('metal',0x2a2a30,.11,.06,sx*2.3,.03,FZ+3.75);}
+      for(const sx of[-1,1]){tCyl('metal',0x2a2a30,.07,AB,sx*2.3,AB/2,FZ+3.75);tCyl('metal',0x2a2a30,.11,.06,sx*2.3,.11,FZ+3.75);}
       for(const z of[1,2.2,3.4])tBox('glow',0xffe0f0,.5,.05,.25,0,AB-.08,FZ+z);
       addBlock(cx+FZ+1.98,cz,4.0,5.02,AT+.07);Object.assign(buildings[buildings.length-1],{y0:AB-.07,walkUnder:true});}   /* solid awning: the mech can jump up and stand on it; people still walk under it (user 2026-11-29) */
     /* red carpet to the sidewalk + brass posts with red velvet ropes */
-    tBox('matte',0xa30f1f,2.4,.04,7.1,0,.04,FZ+3.55);for(const sx of[-1,1])tBox('matte',0xd4af37,.05,.045,7.1,sx*1.22,.045,FZ+3.55);
-    for(const x of[-1.65,1.65]){const zs=[FZ+1.6,FZ+3.2,FZ+4.8];for(const z of zs){tCyl('metal',0xd4af37,.05,1,x,.5,z);tCyl('metal',0xd4af37,.17,.05,x,.025,z);tAdd('metal',USPH,0xd4af37,x,1.03,z,0,0,0,.13,.13,.13);}
+    tBox('matte',0xa30f1f,2.4,.04,7.1,0,.1,FZ+3.55);for(const sx of[-1,1])tBox('matte',0xd4af37,.05,.045,7.1,sx*1.22,.105,FZ+3.55);   /* sits on the front asphalt (top .08) */
+    for(const x of[-1.65,1.65]){const zs=[FZ+1.6,FZ+3.2,FZ+4.8];for(const z of zs){tCyl('metal',0xd4af37,.05,1,x,.5,z);tCyl('metal',0xd4af37,.17,.05,x,.105,z);tAdd('metal',USPH,0xd4af37,x,1.03,z,0,0,0,.13,.13,.13);}
       for(let i=0;i<2;i++){const N=12,za=zs[i]+.08,zb=zs[i+1]-.08,y0=.94,sag=.32,pt=t=>[za+(zb-za)*t,y0-sag*(1-(2*t-1)**2)];   /* velvet rope drooping between the posts (user photo 2026-11-29) */
         for(let k=0;k<N;k++){const [z1,y1]=pt(k/N),[z2,y2]=pt((k+1)/N),dz=z2-z1,dy=y2-y1;tCyl('matte',0xb8101e,.042,Math.hypot(dz,dy)+.02,x,(y1+y2)/2,(z1+z2)/2,Math.atan2(dz,dy));}
         for(const z of[za,zb])tCyl('metal',0xd4af37,.05,.1,x,y0,z,Math.PI/2);}}   /* brass end clips */
@@ -2416,11 +2416,8 @@ function tStripClub(){const cx=-117.5,cz=-177,RY=Math.PI/2,W=(lx,ly,lz)=>[cx+lz,
   DUSK_GLOWS.push([...W(0,6.9,FZ+1.6),0xff3ad0,11],[...W(0,3.4,FZ+2.4),0xff8ad8,6],[...W(-L/2-.8,4.5,0),0xb45cff,9]);
   for(const x of[-8,8])DUSK_GLOWS.push([...W(x,2.2,FZ+1),0xff4fd8,5],[...W(x,6.4,FZ+1),0x5a8aff,5]);
   /* parking lot: asphalt, stall lines, 2 lamp posts (cars come from duskLayout) */
-  tBox('matte',0x2a2a2e,22.5,.07,20.5,-114.75,.045,-141.75);
-  /* cement sidewalk from the red carpet's street end north to the lot (user 2026-11-29): kept on the street side so the grass strip along the
-     building stays unbroken down to the open turf past the south end; clear of the brass rope posts (x -105.2) and Patrick St's sidewalk (x -103) */
-  {const x0=-105,x1=-103.4,za=-175.8,zb=-152,xm=(x0+x1)/2;tBox('matte',0xa8a49a,x1-x0,.05,zb-za,xm,.035,(za+zb)/2);
-    for(let z=za+1.7;z<zb-.5;z+=1.7)tBox('matte',0x6f6b64,x1-x0,.012,.06,xm,.066,z);}   /* expansion joints */
+  tBox('matte',0x2a2a2e,23,.07,20.5,-114.5,.045,-141.75);   /* lot now runs right up to Patrick St's sidewalk (x -103) */
+  tBox('matte',0x2a2a2e,7,.07,47,-106.5,.045,-175.5);   /* lot asphalt continues along the whole club front, wall (x -110) to the sidewalk, no turf (user 2026-11-29) */
   for(let z=-131.95;z>-153;z-=2.9){tBox('matte',0xe8e6df,5,.02,.08,-121.6,.09,z);if(!(z<-137.5&&z>-146.5))tBox('matte',0xe8e6df,5,.02,.08,-108.2,.09,z);}
   {let ms=777;const mr=()=>(ms=(ms*16807)%2147483647)/2147483647,MC=[0x0f1012,0x5e0f0f,0x0f1012,0x16223e,0x6a1212,0x3a3c40];   /* parked motorcycles (user 2026-11-29), crushable like the biker-lot bikes */
     for(let z=-146.2;z>=-151.6;z-=1.1+mr()*.8){if(mr()<.25)continue;tBike(-108.6+(mr()-.5)*1.1,z,-Math.PI/2+(mr()-.5)*.8+(mr()<.25?Math.PI:0),MC[Math.floor(mr()*MC.length)]);}   /* scattered, random angles */
