@@ -174,7 +174,7 @@ body.playing #buildTag{display:none}
   <div class="tb" id="tMute" data-key="KeyM" data-tap="1">🔊</div>
   <div class="tb" id="tPause" data-key="KeyP" data-tap="1">II</div>
 </div>
-<div id="buildTag">BUILD 1129-2232</div>
+<div id="buildTag">BUILD 1130-1344</div>
 <div id="rotate"><img src="icons/icon-180.png" alt=""><div>TURN YOUR PHONE SIDEWAYS</div></div>
 
 <div id="hud">
@@ -295,8 +295,8 @@ const statsR={kills:0};
 // ---------------- renderer / scene
 const canvas=$('game');
 function lockPointer(){return;try{const r=canvas.requestPointerLock();if(r&&r.catch)r.catch(()=>{});}catch(e){}}
-const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+const renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});
+renderer.setPixelRatio(1);
 renderer.setSize(innerWidth,innerHeight);
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
@@ -310,13 +310,13 @@ const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,0.1,700);
 addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();});
 scene.add(DUSK?new THREE.HemisphereLight(0xb4b4b0,0x2e2d30,1.32):new THREE.HemisphereLight(0x6a7ba8,0x14141c,1.1));
 const moon=new THREE.DirectionalLight(0xa8bcff,1.6);
-moon.castShadow=true;moon.shadow.mapSize.set(2048,2048);
+moon.castShadow=true;moon.shadow.mapSize.set(1024,1024);
 Object.assign(moon.shadow.camera,{left:-70,right:70,top:70,bottom:-70,near:1,far:320});
 moon.shadow.bias=-0.0005;
 scene.add(moon,moon.target);
 const fill=new THREE.PointLight(0xc4d6ff,60,30,1.6);scene.add(fill);
 if(DUSK){scene.background=new THREE.Color(0x0f0e10);scene.fog=new THREE.Fog(0x4a4440,90,380);moon.color.setHex(0xffdcc4);moon.intensity=2.05;}   /* dusk light: less warm + a bit brighter (user 2026-11-26, was hemi 0xc49a6c/1.15, fog 0x5a3418, sun 0xffb07a/1.9) */
-if(DUSK){camera.far=420;camera.updateProjectionMatrix();}   /* lag fix 2026-11-26: nothing past the fog (380) is drawn; sky + stars scaled to fit inside the view distance */
+if(DUSK){camera.far=420;camera.updateProjectionMatrix();}else{camera.far=300;camera.updateProjectionMatrix();}   /* City Night fog ends at 280 */   /* lag fix 2026-11-26: nothing past the fog (380) is drawn; sky + stars scaled to fit inside the view distance */
 
 // ---------------- textures & shared materials
 function glowTex(){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');
@@ -3147,7 +3147,7 @@ const sky=new THREE.Group();scene.add(sky);
 if(DUSK){const dome=new THREE.Mesh(new THREE.SphereGeometry(560,32,20),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
   vertexShader:'varying vec3 vP;void main(){vP=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader:'varying vec3 vP;void main(){float h=vP.y;vec3 blu=vec3(.06,.11,.29),top=vec3(.008,.012,.035),hor=mix(vec3(1.,.8,.38),blu,.1),org=mix(vec3(.86,.4,.1),blu,.1);   /* yellow + orange 10% more see-through (user 2026-11-27) */   /* like the user reference photo (2026-11-27): thin dusk-yellow horizon -> orange -> deep blue -> near black overhead */float s=max(0.,dot(normalize(vec3(-.75,0.,-.66)),normalize(vec3(vP.x,0.,vP.z)+1e-4)));vec3 c=h<.09?mix(hor,org,smoothstep(-.04,.09,h)):h<.28?mix(org,blu,smoothstep(.09,.28,h)):mix(blu,top,smoothstep(.28,.7,h));   /* yellow/orange a little higher (user 2026-11-27, was .05/.2/.65) */c+=vec3(1.,.62,.18)*pow(s,8.)*smoothstep(.18,0.,h)*.45;gl_FragColor=vec4(c,1.);}'}));
-  dome.renderOrder=-10;dome.frustumCulled=false;sky.add(dome);sky.scale.setScalar(.7);}   /* fits inside the dusk view distance (420) */   /* dusk sky: orange horizon -> violet -> deep blue */
+  dome.renderOrder=-10;dome.frustumCulled=false;sky.add(dome);sky.scale.setScalar(.7);}if(!DUSK)sky.scale.setScalar(.55);   /* City Night star sphere (r 500) pulled in to 275 so the 300 view distance does not cut it off */   /* dusk sky: orange horizon -> violet -> deep blue */
 const starMat=new THREE.ShaderMaterial({uniforms:{uTime:{value:0},uPR:{value:renderer.getPixelRatio()}},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false,
   vertexShader:`attribute float aPhase;attribute float aSize;uniform float uTime;uniform float uPR;varying float vA;
     void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
@@ -5767,9 +5767,9 @@ function frame(now){
   updateSky(now/1000);
   /* lag fix (user 2026-11-27): shadow map every 2nd frame + automatic resolution. Every ~1.5 s the average frame time is checked: slower than
      ~42 fps drops the pixel ratio a step (down to 0.7), faster than ~55 fps raises it back (up to the normal max of 1.5). */
-  RQ.f++;if(RQ.f&1)renderer.shadowMap.needsUpdate=true;
-  {RQ.acc+=Math.min(.25,(now-(RQ.lt||now))/1000);RQ.lt=now;RQ.n++;if(RQ.acc>=1.5){const ms=RQ.acc/RQ.n*1000,mx=Math.min(devicePixelRatio,1.5);let pr=renderer.getPixelRatio();
-     if(ms>24&&pr>.7)pr=Math.max(.7,pr-.1);else if(ms<18&&pr<mx)pr=Math.min(mx,pr+.05);if(Math.abs(pr-renderer.getPixelRatio())>.001){renderer.setPixelRatio(pr);renderer.setSize(innerWidth,innerHeight);}RQ.acc=0;RQ.n=0;}}
+  RQ.f++;if(RQ.f%3===0)renderer.shadowMap.needsUpdate=true;
+  {RQ.acc+=Math.min(.25,(now-(RQ.lt||now))/1000);RQ.lt=now;RQ.n++;if(RQ.acc>=1.5){const ms=RQ.acc/RQ.n*1000,mx=Math.min(devicePixelRatio,1.25);let pr=renderer.getPixelRatio();
+     if(ms>24&&pr>.6)pr=Math.max(.6,pr-.1);else if(ms<18&&pr<mx)pr=Math.min(mx,pr+.05);if(Math.abs(pr-renderer.getPixelRatio())>.001){renderer.setPixelRatio(pr);renderer.setSize(innerWidth,innerHeight);}RQ.acc=0;RQ.n=0;}}
   renderer.render(scene,camera);
   if(PVP)renderGuestView(now);}
 updateCamera(0);updateMusicUI();netInit();
@@ -5851,7 +5851,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll
 document.addEventListener('gesturestart',e=>e.preventDefault());
 window.__pb={get player(){return player},get yaw(){return yaw},get pitch(){return pitch},get keys(){return keys},get started(){return started},get over(){return over},hit:a=>damage(player,a,RED,false,true),get paused(){return paused},get scene(){return scene},get pool(){return HEAD_POOL}};   // read-only test hook
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
-function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1129-2232'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
+function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1130-1344'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});checkUpdate();
 }
 </script>
