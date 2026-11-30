@@ -233,11 +233,12 @@ sub("const hl=new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xeaf4ff,e
     "const hl=new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xeaf4ff,emissiveIntensity:DUSK?1.16:1.66,roughness:.1,metalness:0});")
 sub("for(const gs of[glowAt(0xdfeeff,0,0,.72,1.3,pod),glowAt(0xffffff,0,0,.72,.55,pod)])if(DUSK)gs.material.opacity=.7;", "for(const gs of[glowAt(0x8e98a3,0,0,.72,1.3,pod),glowAt(0xa3a3a3,0,0,.72,.55,pod)])if(DUSK)gs.material.opacity=.7;")
 # ---- iPhone lag fix (user 2026-11-30, "level 3 had a lot of lag"): phone-only render settings, desktop unchanged.
-# No MSAA (expensive on a phone GPU), start at pixel ratio 1.0 and let the governor move between 0.6 and 1.25,
+# No MSAA (expensive on a phone GPU), start at pixel ratio 1.2 and let the governor move between 0.75 and 1.4
+# (was 1.0 / 0.6-1.25: lag gone but too jagged, user 2026-11-30),
 # 1024 shadow map redrawn every 3rd frame (desktop: 2048, every 2nd), and nothing drawn past the fog (it was
 # drawing out to 700 though the fog hides everything past 280 / 380, so those objects cost frames but were invisible).
 sub('const renderer=new THREE.WebGLRenderer({canvas,antialias:true});\nrenderer.setPixelRatio(Math.min(devicePixelRatio,1.5));',
-    "const renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});\nrenderer.setPixelRatio(1);")
+    "const renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});\nrenderer.setPixelRatio(Math.min(devicePixelRatio,1.2));")
 sub('moon.castShadow=true;moon.shadow.mapSize.set(2048,2048);', 'moon.castShadow=true;moon.shadow.mapSize.set(1024,1024);')
 sub('if(DUSK){camera.far=420;camera.updateProjectionMatrix();}',
     'if(DUSK){camera.far=420;camera.updateProjectionMatrix();}else{camera.far=300;camera.updateProjectionMatrix();}   /* City Night fog ends at 280 */')
@@ -245,7 +246,7 @@ sub('sky.scale.setScalar(.7);}   /* fits inside the dusk view distance (420) */'
     'sky.scale.setScalar(.7);}if(!DUSK)sky.scale.setScalar(.55);   /* City Night star sphere (r 500) pulled in to 275 so the 300 view distance does not cut it off */')
 sub('RQ.f++;if(RQ.f&1)renderer.shadowMap.needsUpdate=true;', 'RQ.f++;if(RQ.f%3===0)renderer.shadowMap.needsUpdate=true;')
 sub('mx=Math.min(devicePixelRatio,1.5);let pr=renderer.getPixelRatio();\n     if(ms>24&&pr>.7)pr=Math.max(.7,pr-.1);',
-    'mx=Math.min(devicePixelRatio,1.25);let pr=renderer.getPixelRatio();\n     if(ms>24&&pr>.6)pr=Math.max(.6,pr-.1);')
+    'mx=Math.min(devicePixelRatio,1.4);let pr=renderer.getPixelRatio();\n     if(ms>24&&pr>.75)pr=Math.max(.75,pr-.1);')
 # ...and a pool of headlight on the ground ahead of the player's mech, following it every frame
 sub('updatePlayer(dt,gt);updateHoverHum();', 'updatePlayer(dt,gt);updateHeadPool();updateHoverHum();')
 # start / pause screens: touch instructions instead of keyboard keys
