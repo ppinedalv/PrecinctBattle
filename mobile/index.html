@@ -174,7 +174,7 @@ body.playing #buildTag{display:none}
   <div class="tb" id="tMute" data-key="KeyM" data-tap="1">🔊</div>
   <div class="tb" id="tPause" data-key="KeyP" data-tap="1">II</div>
 </div>
-<div id="buildTag">BUILD 1129-1710</div>
+<div id="buildTag">BUILD 1129-1907</div>
 <div id="rotate"><img src="icons/icon-180.png" alt=""><div>TURN YOUR PHONE SIDEWAYS</div></div>
 
 <div id="hud">
@@ -4622,6 +4622,7 @@ const PULSE_TIP=[0x3f9bff,0xff4a3d].map(c=>new THREE.SpriteMaterial({map:GLOW,co
 const FIRE_HALO=new THREE.SpriteMaterial({map:GLOW,color:0xff6a14,blending:THREE.AdditiveBlending,depthWrite:false});
 const FIRE_CORE=new THREE.SpriteMaterial({map:GLOW,color:0xffd27a,blending:THREE.AdditiveBlending,depthWrite:false});
 const SPEED={bullet:150,shell:95,flak:120,missile:58};
+const MECH_RANGE=120;   /* both mechs (user 2026-11-29): lock-on cut 40% (200 -> 120) and gatling, cannon and missiles all reach the same 120 */
 function fire(type,team,from,dir,dmg,opts={}){
   let mesh;
   if(opts.tracer){mesh=new THREE.Mesh(PG.tracer,TRACER_MAT[team][0]);mesh.add(new THREE.Mesh(PG.tracerHalo,TRACER_MAT[team][1]));
@@ -4635,8 +4636,10 @@ function fire(type,team,from,dir,dmg,opts={}){
   mesh.position.copy(from);scene.add(mesh);
   const p={type,team,pos:from.clone(),prev:from.clone(),vel:dir.clone().normalize().multiplyScalar(SPEED[type]),dmg,life:opts.life||(type==='missile'?4:1.6),mesh,target:opts.target||null,aimPt:opts.aimPt||null,splash:opts.splash||0,boom:opts.boom||0,smokeT:0,byPlayer:opts.byPlayer===2?2:!!opts.byPlayer,tracer:!!opts.tracer,small:!!opts.small,gatling:!!opts.gatling,heavyGun:!!opts.heavyGun,cluster:!!opts.cluster,trav:0};
   if(type==='missile')p.vel.y+=6;
+  if(opts.mech&&opts.arcTo){const d=_t2.copy(opts.arcTo).sub(from),h=Math.hypot(d.x,d.z);if(h>MECH_RANGE)opts.arcTo=from.clone().addScaledVector(d.setY(0),MECH_RANGE/h).setY(Math.max(0,opts.arcTo.y));}   /* cannon shell lands no farther than MECH_RANGE */
   if(opts.arcTo){const G=32,d=_t2.copy(opts.arcTo).sub(from),horiz=Math.hypot(d.x,d.z),T=clamp(.55+horiz/34,.6,2.8);
     p.vel.set(d.x/T,d.y/T+.5*G*T,d.z/T);p.grav=G;p.life=T+1.5;}
+  else if(opts.mech)p.life=MECH_RANGE/SPEED[type];   /* gatling + missiles fly MECH_RANGE, then stop (player missiles still detonate there) */
   projs.push(p);}
 const _t=V(),_t2=V();
 /* shatterable store windows (user 2026-11-26): player gun / cannon / missile hits break a panel -> shards + dark empty interior */
@@ -5095,7 +5098,7 @@ let lockTarget=null;
 const camPivot=V(),aimDir=V(),aimPoint=V(),_m=V(),_rv=V();
 function computeAim(){
   aimDir.set(Math.sin(yaw)*Math.cos(pitch),-Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch));
-  const o=camPivot;let t=300;   // aim ray starts at the mech's centre (reticle floats in front of the mech, not at screen centre)
+  const o=camPivot;let t=MECH_RANGE;   // aim ray starts at the mech's centre (reticle floats in front of the mech, not at screen centre)
   if(aimDir.y<0)t=Math.min(t,-o.y/aimDir.y);
   for(const b of buildings){const h=rayBox(o,aimDir,b,t);if(h>0&&h<t)t=h;}
   for(const e of ents){if(!e.alive||e.team===BLUE)continue;center(e,_t);const h=raySphere(o,aimDir,_t,e.r);if(h>0&&h<t)t=h;}
@@ -5105,7 +5108,7 @@ function computeAim(){
    if(r.z<1){el.style.display='block';el.style.left=((r.x+1)/2*innerWidth)+'px';el.style.top=((1-r.y)/2*innerHeight)+'px';}else el.style.display='none';}
   // missile lock
   lockTarget=null;let best=.3;
-  for(const e of ents){if(!e.alive||e.team===BLUE)continue;center(e,_t);if(_t.distanceTo(player.pos)>200)continue;   // L lock reaches half the map (map is 400 long)
+  for(const e of ents){if(!e.alive||e.team===BLUE)continue;center(e,_t);if(_t.distanceTo(player.pos)>MECH_RANGE)continue;   // lock reach = MECH_RANGE (was 200, cut 40% by user 2026-11-29)
     
     _t.project(camera);if(_t.z>1)continue;const d=Math.hypot(_t.x*camera.aspect,_t.y);if(d<best){best=d;lockTarget=e;}}
   const L=$('lock');
@@ -5168,11 +5171,11 @@ function updatePlayer(dt,t){
   if(fireGun&&P.spin>.85&&!P.overheat&&P.mg>0&&P.cdMG<=0){
     P.cdMG=.075;P.mg--;P.heat+=GUN_HEAT_PER;if(P.heat>=100){P.heat=100;P.overheat=true;feed('Gun overheated','r');}
     P.rig.muzzleL.getWorldPosition(_c);_t.copy(aimAt).sub(_c).normalize();_t.x+=rand(-.012,.012);_t.y+=rand(-.012,.012);_t.z+=rand(-.012,.012);
-    if(PVP)fire('bullet',BLUE,_c,_t,5*DIFF.rivalGunMul,DIFF.level>=9?{byPlayer:true,tracer:true,splash:1.6,heavyGun:true}:{byPlayer:true,tracer:true,gatling:true});else fire('bullet',BLUE,_c,_t,5,{byPlayer:true,tracer:true,gatling:true});muzzleFlash(_c,_t,P);gatlingShot();}
+    if(PVP)fire('bullet',BLUE,_c,_t,5*DIFF.rivalGunMul,DIFF.level>=9?{mech:true,byPlayer:true,tracer:true,splash:1.6,heavyGun:true}:{mech:true,byPlayer:true,tracer:true,gatling:true});else fire('bullet',BLUE,_c,_t,5,{mech:true,byPlayer:true,tracer:true,gatling:true});muzzleFlash(_c,_t,P);gatlingShot();}
   if(fireCan&&P.sh>0&&P.cdSH<=0){P.cdSH=.65;P.sh--;P.rig.muzzleR.getWorldPosition(_c);_t.copy(aimAt).sub(_c).normalize();
-    fire('shell',BLUE,_c,_t,32*(PVP?DIFF.rivalMul:1),{splash:12,boom:PVP?DIFF.rivalBoomSh:7,byPlayer:true,arcTo:aimAt.clone(),cluster:PVP&&DIFF.level>=9});puff(_c,0xffa040,1,2.6,.14);puff(_c,0xff5a14,.6,1.8,.22);if(!playSample(kBuf,null,.85))sfx('cannon',null);}
+    fire('shell',BLUE,_c,_t,32*(PVP?DIFF.rivalMul:1),{mech:true,splash:12,boom:PVP?DIFF.rivalBoomSh:7,byPlayer:true,arcTo:aimAt.clone(),cluster:PVP&&DIFF.level>=9});puff(_c,0xffa040,1,2.6,.14);puff(_c,0xff5a14,.6,1.8,.22);if(!playSample(kBuf,null,.85))sfx('cannon',null);}
   if(fireMis&&P.ms>0&&P.cdMS<=0){P.cdMS=.55;P.ms--;P.rig.muzzleR.getWorldPosition(_c);_t.copy(aimAt).sub(_c).normalize();
-    fire('missile',BLUE,_c,_t,96*(PVP?DIFF.rivalMul:1),{splash:PVP?DIFF.rivalSplashMis:4.5,boom:PVP?DIFF.rivalBoomMis:12,life:5.5,target:lockTarget,aimPt:lockTarget?null:aimAt.clone(),byPlayer:true,cluster:PVP&&DIFF.level>=9});puff(_c,0xffa040,.8,2.2,.14);if(!playSample(missileBuf,null,.9))sfx('missile',null);}
+    fire('missile',BLUE,_c,_t,96*(PVP?DIFF.rivalMul:1),{mech:true,splash:PVP?DIFF.rivalSplashMis:4.5,boom:PVP?DIFF.rivalBoomMis:12,life:5.5,target:lockTarget,aimPt:lockTarget?null:aimAt.clone(),byPlayer:true,cluster:PVP&&DIFF.level>=9});puff(_c,0xffa040,.8,2.2,.14);if(!playSample(missileBuf,null,.9))sfx('missile',null);}
   // HQ repair pad
   {const pad=DUSK?DUSK_PAD:bases[0].pad,onPad=DUSK?(P.alive&&P.pos.y<1.2&&Math.hypot(P.pos.x-DUSK_PAD_POS.x,P.pos.z-DUSK_PAD_POS.z)<6.2):(bases[0].alive&&P.pos.y<1&&Math.hypot(P.pos.x,P.pos.z-(BASE_Z[BLUE]-16))<6.2);
    const needs=P.hp<P.maxHp||P.mg<MG_MAX||P.sh<SH_MAX||(DUSK?P.ms<MS_MAX:P.ms<40),rm=$('repairMsg');
@@ -5262,13 +5265,13 @@ function updateRival(R,dt,t){
     if(d<60){
       if(R.cd<=0&&(R.mg??MG_MAX)>0){if(R.burst<=0){R.burst=DIFF.burst;R.cd=DIFF.burstPause;}else{R.burst--;R.cd=.085;R.mg=(R.mg??MG_MAX)-1;R.rig.muzzleL.getWorldPosition(_c);
         _t2.copy(_t).sub(_c).normalize();_t2.x+=rand(-.03,.03);_t2.y+=rand(-.025,.025);_t2.z+=rand(-.03,.03);
-        fire('bullet',RED,_c,_t2,5*DIFF.rivalGunMul,DIFF.level>=9?{tracer:true,splash:1.6,heavyGun:true}:{tracer:true,gatling:true});puff(_c,0xffd0a0,.25,.6,.04);sfx('mg',R.pos,.7);R.rig.barrels.rotation.z+=.9;}}
+        fire('bullet',RED,_c,_t2,5*DIFF.rivalGunMul,DIFF.level>=9?{mech:true,tracer:true,splash:1.6,heavyGun:true}:{mech:true,tracer:true,gatling:true});puff(_c,0xffd0a0,.25,.6,.04);sfx('mg',R.pos,.7);R.rig.barrels.rotation.z+=.9;}}
       if(R.cdMS<=0){R.cdMS=rand(DIFF.ms[0],DIFF.ms[1]);const n=Math.random()<DIFF.salvo?2:1;R.rig.muzzleR.getWorldPosition(_c);
-        for(let k=0;k<n;k++){_t2.copy(_t).sub(_c).normalize();_t2.x+=rand(-.08,.08);_t2.y+=.05*k;fire('missile',RED,_c.clone().add(V().set(rand(-.3,.3),.3*k,0)),_t2,96*DIFF.rivalMul,{splash:DIFF.rivalSplashMis,boom:DIFF.rivalBoomMis,target:T,cluster:DIFF.level>=9});}
+        for(let k=0;k<n;k++){_t2.copy(_t).sub(_c).normalize();_t2.x+=rand(-.08,.08);_t2.y+=.05*k;fire('missile',RED,_c.clone().add(V().set(rand(-.3,.3),.3*k,0)),_t2,96*DIFF.rivalMul,{mech:true,splash:DIFF.rivalSplashMis,boom:DIFF.rivalBoomMis,target:T,cluster:DIFF.level>=9});}
         if(!playSample(missileBuf,R.pos,.7,.9))sfx('missile',R.pos);}
       if(R.cdSH<=0&&d>10&&(R.sh??SH_MAX)>0){R.cdSH=rand(DIFF.sh[0],DIFF.sh[1]);R.sh=(R.sh??SH_MAX)-1;R.rig.muzzleR.getWorldPosition(_c);
         const aim=_t.clone();if(T.vel)aim.addScaledVector(T.vel,.6);aim.y=Math.max(T.pos.y,0);
-        fire('shell',RED,_c,_t2.set(0,1,0),32*DIFF.rivalMul,{splash:12,boom:DIFF.rivalBoomSh,arcTo:aim,cluster:DIFF.level>=9});puff(_c,0xffa040,1,2.6,.14);puff(_c,0xff5a14,.6,1.8,.22);
+        fire('shell',RED,_c,_t2.set(0,1,0),32*DIFF.rivalMul,{mech:true,splash:12,boom:DIFF.rivalBoomSh,arcTo:aim,cluster:DIFF.level>=9});puff(_c,0xffa040,1,2.6,.14);puff(_c,0xff5a14,.6,1.8,.22);
         if(!playSample(kBuf,R.pos,.6,.95))sfx('cannon',R.pos);}}}}
 
 function updateTurrets(dt){
@@ -5565,13 +5568,13 @@ function updatePilot(R,dt,t){
   if(fireGun&&R.spin>.85&&!R.overheat&&R.mg>0&&R.cdMG<=0){
     R.cdMG=.075;R.mg--;R.heat+=GUN_HEAT_PER;if(R.heat>=100){R.heat=100;R.overheat=true;gfeed('Gun overheated','b');}
     R.rig.muzzleL.getWorldPosition(_c);_t.copy(aimAt).sub(_c).normalize();_t.x+=rand(-.012,.012);_t.y+=rand(-.012,.012);_t.z+=rand(-.012,.012);
-    fire('bullet',RED,_c,_t,5*DIFF.rivalGunMul,DIFF.level>=9?{byPlayer:2,tracer:true,splash:1.6,heavyGun:true}:{byPlayer:2,tracer:true,gatling:true});
+    fire('bullet',RED,_c,_t,5*DIFF.rivalGunMul,DIFF.level>=9?{mech:true,byPlayer:2,tracer:true,splash:1.6,heavyGun:true}:{mech:true,byPlayer:2,tracer:true,gatling:true});
     muzzleFlash(_c,_t,R);sfx('mg',R.pos,.7,true);netSnd('gat');}
   if(fireCan&&R.sh>0&&R.cdSH<=0){R.cdSH=.65;R.sh--;R.rig.muzzleR.getWorldPosition(_c);_t.copy(aimAt).sub(_c).normalize();
-    fire('shell',RED,_c,_t,32*DIFF.rivalMul,{splash:12,boom:DIFF.rivalBoomSh,byPlayer:2,arcTo:aimAt.clone(),cluster:DIFF.level>=9});puff(_c,0xffa040,1,2.6,.14);puff(_c,0xff5a14,.6,1.8,.22);
+    fire('shell',RED,_c,_t,32*DIFF.rivalMul,{mech:true,splash:12,boom:DIFF.rivalBoomSh,byPlayer:2,arcTo:aimAt.clone(),cluster:DIFF.level>=9});puff(_c,0xffa040,1,2.6,.14);puff(_c,0xff5a14,.6,1.8,.22);
     if(!playSample(kBuf,R.pos,.85))sfx('cannon',R.pos);}
   if(fireMis&&R.ms>0&&R.cdMS<=0){R.cdMS=.55;R.ms--;R.rig.muzzleR.getWorldPosition(_c);_t.copy(aimAt).sub(_c).normalize();
-    fire('missile',RED,_c,_t,96*DIFF.rivalMul,{splash:DIFF.rivalSplashMis,boom:DIFF.rivalBoomMis,life:5.5,target:lockR,aimPt:lockR?null:aimAt.clone(),byPlayer:2,cluster:DIFF.level>=9});puff(_c,0xffa040,.8,2.2,.14);
+    fire('missile',RED,_c,_t,96*DIFF.rivalMul,{mech:true,splash:DIFF.rivalSplashMis,boom:DIFF.rivalBoomMis,life:5.5,target:lockR,aimPt:lockR?null:aimAt.clone(),byPlayer:2,cluster:DIFF.level>=9});puff(_c,0xffa040,.8,2.2,.14);
     if(!playSample(missileBuf,R.pos,.9))sfx('missile',R.pos);}
   /* red HQ repair pad: same 15 s full repair + rearm as the blue pad */
   {const pad=bases[1].pad,onPad=bases[1].alive&&R.pos.y<1&&Math.hypot(R.pos.x-RED_PAD.x,R.pos.z-RED_PAD.z)<6.2;
@@ -5602,13 +5605,13 @@ function updateCamR(dt){const R=rival;
   gCam.updateMatrixWorld();}
 function computeAimR(){
   aimDirR.set(Math.sin(RIN.yaw)*Math.cos(RIN.pitch),-Math.sin(RIN.pitch),Math.cos(RIN.yaw)*Math.cos(RIN.pitch));
-  const o=camPivotR;let t=300;if(aimDirR.y<0)t=Math.min(t,-o.y/aimDirR.y);
+  const o=camPivotR;let t=MECH_RANGE;if(aimDirR.y<0)t=Math.min(t,-o.y/aimDirR.y);
   for(const b of buildings){const h=rayBox(o,aimDirR,b,t);if(h>0&&h<t)t=h;}
   for(const e of ents){if(!e.alive||e.team===RED)continue;center(e,_t);const h=raySphere(o,aimDirR,_t,e.r);if(h>0&&h<t)t=h;}
   aimPointR.copy(o).addScaledVector(aimDirR,t);
   const r=_gv[3].copy(o).addScaledVector(aimDirR,Math.min(14,t)).project(gCam);crossR=r.z<1?[+r.x.toFixed(4),+r.y.toFixed(4)]:null;
   lockR=null;let best=.3;
-  for(const e of ents){if(!e.alive||e.team===RED)continue;center(e,_t);if(_t.distanceTo(rival.pos)>200)continue;
+  for(const e of ents){if(!e.alive||e.team===RED)continue;center(e,_t);if(_t.distanceTo(rival.pos)>MECH_RANGE)continue;
     _t.project(gCam);if(_t.z>1)continue;const d=Math.hypot(_t.x*gCam.aspect,_t.y);if(d<best){best=d;lockR=e;}}
   lockScrR=null;if(lockR&&rival.alive){center(lockR,_t).project(gCam);lockScrR=[+_t.x.toFixed(4),+_t.y.toFixed(4)];}
   if(!rival.alive)crossR=null;}
@@ -5836,7 +5839,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll
 document.addEventListener('gesturestart',e=>e.preventDefault());
 window.__pb={get player(){return player},get yaw(){return yaw},get pitch(){return pitch},get keys(){return keys},get started(){return started},get over(){return over},hit:a=>damage(player,a,RED,false,true),get paused(){return paused},get scene(){return scene},get pool(){return HEAD_POOL}};   // read-only test hook
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
-function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1129-1710'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
+function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1129-1907'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});checkUpdate();
 }
 </script>
