@@ -189,6 +189,8 @@ let seed=1337;const srand=()=>(seed=(seed*16807)%2147483647)/2147483647;
 const BLUE=0,RED=1;
 const TEAMCOL=[0x2fa8ff,0xff4a3d];
 const FIELD=(()=>{const q=new URLSearchParams(location.search).get('field');if(q==='dusk'||q==='city')return q;try{return localStorage.getItem('pb_field')==='dusk'?'dusk':'city';}catch(e){return 'city';}})();
+const WEAPON_RANGE=75;   /* EVERY weapon in the game reaches 75 (user 2026-11-29: same distance to be fair): mechs, boss lasers + lightning, tanks, drones, sky ships, rollers, turrets, cannons, hover bots, vans, ice-cream trucks, gunmen, bikers, riders. Only short-range: Molotov throwers (26) and the mechanics' flaming tires (48). Every bullet/shell/missile dies at 75. */
+const MECH_RANGE=WEAPON_RANGE,ENEMY_RANGE=WEAPON_RANGE;
 const DUSK=FIELD==='dusk';   /* optional DUSK STREETS battlefield with the final boss (user 2026-11-26); picked on the start screen */
 const HALF_X=DUSK?200:100,HALF_Z=DUSK?206:210;   /* dusk: north edge 200 -> 206 so a wall fits behind the data center (user 2026-11-27) */   /* city: back walls pushed out 200 -> 210 so the data centers fit behind the HQs (user 2026-11-27) */   /* dusk field: twice the ground area */
 const OUTPOST_POS=DUSK?[]:[{x:-45,z:95},{x:45,z:95},{x:-45,z:-95},{x:45,z:-95}];
@@ -1635,7 +1637,7 @@ function updateRiders(dt){if(!DUSK)return;const P=player;
     r.mesh.position.copy(r.pos);r.mesh.rotation.y=r.yaw;r.mesh.rotation.z=r.turn?-.32:-(r.yaw-r.dir*Math.PI/2)*r.dir*.5;
     /* aim + shoot */
     const dx=P.pos.x-r.pos.x,dz2=P.pos.z-r.pos.z,d=Math.hypot(dx,dz2);r.think-=dt;
-    if(r.think<=0){r.think=.25;r.los=P.alive&&r.frozen<=0&&d<46&&losClear(_th.set(r.pos.x,1.6,r.pos.z),center(P,_th2),P.r);}
+    if(r.think<=0){r.think=.25;r.los=P.alive&&r.frozen<=0&&d<WEAPON_RANGE&&losClear(_th.set(r.pos.x,1.6,r.pos.z),center(P,_th2),P.r);}
     let rel=Math.atan2(dx,dz2)-r.yaw;rel=Math.atan2(Math.sin(rel),Math.cos(rel));const aimY=r.los?clamp(rel,-2.3,2.3):0;r.arm.rotation.y+=(aimY-r.arm.rotation.y)*Math.min(1,dt*10);r.arm.rotation.x=r.los?-.12:.9;
     if(r.los&&Math.abs(rel)<2.3){r.cd-=dt;if(r.cd<=0&&r.burst<=0){r.burst=2+Math.floor(DIFF.level/4);r.cd=rand(.9,1.7)*lerp(1.3,.75,(DIFF.level-1)/9);}
       if(r.burst>0){r.bt-=dt;if(r.bt<=0){r.bt=.17;r.burst--;r.mesh.updateMatrixWorld(true);const mz=r.arm.localToWorld(new THREE.Vector3(0,.06,.86));
@@ -1904,7 +1906,7 @@ function updateThugs(dt,t){const P=player;
   for(let i=THUGS.length-1;i>=0;i--){const u=THUGS[i];if(!u.alive){THUGS.splice(i,1);continue;}
     if(u.frozen>0){u.frozen-=dt;continue;}
     if(P.alive&&P.pos.y<2&&Math.abs(u.pos.y-P.pos.y)<2&&Math.hypot(P.pos.x-u.pos.x,P.pos.z-u.pos.z)<2.2){kill(u,BLUE,true);continue;}   /* stepped on / walked through (user 2026-11-27: 2.2, was 1.9) */
-    const dx=P.pos.x-u.pos.x,dz=P.pos.z-u.pos.z,d=Math.hypot(dx,dz),range=u.role==='molotov'?32:u.role==='mechanic'?48:u.role==='guard'||u.role==='biker'?80:55;
+    const dx=P.pos.x-u.pos.x,dz=P.pos.z-u.pos.z,d=Math.hypot(dx,dz),range=u.role==='molotov'?26:u.role==='mechanic'?48:WEAPON_RANGE;   /* gunmen, bikers, guards: 75 (user 2026-11-29); Molotov + mechanics stay short */
     u.think-=dt;if(u.think<=0){u.think=.3;u.los=P.alive&&d<range&&losClear(_th.set(u.pos.x,u.pos.y+1.6,u.pos.z),center(P,_th2),P.r);}
     let moving=false;
     if(u.role==='mechanic'){mechUpdate(u,P,dt,dx,dz,d);continue;}
@@ -2574,8 +2576,9 @@ function bossBeam(from,to){   /* soft, blurry-edged laser (user 2026-11-26): thi
   laserBeams.push({m:core,life:.32,max:.32,soft:hm,softOp:.95});puff(from,0xffb3ee,2,3.6,.16);puff(from,0xff3fc0,1.5,2.8,.22);for(let k=0;k<7;k++)dustP(to.x+rand(-.6,.6),to.y+rand(-.4,.6),to.z+rand(-.6,.6),{color:k<2?0x050505:0x141312,life:rand(1.1,1.9),a:rand(.9,1.6),b:rand(3,5.5),drag:.9,rot:rand(-.8,.8),alpha:rand(.55,.8),vx:rand(-2.5,2.5),vy:rand(1,3.2),vz:rand(-2.5,2.5)});   /* black smoke impact (user 2026-11-27, was a pink puff) */
   for(let k=0;k<4;k++)dustP(to.x,to.y,to.z,{tex:DEBRIS_TEX,color:0x0c0b0a,life:rand(.5,.9),a:rand(.12,.22),b:rand(.12,.22),drag:.3,rot:rand(-6,6),alpha:.9,vx:rand(-6,6),vy:rand(2,7),vz:rand(-6,6),grav:18,floor:0});}
 const _bt=new THREE.Vector3(),_bt2=new THREE.Vector3();
+function bossReach(){return WEAPON_RANGE+(BOSS?BOSS.r:8.5)+4.5;}   /* mech shots fly 75 and hit the boss's body (r 8.5) with a 4.5 missile blast, so the boss reaches the same 75 from its body edge + blast */
 function bossTarget(){let best=null,bd=1e9;for(const e of ents){if(!e.alive||e.team!==BLUE||e.kind==='base'||e.kind==='cannon'||e.kind==='hqturret')continue;
-  const d=Math.hypot(e.pos.x,e.pos.z-BOSS_Z);if(d>ENEMY_RANGE)continue;   /* boss lasers + lightning reach 75 from the boss (user 2026-11-29; was 105) */const sc=d-(e.isPlayer?25:0);if(sc<bd){bd=sc;best=e;}}return best;}
+  const d=Math.hypot(e.pos.x,e.pos.z-BOSS_Z);if(d>bossReach())continue;   /* boss lasers + lightning reach exactly as far as the mech can hit the boss (user 2026-11-29; was 105) */const sc=d-(e.isPlayer?25:0);if(sc<bd){bd=sc;best=e;}}return best;}
 function updateBoss(b,dt,t){const R=BOSS_RIG,lvl=DIFF.level;
   const f=Math.max(0,b.flashT||0);b.flashT=Math.max(0,f-dt);const k=f/.45;R.brainMat.emissiveIntensity=.35+.25*Math.sin(t*2.2)+k*2.4;
   R.brain.scale.setScalar(BRAIN_S*(1+.015*Math.sin(t*2.2)));LIQ_U.t.value=t;R.brain.position.y=BRAIN_Y+.14*Math.sin(t*.9);updateBrainEyes(dt);R.brain.rotation.y=Math.sin(t*.4)*.1;R.brain.rotation.z=Math.sin(t*.55)*.04;
@@ -2585,7 +2588,7 @@ function updateBoss(b,dt,t){const R=BOSS_RIG,lvl=DIFF.level;
   bossShT=Math.max(0,bossShT-dt);if(R.shield.visible)R.shield.material.opacity=.022+.012*Math.sin(t*3)+bossShT*.7;
   if(b.hits/b.hitsMax>.5&&Math.random()<.25)puff(_bt.set(rand(-4,4),rand(9,14),BOSS_Z+rand(-4,4)),0x2c2c30,1.5,4,1.2,0,3,0);
   b.think=(b.think||0)-dt;if(b.think<=0){b.think=.4;b.target=bossTarget();}
-  const tg=b.target&&b.target.alive&&Math.hypot(b.target.pos.x,b.target.pos.z-BOSS_Z)<=ENEMY_RANGE?b.target:null;   /* out of 75: hold fire */
+  const tg=b.target&&b.target.alive&&Math.hypot(b.target.pos.x,b.target.pos.z-BOSS_Z)<=bossReach()?b.target:null;   /* out of reach: hold fire */
   const armsIced=R.arms.some(a=>!a.dead&&a.ent.frozen>0);   /* EMP (H) freezes the tentacle arms (user 2026-11-27): they stop dead, the turret stops turning, no laser fire */
   if(armsIced);else if(tg){const want=Math.atan2(tg.pos.x,tg.pos.z-BOSS_Z);let d=want-R.top.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));R.top.rotation.y+=clamp(d,-.7*dt,.7*dt);}
   else R.top.rotation.y+=Math.sin(t*.25)*.08*dt;
@@ -3716,7 +3719,7 @@ function bakeStatic(root,key){const groups=[];root.traverse(o=>{if(o.isGroup)gro
 
 // ---------------- difficulty (1 = easy ... 10 = difficult); unit counts, spawn rates and fire rates apply to BOTH teams (even match); the enemy mech AI (speed, aggression) still scales
 function makeDiff(d){const k=(d-1)/9,L=(a,b)=>a+(b-a)*k;const D={level:d,
-  tankT:L(22,5),droneT:L(45,12),rollers:Math.round(L(3,14)),rollerT:L(14,5),rollerSpeed:L(11,20),rollerSight:L(35,75),rollerRange:L(26,40),rollerDmg:L(5,9),   /* side-lane rollers scale with level (user 2026-11-24; was 2-9 rollers, 12 s respawn, speed 13, sight 45, range 30, dmg 6) */
+  tankT:L(22,5),droneT:L(45,12),rollers:Math.round(L(3,14)),rollerT:L(14,5),rollerSpeed:L(11,20),rollerSight:L(35,75),rollerRange:WEAPON_RANGE,rollerDmg:L(5,9),   /* side-lane rollers scale with level (user 2026-11-24; was 2-9 rollers, 12 s respawn, speed 13, sight 45, range 30, dmg 6) */
   cap:Math.round(L(10,40)),startTanks:Math.round(L(1,7)),
   redFire:L(1.9,.55),redDmg:L(.55,1.5),enemyMul:L(1,1.5),turretMul:L(1.7,.65),
   mechSpeed:L(8.5,17),sight:L(55,110),burst:Math.round(L(7,28)),burstPause:L(1.8,.5),ms:[L(5.5,1.4),L(7,2)],salvo:L(0,.65),sh:[L(6,1.6),L(8,2.4)],mechHp:[400,420,440,470,500,540,580,650,900,1000][d-1],   /* RX-13 hull rises every level (user 2026-11-27: levels 1-10 gradually harder; was 400 on 1-7, then 600/900/1000) */jump:[L(7,2.5),L(10,4.5)],baseAttack:L(0,.8),startDrones:d>=3?1:0,
@@ -3832,7 +3835,7 @@ const HBOT_HIT_EVERY=2;   // every 2nd laser in a burst = 1 HQ hit, so 2 HQ hits
 // hover bot HP per difficulty tier (user 2026-11-24). Rotating gun = 5 dmg x level damage multiplier (1x levels 1-8, 1.5x level 9, 2x level 10); cannon flak = 11 x same.
 // gun hits / cannon hits: Easy 15 / 7, Normal 18 / 9, Hard 21 / 10, Veteran 25 / 12, Brutal 30 / 14
 const hbotHP=()=>[75,82,90,97,105,115,125,150,225,300][DIFF.level-1];   /* rises every level (user 2026-11-27; was pairs 75/90/105/125 then 225/300) */
-const HQB_CD=5,HQB_R=5,HBOT_HP=150,HBOT_VOLLEY=1.2,HBOT_FIRE_R=110,HBOT_ORBIT=60,HBOT_ALT=22,HBOT_CLR_R=3.4,HBOT_CLR_Y=2;   /* hover bot body clearance vs buildings: 3.4 sideways, 2 below */   // circles + fires from farther out (user 2026-11-22: 24/15 -> 42/18 -> 60/22; fires from up to ~72)
+const HQB_CD=5,HQB_R=5,HBOT_HP=150,HBOT_VOLLEY=1.2,HBOT_FIRE_R=WEAPON_RANGE,HBOT_ORBIT=60,HBOT_ALT=22,HBOT_CLR_R=3.4,HBOT_CLR_Y=2;   /* hover bot body clearance vs buildings: 3.4 sideways, 2 below */   // circles + fires from farther out (user 2026-11-22: 24/15 -> 42/18 -> 60/22; fires from up to ~72)
 const hqButtons=[],hoverBots=[],laserBeams=[];
 const BTN_GLOW=0x3dff7a;   // square green button (user 2026-11-22; was round gold)
 for(const b of(DUSK?[]:bases))for(const s of[-1,1]){
@@ -4172,9 +4175,9 @@ function spawnUnit(kind,team,pos,escort=false){
   const u={kind,team,pos:pos.clone(),vel:V(),alive:true,cd:rand(0,1),think:0,goal:null,target:null,side:Math.random()<.5?1:-1,heading:team===BLUE?Math.PI:0,id:Math.random()};
   if(kind==='roller'){const t=buildRoller(team);bakeStatic(t.g,'r'+team);u.mesh=t.g;u.tur=t.tur;u.wheels=t.wheels;u.rbody=t.body;u.roll=0;u.hp=u.maxHp=25;u.r=1.2;u.hy=.8;u.speed=DIFF.rollerSpeed;u.range=DIFF.rollerRange;u.wheelR=.6;rollerPath(u);}
   else if(kind==='tank'){const t=buildTank(team);bakeStatic(t.g,'t'+team);u.mesh=t.g;u.mesh.scale.setScalar(1.575);   // 10% smaller (was 1.75)
-  u.tur=t.tur;u.wheels=t.wheels;u.roll=0;u.hp=u.maxHp=team===RED?[70,75,80,86,92,98,105,115,140,150][DIFF.level-1]:70;   /* red tank hp rises every level (user 2026-11-27; was 70 on 1-7, 105, 140, 140) */u.r=3.42;u.moveR=2.61;u.hy=1.89;u.speed=7.5;u.range=40;u.wheelR=.62*1.575;}
-  else{u.mesh=bakeStatic(buildDrone(team),'d'+team);u.hp=u.maxHp=40;u.r=2.2;u.hy=0;u.speed=17;u.range=40;u.air=true;u.cruise=rand(30,36);if(u.pos.y>=0)u.pos.y=u.cruise;}
-  if(escort){u.escort=true;u.speed=24;u.range=55;u.dmg=DIFF.level>=9?12:10;}   /* aggressive defense sky ships, levels 7-10 (user 2026-11-24): faster, longer range, 10/12 dmg (normal drones 6) */
+  u.tur=t.tur;u.wheels=t.wheels;u.roll=0;u.hp=u.maxHp=team===RED?[70,75,80,86,92,98,105,115,140,150][DIFF.level-1]:70;   /* red tank hp rises every level (user 2026-11-27; was 70 on 1-7, 105, 140, 140) */u.r=3.42;u.moveR=2.61;u.hy=1.89;u.speed=7.5;u.range=WEAPON_RANGE;u.wheelR=.62*1.575;}
+  else{u.mesh=bakeStatic(buildDrone(team),'d'+team);u.hp=u.maxHp=40;u.r=2.2;u.hy=0;u.speed=17;u.range=WEAPON_RANGE;u.air=true;u.cruise=rand(30,36);if(u.pos.y>=0)u.pos.y=u.cruise;}
+  if(escort){u.escort=true;u.speed=24;u.range=WEAPON_RANGE;u.dmg=DIFF.level>=9?12:10;}   /* aggressive defense sky ships, levels 7-10 (user 2026-11-24): faster, longer range, 10/12 dmg (normal drones 6) */
   // RED tanks: level 8 = 105 hp, levels 9-10 = 140 hp (Blue stays 70); deliberate exception to Red/Blue parity (user request 2026-11-21)
   u.mesh.position.copy(u.pos);scene.add(u.mesh);ents.push(u);}
 
@@ -4539,7 +4542,6 @@ const PULSE_TIP=[0x3f9bff,0xff4a3d].map(c=>new THREE.SpriteMaterial({map:GLOW,co
 const FIRE_HALO=new THREE.SpriteMaterial({map:GLOW,color:0xff6a14,blending:THREE.AdditiveBlending,depthWrite:false});
 const FIRE_CORE=new THREE.SpriteMaterial({map:GLOW,color:0xffd27a,blending:THREE.AdditiveBlending,depthWrite:false});
 const SPEED={bullet:150,shell:95,flak:120,missile:58};
-const MECH_RANGE=75,ENEMY_RANGE=75;   /* boss lasers + lightning, ice-cream trucks and gang vans: only fire inside 75 and their shots die at 75 (user 2026-11-29) */
    /* both mechs (user 2026-11-29): lock-on + gatling, cannon and missiles all reach 75 (was 200 lock, then 120: still hit 2 blocks over). Streets are ~66 apart: next street yes, 2 blocks no */
 function fire(type,team,from,dir,dmg,opts={}){
   let mesh;
@@ -4554,10 +4556,10 @@ function fire(type,team,from,dir,dmg,opts={}){
   mesh.position.copy(from);scene.add(mesh);
   const p={type,team,pos:from.clone(),prev:from.clone(),vel:dir.clone().normalize().multiplyScalar(SPEED[type]),dmg,life:opts.life||(type==='missile'?4:1.6),mesh,target:opts.target||null,aimPt:opts.aimPt||null,splash:opts.splash||0,boom:opts.boom||0,smokeT:0,byPlayer:opts.byPlayer===2?2:!!opts.byPlayer,tracer:!!opts.tracer,small:!!opts.small,gatling:!!opts.gatling,heavyGun:!!opts.heavyGun,cluster:!!opts.cluster,trav:0};
   if(type==='missile')p.vel.y+=6;
-  if(opts.mech&&opts.arcTo){const d=_t2.copy(opts.arcTo).sub(from),h=Math.hypot(d.x,d.z);if(h>MECH_RANGE)opts.arcTo=from.clone().addScaledVector(d.setY(0),MECH_RANGE/h).setY(Math.max(0,opts.arcTo.y));}   /* cannon shell lands no farther than MECH_RANGE */
+  if(opts.arcTo){const d=_t2.copy(opts.arcTo).sub(from),h=Math.hypot(d.x,d.z);if(h>MECH_RANGE)opts.arcTo=from.clone().addScaledVector(d.setY(0),MECH_RANGE/h).setY(Math.max(0,opts.arcTo.y));}   /* cannon shell lands no farther than MECH_RANGE */
   if(opts.arcTo){const G=32,d=_t2.copy(opts.arcTo).sub(from),horiz=Math.hypot(d.x,d.z),T=clamp(.55+horiz/34,.6,2.8);
     p.vel.set(d.x/T,d.y/T+.5*G*T,d.z/T);p.grav=G;p.life=T+1.5;}
-  else if(opts.mech||opts.maxRange)p.life=(opts.maxRange||MECH_RANGE)/SPEED[type];   /* gatling + missiles fly MECH_RANGE, then stop (player missiles still detonate there) */
+  else p.life=(opts.maxRange||WEAPON_RANGE)/SPEED[type];   /* every bullet, shell, flak round and missile flies WEAPON_RANGE, then stops (player missiles still detonate there) */
   projs.push(p);}
 const _t=V(),_t2=V();
 /* shatterable store windows (user 2026-11-26): player gun / cannon / missile hits break a panel -> shards + dark empty interior */
@@ -4978,7 +4980,7 @@ function updateUnit(u,dt){
     if(u.frozen<=0)u.frozen=0;return;}
   u.think-=dt;
   const foe=u.team===RED?BLUE:RED,push=(u.kind==='tank'||u.kind==='drone')&&bases[foe].alive;   // both teams' tanks + drones march on the enemy HQ (even match)
-  if(u.think<=0){u.think=rand(.4,.7);u.target=u.kind==='roller'?rollerTarget(u):findTarget(u.pos,u.team,u.escort?95:u.air?65:45,u.air);u.goal=u.kind==='roller'?rollerGoal(u):push?bases[foe].pos:chooseGoal(u);
+  if(u.think<=0){u.think=rand(.4,.7);u.target=u.kind==='roller'?rollerTarget(u):findTarget(u.pos,u.team,WEAPON_RANGE,u.air);u.goal=u.kind==='roller'?rollerGoal(u):push?bases[foe].pos:chooseGoal(u);
     u.defend=false;if(u.air&&(u.escort||Math.hypot(bases[u.team].pos.x-u.pos.x,bases[u.team].pos.z-u.pos.z)<120)){const m=hqThreat(u.team);if(m){u.target=m;u.defend=true;}}
     if(push&&!u.air){const hq=bases[foe];if(Math.hypot(hq.pos.x-u.pos.x,hq.pos.z-u.pos.z)<u.range+12)u.target=hq;}}   // tanks shell the HQ; drone bullets can't hurt it, so drones fight defenders there
   if(u.target&&!u.target.alive)u.target=null;
@@ -5131,7 +5133,7 @@ function updateRival(R,dt,t){
       if(R.assault&&!was)feed('Enemy mech is attacking your HQ!','r');}
     const pd=P.alive?P.pos.distanceTo(R.pos):1e9;
     if(R.assault&&bases[0].alive){const hq=bases[0];R.target=pd<18?P:(Math.hypot(hq.pos.x-R.pos.x,hq.pos.z-R.pos.z)<62?hq:null);R.goal=hq.pos;}
-    else{R.target=(P.alive&&pd<DIFF.sight)?P:findTarget(R.pos,RED,70,true);   // otherwise: hunts the player first
+    else{R.target=(P.alive&&pd<DIFF.sight)?P:findTarget(R.pos,RED,WEAPON_RANGE,true);   // otherwise: hunts the player first
       R.goal=P.alive?P.pos:chooseGoal({pos:R.pos,team:RED,id:.9});}
     {const bt=rivalButtonPlan(R,pd);if(bt){R.target=null;R.goal=bt.stand;}}
     if(((R.mg??MG_MAX)<=0||(R.sh??SH_MAX)<=0)&&bases[RED].alive&&!R.reloading){R.reloading=true;R.usePortal=null;feed(`Enemy mech is out of ${(R.mg??MG_MAX)<=0?'gatling ammo':'cannon shells'}, heading back to reload`,'b');}
@@ -5180,7 +5182,7 @@ function updateRival(R,dt,t){
   // --- weapons: long gatling bursts, frequent missiles (sometimes a salvo), lobbed mortar shells
   R.cd-=dt;R.cdMS-=dt;R.cdSH=(R.cdSH??2)-dt;
   if(T){center(T,_t);const d=_t.distanceTo(R.pos);
-    if(d<60){
+    if(d<WEAPON_RANGE){
       if(R.cd<=0&&(R.mg??MG_MAX)>0){if(R.burst<=0){R.burst=DIFF.burst;R.cd=DIFF.burstPause;}else{R.burst--;R.cd=.085;R.mg=(R.mg??MG_MAX)-1;R.rig.muzzleL.getWorldPosition(_c);
         _t2.copy(_t).sub(_c).normalize();_t2.x+=rand(-.03,.03);_t2.y+=rand(-.025,.025);_t2.z+=rand(-.03,.03);
         fire('bullet',RED,_c,_t2,5*DIFF.rivalGunMul,DIFF.level>=9?{mech:true,tracer:true,splash:1.6,heavyGun:true}:{mech:true,tracer:true,gatling:true});puff(_c,0xffd0a0,.25,.6,.04);sfx('mg',R.pos,.7);R.rig.barrels.rotation.z+=.9;}}
@@ -5205,8 +5207,8 @@ function updateTurrets(dt){
     if(team===null)continue;
     tu.cd-=dt;
     if(tu.rotary)tu.spin.rotation.z+=tu.sv*32*dt;   /* barrel cluster spin */
-    let best=null,bd=tu.range*tu.range;
-    for(const e of ents){if(!e.alive||e.team===team||e.kind==='base'||e.team===null)continue;center(e,_t);let d=_t.distanceToSquared(tu.pos);if(e.air)d*=.5;if(d<bd){bd=d;best=e;}}
+    let best=null,bd=1e18;const R2=WEAPON_RANGE*WEAPON_RANGE;   /* turrets + cannons reach WEAPON_RANGE (air targets still preferred, never out of range) */
+    for(const e of ents){if(!e.alive||e.team===team||e.kind==='base'||e.team===null)continue;center(e,_t);let d=_t.distanceToSquared(tu.pos);if(d>R2)continue;if(e.air)d*=.5;if(d<bd){bd=d;best=e;}}
     if(!best){   // idle: swing round to face the enemy side (blue faces -z, red faces +z) and level the barrels
       const idle=team===BLUE?Math.PI:0;let d=idle-tu.head.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));
       tu.head.rotation.y+=d*clamp(dt*1.5,0,1);tu.pitchG.rotation.x*=Math.max(0,1-dt*2);if(tu.rotary)tu.sv=Math.max(0,tu.sv-dt*.8);continue;}
