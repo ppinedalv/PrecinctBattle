@@ -243,7 +243,7 @@ sub('const renderer=new THREE.WebGLRenderer({canvas,antialias:true});\nrenderer.
 sub('moon.castShadow=true;moon.shadow.mapSize.set(2048,2048);', 'moon.castShadow=true;moon.shadow.mapSize.set(1024,1024);')
 # City Night 300 view distance + star sphere .55: now in the desktop file too (lag fix 2026-11-30)
 sub('RQ.f++;if(RQ.f&1)renderer.shadowMap.needsUpdate=true;', 'RQ.f++;if(RQ.f%3===0)renderer.shadowMap.needsUpdate=true;')
-sub('mx=Math.min(devicePixelRatio,1.5);let pr=renderer.getPixelRatio();\n     if(ms>24&&pr>.7)pr=Math.max(.7,pr-.1);',
+sub('mx=Math.min(devicePixelRatio,1.5);let pr=renderer.getPixelRatio();\n     if(ms>24&&pr>1.1)pr=Math.max(1.1,pr-.1);',
     'mx=Math.min(devicePixelRatio,1.4);let pr=renderer.getPixelRatio();\n     if(ms>24&&pr>.75)pr=Math.max(.75,pr-.1);')
 # ...and a pool of headlight on the ground ahead of the player's mech, following it every frame
 sub('updatePlayer(dt,gt);updateHoverHum();', 'updatePlayer(dt,gt);updateHeadPool();updateHoverHum();')
