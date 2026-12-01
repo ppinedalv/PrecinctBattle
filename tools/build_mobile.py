@@ -241,10 +241,7 @@ sub("for(const gs of[glowAt(0xdfeeff,0,0,.72,1.3,pod),glowAt(0xffffff,0,0,.72,.5
 sub('const renderer=new THREE.WebGLRenderer({canvas,antialias:true});\nrenderer.setPixelRatio(Math.min(devicePixelRatio,1.5));',
     "const renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});\nrenderer.setPixelRatio(Math.min(devicePixelRatio,1.2));")
 sub('moon.castShadow=true;moon.shadow.mapSize.set(2048,2048);', 'moon.castShadow=true;moon.shadow.mapSize.set(1024,1024);')
-sub('if(DUSK){camera.far=420;camera.updateProjectionMatrix();}',
-    'if(DUSK){camera.far=420;camera.updateProjectionMatrix();}else{camera.far=300;camera.updateProjectionMatrix();}   /* City Night fog ends at 280 */')
-sub('sky.scale.setScalar(.7);}   /* fits inside the dusk view distance (420) */',
-    'sky.scale.setScalar(.7);}if(!DUSK)sky.scale.setScalar(.55);   /* City Night star sphere (r 500) pulled in to 275 so the 300 view distance does not cut it off */')
+# City Night 300 view distance + star sphere .55: now in the desktop file too (lag fix 2026-11-30)
 sub('RQ.f++;if(RQ.f&1)renderer.shadowMap.needsUpdate=true;', 'RQ.f++;if(RQ.f%3===0)renderer.shadowMap.needsUpdate=true;')
 sub('mx=Math.min(devicePixelRatio,1.5);let pr=renderer.getPixelRatio();\n     if(ms>24&&pr>.7)pr=Math.max(.7,pr-.1);',
     'mx=Math.min(devicePixelRatio,1.4);let pr=renderer.getPixelRatio();\n     if(ms>24&&pr>.75)pr=Math.max(.75,pr-.1);')
