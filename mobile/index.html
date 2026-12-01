@@ -174,7 +174,7 @@ body.playing #buildTag{display:none}
   <div class="tb" id="tMute" data-key="KeyM" data-tap="1">🔊</div>
   <div class="tb" id="tPause" data-key="KeyP" data-tap="1">II</div>
 </div>
-<div id="buildTag">BUILD 1130-2315</div>
+<div id="buildTag">BUILD 1201-0008</div>
 <div id="rotate"><img src="icons/icon-180.png" alt=""><div>TURN YOUR PHONE SIDEWAYS</div></div>
 
 <div id="hud">
@@ -387,6 +387,7 @@ function paintSpots(R,g,X,Z,S){   /* ground: aprons, lots, patio */
   R(F.grocery.x0,F.grocery.z0,F.grocery.x1,F.grocery.z1,'#2c2d31');
   g.fillStyle='#d8d8d0';for(let z=F.grocery.z0+3;z<F.grocery.z1-2;z+=3.2){for(const x0 of[-55,-38]){g.fillRect(X(x0),Z(z),9*S,.16*S);}}
   for(const x of[-46,-29])g.fillRect(X(x)-.08*S,Z(F.grocery.z0+3),.16*S,(F.grocery.z1-F.grocery.z0-5)*S);
+  g.fillStyle='#e8c21a';for(const zs of[F.grocery.z0+1.3,F.grocery.z1-6.3])g.fillRect(X(-60.9),Z(zs),.2*S,5*S);   /* yellow curb paint in front of the storefront cart lines (user 2026-12-01) */
   R(F.donut.x0,F.donut.z0,F.donut.x1,F.donut.z1,'#6a6660');R(F.donut.x0,F.donut.z0+1.5,21.2,F.donut.z1-1.5,'#2c2d31');g.fillStyle='#d8d8d0';for(let i=0;i<=6;i++)g.fillRect(X(16.3),Z(32+i*2.9)-.08*S,4.9*S,.16*S);   /* donut lot: asphalt + 6 stalls facing the shop (user 2026-11-29) */
   R(F.coffee.x0,F.coffee.z0,F.coffee.x0+9,F.coffee.z1,'#8b6f58');g.strokeStyle='rgba(60,40,30,.6)';g.lineWidth=Math.max(1,S*.06);
   for(let x=F.coffee.x0;x<F.coffee.x0+9;x+=1)for(let z=F.coffee.z0;z<F.coffee.z1;z+=1)g.strokeRect(X(x),Z(z),S,S);}
@@ -626,15 +627,37 @@ function buildSpots(){const F=SPOTS;
           else{for(let f=0;f<5;f++)tAdd('matte',LEAF_G[Math.floor(fr()*LEAF_N)],0x3a6a2c,x+(fr()-.5)*1.1,.22,bz+(fr()-.5)*1.2,fr()*3,fr()*3,0,.45,.28,.45);   /* low green foliage */
             const c0=Math.floor(fr()*FL.length);for(let f=0;f<26;f++)tAdd('matte',USPH_S,FL[(c0+(f%3))%FL.length],x+(fr()-.5)*1.4,.36+fr()*.22,bz+(fr()-.5)*1.5,0,0,0,.26,.18,.26);}}}   /* dense blooms, 3 colours per clump */
       for(const lz of[cz-12.6,cz+12.6]){const lx=30;tCyl('metal',0x3a3d42,.12,7,lx,3.5,lz);tBox('metal',0x2a2c30,.5,.25,1.4,lx,7,lz);tBox('glow',0xf4f7ff,.4,.05,1.2,lx,6.86,lz);DUSK_GLOWS.push([lx,6.6,lz,0xf4f7ff,6]);}}}
+  /* nested shopping-cart train (user 2026-12-01): one continuous basket mass with a rib, handle, red grip, legs and 4 wheels per cart;
+     nose at (nx,nz), carts stack away from it along local +x (ry turns local +x to world) */
+  function cartTrain(nx,nz,ry,n,col,hc){const c=Math.cos(ry),s=Math.sin(ry),P=.34,Lb=.9+(n-1)*P,MT=0xc9ced4,DK=0x8c9298,
+      B=(bin,cl,u,y,v,w,h,d)=>tBox(bin,cl,w,h,d,nx+u*c+v*s,y,nz-u*s+v*c,ry);
+    for(const v of[-.28,.28]){B('matte',col,Lb/2,.78,v,Lb,.42,.035);B('metal',MT,Lb/2,1,v*1.04,Lb,.035,.05);B('metal',DK,Lb/2+.05,.16,v*.8,Lb+.1,.04,.04);}
+    B('matte',col,Lb/2,.57,0,Lb,.03,.56);B('matte',col,.02,.76,0,.035,.4,.56);B('matte',col,Lb/2+.1,.25,0,Lb-.2,.025,.44);
+    for(let i=0;i<n;i++){const o=i*P;for(const v of[-.3,.3])B('metal',MT,o+.9,.78,v,.04,.46,.04);for(const v of[-.24,.24])B('metal',DK,o+.93,.58,v,.04,.84,.04);
+      B('metal',MT,o+1,1.04,0,.05,.05,.6);B('matte',hc,o+1,1.04,0,.065,.065,.32);for(const u of[o+.12,o+.85])for(const v of[-.22,.22])B('matte',0x1c1c1e,u,.07,v,.14,.14,.05);}
+    B('matte',col,(n-1)*P+.9,.8,0,.03,.4,.54);}
+  /* covered cart-return corral filling one parking stall: open end at xa (aisle side), white rails, black canopy posts and roof frame, CART RETURN header sign */
+  function cartCorral(xa,xb,zc){const L=xb-xa,W=2.6,xm=(xa+xb)/2,BK=0x1d1e21,RL=0xdfe3e7;
+    for(const x of[xa+.1,xb-.1])for(const z of[zc-W/2,zc+W/2])tBox('matte',BK,.18,3.5,.18,x,1.75,z);
+    for(const z of[zc-W/2,zc+W/2]){for(const y of[.55,1.05])tBox('metal',RL,L-.2,.08,.08,xm,y,z);for(let x=xa+2,k=0;k<3;x+=(L-2)/2,k++)tBox('metal',RL,.09,1.1,.09,x,.55,z);}
+    for(const y of[.55,1.05])tBox('metal',RL,.08,.08,W,xb-.1,y,zc);
+    tBox('matte',0xe9edf0,L+.3,.05,W+.5,xm,3.45,zc);for(const z of[zc-W/2-.25,zc+W/2+.25])tBox('matte',BK,L+.4,.16,.12,xm,3.5,z);
+    for(let x=xa-.15;x<=xb+.16;x+=(L+.3)/5)tBox('matte',BK,.1,.14,W+.5,x,3.52,zc);
+    tBox('matte',BK,.14,.95,W+.6,xa-.2,4,zc);litSign('CART RETURN','#d22a2a','#ffffff',W+.3,.7,xa-.28,4,zc,-Math.PI/2,0);
+    for(const v of[-.62,.62])cartTrain(xb-.35,zc+v,Math.PI,v<0?12:9,0x1f5a36,0xd42a2a);addBlock(xm,zc,L,W+.2,3.6);}
   /* GROCERY STORE + parking lot */
   {const x0=-82,x1=-62,z0=F.grocery.z0+1,z1=F.grocery.z1-1,cz=(z0+z1)/2,h=8;addBlock((x0+x1)/2,cz,x1-x0,z1-z0,h+.5);
     tBox('matte',0xcfc6b2,x1-x0,h,z1-z0,(x0+x1)/2,h/2,cz);tBox('matte',0x2f6a3a,x1-x0+.4,1.2,z1-z0+.4,(x0+x1)/2,h+.1,cz);
     tBox('glow',0xf2f6ff,.06,3,22,x1+.04,1.6,cz);for(let i=-5;i<=5;i++)tBox('metal',0x2a2a2a,.1,3.1,.1,x1+.08,1.6,cz+i*2.1);tBox('matte',0x2f6a3a,1.6,.25,26,x1+.8,3.4,cz);
     litSign('GROCERY','#ffffff','#2f6a3a',14,2.2,x1+.12,6,cz,Math.PI/2,0x7dff9a);for(const dz of[-14.5,14.5])tDoor('glass',x1+.07,0,cz+dz,Math.PI/2,1.3,2.6,2);   /* IN / OUT doors either side of the window */
-    let n=0;for(let z=z0+3.5;z<z1-2;z+=3.2)for(const xc of[-50.5,-33.5]){if(Math.random()<.45)continue;const ry=xc<-40?-Math.PI/2:Math.PI/2;
+    let n=0;for(let z=z0+3.5;z<z1-2;z+=3.2)for(const xc of[-50.5,-33.5]){if(Math.random()<.45||Math.abs(z+1.6-(xc<-40?-45.3:-29.3))<1)continue;   /* corral stalls stay empty */
+      const ry=xc<-40?-Math.PI/2:Math.PI/2;
       DL.cars.push({x:xc+(Math.random()-.5)*.6,z:z+1.6,ry,kind:Math.floor(Math.random()*2.2)%3,col:[0x8a1c1c,0x1d3a66,0xd8d8d2,0x1b1b1e,0x6b6f75,0x2e5a3a][n++%6]});}
     for(const [lx,lz] of[[-46,cz-12],[-46,cz+12],[-25,cz]]){tCyl('metal',0x3a3d42,.15,8,lx,4,lz);tBox('metal',0x2a2c30,1.6,.3,.6,lx,8,lz);tBox('glow',0xf4f7ff,1.4,.05,.5,lx,7.84,lz);DUSK_GLOWS.push([lx,7.6,lz,0xf4f7ff,7]);}
-    tBox('metal',0x9aa0a6,.08,1,6,-58,.5,z0+6);tBox('metal',0x9aa0a6,.08,1,6,-56.6,.5,z0+6);for(let i=0;i<5;i++)tBox('metal',0xb8bec6,.9,.8,1,-57.3,.6,z0+3.6+i*1.1);}
+    /* SHOPPING CARTS (user 2026-12-01, replaces the old grey box rack): grey carts lined along the storefront either side of the doors, two covered CART RETURN corrals in the lot */
+    for(const [zs,dir] of[[z0+.4,1],[z1-.4,-1]]){const ze=zs+dir*4.9,zm=(zs+ze)/2;cartTrain(-61.6,zs,dir>0?-Math.PI/2:Math.PI/2,12,0x8f969d,0xd42a2a);
+      for(const y of[.5,.95])tBox('metal',0xb9bfc6,.06,.06,5,-61,y,zm);for(const z of[zs,zm,ze])tBox('metal',0xb9bfc6,.07,1,.07,-61,.5,z);addBlock(-61.45,zm,1.1,5.2,1.1);}
+    cartCorral(-54.4,-46.6,-45.3);cartCorral(-37.4,-29.6,-29.3);}
   /* DONUT SHOP: giant donut on the roof */
   {const x0=22,x1=33,z0=F.donut.z0+2,z1=F.donut.z1-2,cz=(z0+z1)/2,h=4.6;addBlock((x0+x1)/2,cz,x1-x0,z1-z0,h);
     tBox('matte',0xf4e6ea,x1-x0,h,z1-z0,(x0+x1)/2,h/2,cz);for(let i=0;i<6;i++)tBox('matte',0xe86a9e,.08,h*.4,1.3,x0-.05,h*.72,z0+1.2+i*3.2);
@@ -5852,7 +5875,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll
 document.addEventListener('gesturestart',e=>e.preventDefault());
 window.__pb={get player(){return player},get yaw(){return yaw},get pitch(){return pitch},get keys(){return keys},get started(){return started},get over(){return over},hit:a=>damage(player,a,RED,false,true),get paused(){return paused},get scene(){return scene},get pool(){return HEAD_POOL}};   // read-only test hook
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
-function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1130-2315'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
+function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1201-0008'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});checkUpdate();
 }
 </script>
