@@ -1114,9 +1114,9 @@ function buildShop(S,face,wall,draw){   /* flat-roof corner store, front facing 
 function inasalSignCanvas(){const c=document.createElement('canvas');c.width=1024;c.height=512;const g=c.getContext('2d');
   g.fillStyle='#1d7a34';g.fillRect(0,0,1024,512);g.fillStyle='#111';g.fillRect(34,34,956,444);g.fillStyle='#ffe61a';g.fillRect(44,44,936,424);
   g.fillStyle='#111';g.font='bold 92px Arial';g.textBaseline='alphabetic';g.fillText('Mang',150,190);
-  const L='INASAR';g.font='900 230px Impact,"Arial Black",Arial';let x=120;g.lineJoin='round';
+  const L='INASAL';g.font='900 230px Impact,"Arial Black",Arial';let x=120;g.lineJoin='round';
   for(let i=0;i<L.length;i++){const w=g.measureText(L[i]).width;g.save();g.translate(x+w/2,400);g.rotate((i%2?.07:-.06));g.scale(1,1+(i%3)*.06);
-    g.lineWidth=22;g.strokeStyle='#111';g.strokeText(L[i],-w/2,0);g.fillStyle='#e3202a';g.fillText(L[i],-w/2,0);g.restore();x+=w*.97;}
+    g.fillStyle='#1a1a1a';for(let k=1;k<=14;k++)g.fillText(L[i],-w/2+k*1.3,k*1.1);g.lineWidth=10;g.strokeStyle='#5a0d0d';g.strokeText(L[i],-w/2,0);g.fillStyle='#e3202a';g.fillText(L[i],-w/2,0);g.restore();x+=w*.97;}
   return c;}
 function buildInasal(){const S=SMOKE,cx=(S.x0+S.x1)/2,cz=(S.z0+S.z1)/2,d=S.x1-S.x0,w=S.z1-S.z0,h=5.6,fx=S.x1,BR=0x3a2820,SL=0x24170f,WD=0x8a5a32,WH=0xf2f2ee;
   addBlock(cx,cz,d,w,h+.6);tBox('matte',BR,d,h,w,cx,h/2,cz);
@@ -1133,7 +1133,7 @@ function buildInasal(){const S=SMOKE,cx=(S.x0+S.x1)/2,cz=(S.z0+S.z1)/2,d=S.x1-S.
    for(let z=S.z0+1.5;z<S.z1;z+=4.1){tCyl('glow',0xfff0d0,.16,.03,fx+1,h+.23,z);DUSK_GLOWS.push([fx+1,h,z,0xffe8c0,1.3]);}
    for(let x=S.x0+2;x<fx;x+=4.5){tCyl('glow',0xfff0d0,.16,.03,x,h+.23,S.z1+.45);DUSK_GLOWS.push([x,h,S.z1+.45,0xffe8c0,1.3]);}}
   {const c=inasalSignCanvas();for(const [y] of[[h+2.1]]){tBox('metal',0x2a2a2a,.15,1.4,.15,fx-.3,h+1.1,cz-2.2);tBox('metal',0x2a2a2a,.15,1.4,.15,fx-.3,h+1.1,cz+2.2);cvPlane(c,6,3,fx-.2,y,cz,Math.PI/2);}
-   DUSK_GLOWS.push([fx+.6,h+2.1,cz,0xfff27a,6]);}   /* Mang INASAR sign on the roof edge */
+   DUSK_GLOWS.push([fx+.6,h+2.1,cz,0xfff27a,6]);}   /* Mang INASAL sign on the roof edge */
   {const c=document.createElement('canvas');c.width=1024;c.height=128;const g=c.getContext('2d');g.font='900 96px "Arial Black",Arial';g.textAlign='center';g.textBaseline='middle';g.shadowColor='#fff';g.shadowBlur=14;g.fillStyle='#fff';g.fillText('DELIVERY PICK-UP',512,68);
    cvPlane(c,6.4,.8,cx+2,3.6,S.z1+.07,0);tBox('glow',0xffe6bc,2,1.5,.05,cx+2,1.9,S.z1+.05);tBox('metal',0x111111,2.2,1.7,.03,cx+2,1.9,S.z1+.03);tBox('matte',0x111,.06,1.5,.08,cx+2,1.9,S.z1+.08);}   /* side pick-up window */
   {const px=-14,pz=S.z0-1.8,ry=3*Math.PI/4,   /* other front corner, clear of the traffic light (user 2026-12-01) */nx=Math.sin(ry),nz=Math.cos(ry);addBlock(px,pz,.9,.9,17);   /* tall corner pole sign + Drive-Thru */
