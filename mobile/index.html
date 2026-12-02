@@ -174,7 +174,7 @@ body.playing #buildTag{display:none}
   <div class="tb" id="tMute" data-key="KeyM" data-tap="1">🔊</div>
   <div class="tb" id="tPause" data-key="KeyP" data-tap="1">II</div>
 </div>
-<div id="buildTag">BUILD 1201-2333</div>
+<div id="buildTag">BUILD 1201-2352</div>
 <div id="rotate"><img src="icons/icon-180.png" alt=""><div>TURN YOUR PHONE SIDEWAYS</div></div>
 
 <div id="hud">
@@ -767,7 +767,7 @@ function duskLayout(){if(DL)return DL;const _dn=SPOTS.donut;SPOTS.donut=DONUT_OL
     for(let z=TOWN_Z0+20;z<192;z+=dr(30,42)){const x=s.x+(drand()<.5?-2.6:2.6);if(!nearEW(z,6))DL.manholes.push({x,z});}}
   for(const s of DUSK_EW){for(let x=-190;x<190;x+=dr(34,46)){const side=drand()<.5?-1:1,z=s.z+side*(s.w/2+1.1);if(!nearNS(x,5)&&!duskReserved(x-.5,z-.5,x+.5,z+.5))DL.hydrants.push({x,z});}
     for(let x=-188;x<188;x+=dr(30,42)){if(!nearNS(x,6))DL.manholes.push({x,z:s.z+(drand()<.5?-2.6:2.6)});}}
-  for(const side of[-1,1])for(let z=-112;z<142;z+=26){if(nearEW(z,4))continue;DL.lamps.push({x:side*(10+1.3),z,ry:side>0?-Math.PI/2:Math.PI/2});}
+  for(const side of[-1,1])for(let z=-112;z<142;z+=26){if(nearEW(z,4)||(side<0&&z>SMOKE.z0-3&&z<SMOKE.z1+3))continue;DL.lamps.push({x:side*(10+1.3),z,ry:side>0?-Math.PI/2:Math.PI/2});}
   for(const s of DUSK_EW)for(let x=-180;x<=180;x+=45){if(nearNS(x,5))continue;for(const side of[-1,1])DL.lamps.push({x:x+side*4,z:s.z+side*(s.w/2+1.3),ry:side>0?Math.PI:0});}
   for(const e of DUSK_EW){
     for(const s of DUSK_NS){if(s.x===0){DL.tlights.push({x:s.x,z:e.z,hw:s.w/2,hz:e.w/2});continue;}
@@ -853,7 +853,7 @@ function duskGroundTex(){const L=duskLayout(),N=BIGTEX?4096:2048,W=Math.max(HALF
     for(let i=0;i<8;i++){const x=-34.85+i*2.9;g.fillRect(X(x)-.08*S,Z(139.5),.16*S,6.5*S);g.fillRect(X(x)-.08*S,Z(156.5),.16*S,7*S);}
     for(const [x0,x1] of[[-54,-45.6],[-42.4,-35.6]])R(x0,138.4,x1,144.6,'#3f5e30');
     R(-45.6,138,-42.4,146,'#a8a49a');R(-52,144.6,-36,146,'#a8a49a');R(-36,146,-35,164.7,'#a8a49a');}
-  R(LIQUOR.x0-1,LIQUOR.z0-1,LIQUOR.x1+1,LIQUOR.z1+1,'#3d3c3a');R(SMOKE.x0-1,SMOKE.z0-1,SMOKE.x1+1,SMOKE.z1+1,'#3d3c3a');
+  R(LIQUOR.x0-1,LIQUOR.z0-1,LIQUOR.x1+1,LIQUOR.z1+1,'#3d3c3a');R(SMOKE.x0-1,SMOKE.z0-1,SMOKE.x1+1,SMOKE.z1+1,'#3d3c3a');for(const zc of[SMOKE.z0-1,SMOKE.z1+.65])for(let x=SMOKE.x0-1,i=0;x<SMOKE.x1+1;x+=.6,i++){g.fillStyle=i%2?'#151515':'#e8c21a';g.fillRect(X(x),Z(zc),.6*S,.35*S);}   /* yellow/black curb (Mang Inasal, user 2026-12-01) */
   const asphalt=(x0,z0,x1,z1)=>{R(x0,z0,x1,z1,'#2a2b2f');};   /* smooth, no speckles (user 2026-11-26) */
   for(const s of DUSK_NS)asphalt(s.x-s.w/2,nz0(s),s.x+s.w/2,H);
   for(const s of DUSK_EW)asphalt(-W,s.z-s.w/2,W,s.z+s.w/2);
@@ -1195,6 +1195,37 @@ function buildShop(S,face,wall,draw){   /* flat-roof corner store, front facing 
     for(let j=0;j<4;j++)tBox('metal',0x1a1a1c,w*.63,.06,.1,0,.75+j*.75,fz-.06);
     tDoor('glass',w*.38,.1,fz-.02,Math.PI,1.3,2.35);tBox('matte',0x2f2d2a,w*.95,.5,.6,0,3.55,fz-.3);
     draw(fz,w,d,h);});}
+function inasalSignCanvas(){const c=document.createElement('canvas');c.width=1024;c.height=512;const g=c.getContext('2d');
+  g.fillStyle='#1d7a34';g.fillRect(0,0,1024,512);g.fillStyle='#111';g.fillRect(34,34,956,444);g.fillStyle='#ffe61a';g.fillRect(44,44,936,424);
+  g.fillStyle='#111';g.font='bold 92px Arial';g.textBaseline='alphabetic';g.fillText('Mang',150,190);
+  const L='INASAR';g.font='900 230px Impact,"Arial Black",Arial';let x=120;g.lineJoin='round';
+  for(let i=0;i<L.length;i++){const w=g.measureText(L[i]).width;g.save();g.translate(x+w/2,400);g.rotate((i%2?.07:-.06));g.scale(1,1+(i%3)*.06);
+    g.lineWidth=22;g.strokeStyle='#111';g.strokeText(L[i],-w/2,0);g.fillStyle='#e3202a';g.fillText(L[i],-w/2,0);g.restore();x+=w*.97;}
+  return c;}
+function buildInasal(){const S=SMOKE,cx=(S.x0+S.x1)/2,cz=(S.z0+S.z1)/2,d=S.x1-S.x0,w=S.z1-S.z0,h=5.6,fx=S.x1,BR=0x3a2820,SL=0x24170f,WD=0x8a5a32,WH=0xf2f2ee;
+  addBlock(cx,cz,d,w,h+.6);tBox('matte',BR,d,h,w,cx,h/2,cz);
+  for(let y=.3;y<h-.1;y+=.3){tBox('matte',SL,d,.05,.04,cx,y,S.z1+.02);tBox('matte',SL,d,.05,.04,cx,y,S.z0-.02);tBox('matte',SL,.04,.05,w,S.x0-.02,y,cz);   /* horizontal wood slats */
+    for(const [za,zb] of[[S.z0,cz-6.9],[cz+6.9,S.z1]])tBox('matte',SL,.04,.05,zb-za,fx+.02,y,(za+zb)/2);}
+  const gw=w*.62;tBox('matte',WH,.08,h,13.9,fx+.04,h/2,cz);   /* white storefront wall */
+  tBox('glow',0xffe6bc,.06,2.6,gw,fx+.1,1.9,cz);for(let k=-3;k<=3;k++)tBox('matte',WD,.16,4.5,.24,fx+.16,2.25,cz+k*gw/6);   /* glass + wood posts */
+  tBox('matte',WD,.14,.14,13.9,fx+.15,3.35,cz);tBox('matte',WD,.14,.14,13.9,fx+.15,4.5,cz);
+  for(let z=cz-6.6;z<=cz+6.6;z+=.95){tBox('matte',WD,.05,1.45,.07,fx+.15,3.92,z,0,.72);tBox('matte',WD,.05,1.45,.07,fx+.15,3.92,z,0,-.72);}   /* diamond lattice band */
+  tDoor('glass',fx+.16,0,cz+5,Math.PI/2,1.2,2.5,2);
+  {const rx0=S.x0-.8,rx1=fx+1.9,rz0=S.z0-.8,rz1=S.z1+.8,rcx=(rx0+rx1)/2,rcz=(rz0+rz1)/2;   /* big white overhanging roof, thick fascia, soffit downlights */
+   tBox('matte',WH,rx1-rx0,.4,rz1-rz0,rcx,h+.5,rcz);tBox('matte',0xdcdcd6,rx1-rx0-.2,.06,rz1-rz0-.2,rcx,h+.27,rcz);
+   tBox('matte',WH,.3,1,rz1-rz0+.3,rx1,h+.45,rcz);tBox('matte',WH,.3,1,rz1-rz0+.3,rx0,h+.45,rcz);tBox('matte',WH,rx1-rx0,1,.3,rcx,h+.45,rz0);tBox('matte',WH,rx1-rx0,1,.3,rcx,h+.45,rz1);
+   for(let z=S.z0+1.5;z<S.z1;z+=4.1){tCyl('glow',0xfff0d0,.16,.03,fx+1,h+.23,z);DUSK_GLOWS.push([fx+1,h,z,0xffe8c0,1.3]);}
+   for(let x=S.x0+2;x<fx;x+=4.5){tCyl('glow',0xfff0d0,.16,.03,x,h+.23,S.z1+.45);DUSK_GLOWS.push([x,h,S.z1+.45,0xffe8c0,1.3]);}}
+  {const c=inasalSignCanvas();for(const [y] of[[h+2.1]]){tBox('metal',0x2a2a2a,.15,1.4,.15,fx-.3,h+1.1,cz-2.2);tBox('metal',0x2a2a2a,.15,1.4,.15,fx-.3,h+1.1,cz+2.2);cvPlane(c,6,3,fx-.2,y,cz,Math.PI/2);}
+   DUSK_GLOWS.push([fx+.6,h+2.1,cz,0xfff27a,6]);}   /* Mang INASAR sign on the roof edge */
+  {const c=document.createElement('canvas');c.width=1024;c.height=128;const g=c.getContext('2d');g.font='900 96px "Arial Black",Arial';g.textAlign='center';g.textBaseline='middle';g.shadowColor='#fff';g.shadowBlur=14;g.fillStyle='#fff';g.fillText('DELIVERY PICK-UP',512,68);
+   cvPlane(c,6.4,.8,cx+2,3.6,S.z1+.07,0);tBox('glow',0xffe6bc,2,1.5,.05,cx+2,1.9,S.z1+.05);tBox('metal',0x111111,2.2,1.7,.03,cx+2,1.9,S.z1+.03);tBox('matte',0x111,.06,1.5,.08,cx+2,1.9,S.z1+.08);}   /* side pick-up window */
+  {const px=-14,pz=S.z0-1.8,ry=3*Math.PI/4,   /* other front corner, clear of the traffic light (user 2026-12-01) */nx=Math.sin(ry),nz=Math.cos(ry);addBlock(px,pz,.9,.9,17);   /* tall corner pole sign + Drive-Thru */
+   tCyl('matte',0x8e8e8a,.32,16,px,8,pz);for(const y of[4,8,12])tCyl('metal',0x3a3a3a,.4,.25,px,y,pz);tCyl('matte',0x777772,.6,.5,px,.25,pz);
+   tBox('matte',0x1d7a34,7.4,3.7,.5,px,17.6,pz,ry);const c=inasalSignCanvas();for(const sd of[1,-1])cvPlane(c,7.2,3.5,px+nx*.27*sd,17.6,pz+nz*.27*sd,sd>0?ry:ry+Math.PI);
+   tBox('matte',0x2a2a2c,5.2,1.1,.36,px,15.1,pz,ry);const d2=document.createElement('canvas');d2.width=1024;d2.height=216;{const g=d2.getContext('2d');g.fillStyle='#2a2a2c';g.fillRect(0,0,1024,216);g.strokeStyle='#888';g.lineWidth=8;g.strokeRect(6,6,1012,204);g.fillStyle='#fff';g.font='bold 130px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText('Drive-Thru',512,112);}
+   for(const sd of[1,-1])cvPlane(d2,5,1,px+nx*.19*sd,15.1,pz+nz*.19*sd,sd>0?ry:ry+Math.PI);
+   DUSK_GLOWS.push([px+nx*.9,17.6,pz+nz*.9,0xfff27a,9],[px-nx*.9,17.6,pz-nz*.9,0xfff27a,9]);}}
 function buildDuskTown(){const L=duskLayout(),root=new THREE.Group();scene.add(root);root.userData.noAir=true;
   for(const h of L.houses){tHouse(h);const along=h.face===0||h.face===Math.PI;addBlock(h.x,h.z,(along?h.w:h.d)+.6,(along?h.d:h.w)+1.1,.5+h.h1+h.rh*.9);}
   for(const t of L.trees)tTree(t.x,t.z,t.s,t.kind);
@@ -1215,13 +1246,11 @@ function buildDuskTown(){const L=duskLayout(),root=new THREE.Group();scene.add(r
     o.position.set(LIQUOR.x0-.2,2.6,(LIQUOR.z0+LIQUOR.z1)/2+4.6);o.rotation.y=-Math.PI/2;scene.add(o);DUSK_DYN.neon.push({m:o.material,base:1,ph:2});
     DUSK_GLOWS.push([LIQUOR.x0-1,5.4,(LIQUOR.z0+LIQUOR.z1)/2,0xff2a6a,13],[LIQUOR.x0-1,2.6,(LIQUOR.z0+LIQUOR.z1)/2+4.6,0x3dd2ff,5]);}
   /* smoke shop: lit sign board + graffiti on the side and back walls */
-  buildShop(SMOKE,-Math.PI/2,0x857e72,(fz,w,d,h)=>{});
-  { const sg=new THREE.Mesh(new THREE.PlaneGeometry(10,1.5),new THREE.MeshBasicMaterial({map:signTex((g,W,H)=>{g.fillStyle='#120f14';g.fillRect(0,0,W,H);g.font='900 54px Arial Black,Arial';g.textAlign='center';g.textBaseline='middle';g.shadowColor='#7cff4a';g.shadowBlur=18;g.fillStyle='#b8ff8a';g.fillText('SMOKE SHOP',W/2,H/2+3,W-56);})}));
-    sg.position.set(SMOKE.x1+.36,5.5,(SMOKE.z0+SMOKE.z1)/2);sg.rotation.y=Math.PI/2;scene.add(sg);DUSK_GLOWS.push([SMOKE.x1+1,5.5,(SMOKE.z0+SMOKE.z1)/2,0x7cff4a,9]);
+  buildInasal();   /* MANG INASAL drive-thru replaces the smoke shop + its sign (user 2026-12-01) */
+  {
     const wl=SMOKE.z1-SMOKE.z0,dp=SMOKE.x1-SMOKE.x0;
     const gm=(seed,st,W,Hh,x,y,z,ry)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(W,Hh),new THREE.MeshStandardMaterial({map:graffitiTex(seed,st),roughness:.85,metalness:0,polygonOffset:true,polygonOffsetFactor:-2}));m.position.set(x,y,z);m.rotation.y=ry;m.receiveShadow=true;m.userData.noAir=true;scene.add(m);};
-    gm(1234,0,dp,6.2,(SMOKE.x0+SMOKE.x1)/2,3.15,SMOKE.z0-.04,Math.PI);gm(98765,3,dp,6.2,(SMOKE.x0+SMOKE.x1)/2,3.15,SMOKE.z1+.04,0);gm(55555,1,wl,6.2,SMOKE.x0-.04,3.15,(SMOKE.z0+SMOKE.z1)/2,-Math.PI/2);
-    gm(4321,2,(LIQUOR.x1-LIQUOR.x0)*.95,5.6,(LIQUOR.x0+LIQUOR.x1)/2,2.9,LIQUOR.z0-.06,Math.PI);gm(777,0,(LIQUOR.x1-LIQUOR.x0)*.95,5.6,(LIQUOR.x0+LIQUOR.x1)/2,2.9,LIQUOR.z1+.06,0);
+        gm(4321,2,(LIQUOR.x1-LIQUOR.x0)*.95,5.6,(LIQUOR.x0+LIQUOR.x1)/2,2.9,LIQUOR.z0-.06,Math.PI);gm(777,0,(LIQUOR.x1-LIQUOR.x0)*.95,5.6,(LIQUOR.x0+LIQUOR.x1)/2,2.9,LIQUOR.z1+.06,0);
     /* graffiti moved off the compound wall onto the grocery, donut shop and gas station mini-mart (user 2026-11-26) */
     {const G=SPOTS.grocery,gz0=G.z0+1,gz1=G.z1-1;gm(2468,1,18,6.4,-72,3.4,gz1+.05,0);gm(1357,3,18,6.4,-72,3.4,gz0-.05,Math.PI);gm(8642,2,30,6.4,-82.05,3.4,(gz0+gz1)/2,-Math.PI/2);}
     {const D=SPOTS.donut,dz0=D.z0+2,dz1=D.z1-2;donutArt(3.8,27.5,2.3,dz1+.06,0);donutArt(3.8,27.5,2.3,dz0-.06,Math.PI);donutArt(3.8,33.06,2.3,(dz0+dz1)/2-4.5,Math.PI/2);donutArt(3.8,33.06,2.3,(dz0+dz1)/2+4.5,Math.PI/2);   /* donut paintings replace the graffiti on the donut shop (user 2026-12-01) */}
@@ -5912,7 +5941,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll
 document.addEventListener('gesturestart',e=>e.preventDefault());
 window.__pb={get player(){return player},get yaw(){return yaw},get pitch(){return pitch},get keys(){return keys},get started(){return started},get over(){return over},hit:a=>damage(player,a,RED,false,true),get paused(){return paused},get scene(){return scene},get pool(){return HEAD_POOL}};   // read-only test hook
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
-function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1201-2333'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
+function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1201-2352'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});checkUpdate();
 }
 </script>
