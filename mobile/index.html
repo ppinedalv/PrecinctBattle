@@ -174,7 +174,7 @@ body.playing #buildTag{display:none}
   <div class="tb" id="tMute" data-key="KeyM" data-tap="1">🔊</div>
   <div class="tb" id="tPause" data-key="KeyP" data-tap="1">II</div>
 </div>
-<div id="buildTag">BUILD 1201-2322</div>
+<div id="buildTag">BUILD 1201-2333</div>
 <div id="rotate"><img src="icons/icon-180.png" alt=""><div>TURN YOUR PHONE SIDEWAYS</div></div>
 
 <div id="hud">
@@ -3517,7 +3517,7 @@ function buildMech(team){
   part(boxGeo(.14,.06,.4),m.dark,0,1.3,.2,torso);
   for(const x of[-.3,.3]){const f=glowAt(x<0?0xff3030:0x3a6cff,x,1.32,.2,0,torso);siren.flares.push(f);}
   siren.light=new THREE.PointLight(0xff2020,0,11,1.6);siren.light.position.set(0,1.7,.2);torso.add(siren.light);
-  part(cylG(.025,.025,1.2,6),m.metal,.55,1.43,-.4,torso);glowAt(0xff4040,.55,2.05,-.4,.5,torso);
+  /* antenna pole + red tip glow removed (user 2026-12-01) */
   part(sphG(.17),m.glass,-.55,.88,-.4,torso);
   if(team===RED)for(const s of[-1,1])part(taperGeo(.14,.9,.3,.2,.4,-.25),m.acc,s*.55,1.45,-.3,torso,-.35,0,s*.25);
   // back armor fins
@@ -4726,10 +4726,10 @@ let SHATTER_MATS=null;
 function addShopWin(px,nx,cz,width,y,h,panels){const pw=width/panels;for(let i=0;i<panels;i++)SHOP_WINS.push({px,nx,z:cz-width/2+pw*(i+.5),y,w:pw,h,broken:false});}
 function initShopWins(){if(!DUSK||SHOP_WINS.length)return;const F=SPOTS;
   addShopWin(-62+.04,1,(F.grocery.z0+F.grocery.z1)/2,22,1.6,3,11);addShopWin(-38+.04,1,95,12,1.7,2.4,6);
-  addShopWin(22-.04,-1,(F.donut.z0+F.donut.z1)/2,8,1.4,2.2,4);addShopWin(23-.04,-1,(F.coffee.z0+F.coffee.z1)/2+.3,12.6,1.6,2.6,6);
+  addShopWin(22-.04,-1,(F.donut.z0+F.donut.z1)/2,8,1.4,2.2,4);addShopWin(23-.04,-1,(F.coffee.z0+F.coffee.z1)/2+.3,12.6,1.6,2.6,6);addShopWin(23-.04,-1,(F.coffee.z0+F.coffee.z1)/2+.3,12.6,6.4,2.8,6);   /* NUAN 2nd floor breaks too (user 2026-12-01) */
   for(const [S,nx] of[[LIQUOR,-1],[SMOKE,1]]){const cx=(S.x0+S.x1)/2,d=S.x1-S.x0,w=S.z1-S.z0;addShopWin(cx+nx*(d/2+.05),nx,(S.z0+S.z1)/2,w*.62,1.9,2.6,9);}}
 /* broken glass on the ground in front of each shattered window (user 2026-11-27): jagged flat shards, one instanced draw call */
-const SHARD_N=1100;let SHARDS=null,shardI=0;
+const SHARD_N=3600;let SHARDS=null,shardI=0;
 function shardMesh(){if(SHARDS)return SHARDS;const g=new THREE.BufferGeometry(),P=[];
   const tri=(a,b,c)=>P.push(a[0],0,a[1],b[0],0,b[1],c[0],0,c[1]);
   tri([-.5,-.3],[.5,-.45],[.1,.55]);tri([.5,-.45],[.45,.2],[.1,.55]);tri([-.5,-.3],[.1,.55],[-.35,.35]);   /* irregular 5-sided shard, flat on the ground */
@@ -4737,8 +4737,8 @@ function shardMesh(){if(SHARDS)return SHARDS;const g=new THREE.BufferGeometry(),
   SHARDS=new THREE.InstancedMesh(g,new THREE.MeshStandardMaterial({color:0xcfe6ff,metalness:.7,roughness:.06,transparent:true,opacity:.8,side:THREE.DoubleSide,envMap:envTex(),depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}),SHARD_N);
   SHARDS.frustumCulled=false;SHARDS.userData.noAir=true;SHARDS.instanceMatrix.setUsage(THREE.DynamicDrawUsage);for(let i=0;i<SHARD_N;i++)SHARDS.setMatrixAt(i,_Z0);scene.add(SHARDS);return SHARDS;}
 const _shm=new THREE.Matrix4(),_shq=new THREE.Quaternion(),_she=new THREE.Euler(),_shp=new THREE.Vector3(),_shs=new THREE.Vector3();
-function scatterShards(W){const M=shardMesh(),n=16+Math.floor(Math.random()*10);
-  for(let k=0;k<n;k++){const out=Math.pow(Math.random(),1.6)*2.2+.1,z=W.z+(Math.random()-.5)*(W.w+.5),sz=rand(.06,.26)*(out<.8?1.2:.85);   /* most pieces land close to the wall, a few skid farther */
+function scatterShards(W){const M=shardMesh(),n=45+Math.floor(Math.random()*20),fall=1+Math.max(0,W.y-2)*.3;   /* more glass (user 2026-12-01); upper-floor panes spread farther as they fall */
+  for(let k=0;k<n;k++){const out=(Math.pow(Math.random(),1.6)*2.2+.1)*fall,z=W.z+(Math.random()-.5)*(W.w+.5),sz=rand(.06,.26)*(out<.8?1.2:.85);   /* most pieces land close to the wall, a few skid farther */
     _shp.set(W.px+W.nx*out,.035+Math.random()*.01,z);_she.set(rand(-.08,.08),Math.random()*6.283,rand(-.08,.08));_shq.setFromEuler(_she);_shs.set(sz*rand(.6,1.4),1,sz*rand(.6,1.4));
     _shm.compose(_shp,_shq,_shs);M.setMatrixAt(shardI++%SHARD_N,_shm);}
   M.instanceMatrix.needsUpdate=true;}
@@ -5912,7 +5912,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll
 document.addEventListener('gesturestart',e=>e.preventDefault());
 window.__pb={get player(){return player},get yaw(){return yaw},get pitch(){return pitch},get keys(){return keys},get started(){return started},get over(){return over},hit:a=>damage(player,a,RED,false,true),get paused(){return paused},get scene(){return scene},get pool(){return HEAD_POOL}};   // read-only test hook
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
-function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1201-2322'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
+function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1201-2333'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});checkUpdate();
 }
 </script>
