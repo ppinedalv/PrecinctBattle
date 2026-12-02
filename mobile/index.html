@@ -1250,7 +1250,7 @@ function buildDuskTown(){const L=duskLayout(),root=new THREE.Group();scene.add(r
   {
     const wl=SMOKE.z1-SMOKE.z0,dp=SMOKE.x1-SMOKE.x0;
     const gm=(seed,st,W,Hh,x,y,z,ry)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(W,Hh),new THREE.MeshStandardMaterial({map:graffitiTex(seed,st),roughness:.85,metalness:0,polygonOffset:true,polygonOffsetFactor:-2}));m.position.set(x,y,z);m.rotation.y=ry;m.receiveShadow=true;m.userData.noAir=true;scene.add(m);};
-        gm(4321,2,(LIQUOR.x1-LIQUOR.x0)*.95,5.6,(LIQUOR.x0+LIQUOR.x1)/2,2.9,LIQUOR.z0-.06,Math.PI);gm(777,0,(LIQUOR.x1-LIQUOR.x0)*.95,5.6,(LIQUOR.x0+LIQUOR.x1)/2,2.9,LIQUOR.z1+.06,0);
+    gm(4321,2,(LIQUOR.x1-LIQUOR.x0)*.95,5.6,(LIQUOR.x0+LIQUOR.x1)/2,2.9,LIQUOR.z0-.06,Math.PI);gm(777,0,(LIQUOR.x1-LIQUOR.x0)*.95,5.6,(LIQUOR.x0+LIQUOR.x1)/2,2.9,LIQUOR.z1+.06,0);
     /* graffiti moved off the compound wall onto the grocery, donut shop and gas station mini-mart (user 2026-11-26) */
     {const G=SPOTS.grocery,gz0=G.z0+1,gz1=G.z1-1;gm(2468,1,18,6.4,-72,3.4,gz1+.05,0);gm(1357,3,18,6.4,-72,3.4,gz0-.05,Math.PI);gm(8642,2,30,6.4,-82.05,3.4,(gz0+gz1)/2,-Math.PI/2);}
     {const D=SPOTS.donut,dz0=D.z0+2,dz1=D.z1-2;donutArt(3.8,27.5,2.3,dz1+.06,0);donutArt(3.8,27.5,2.3,dz0-.06,Math.PI);donutArt(3.8,33.06,2.3,(dz0+dz1)/2-4.5,Math.PI/2);donutArt(3.8,33.06,2.3,(dz0+dz1)/2+4.5,Math.PI/2);   /* donut paintings replace the graffiti on the donut shop (user 2026-12-01) */}
