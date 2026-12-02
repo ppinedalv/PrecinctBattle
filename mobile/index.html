@@ -174,7 +174,7 @@ body.playing #buildTag{display:none}
   <div class="tb" id="tMute" data-key="KeyM" data-tap="1">🔊</div>
   <div class="tb" id="tPause" data-key="KeyP" data-tap="1">II</div>
 </div>
-<div id="buildTag">BUILD 1201-2355</div>
+<div id="buildTag">BUILD 1201-2357</div>
 <div id="rotate"><img src="icons/icon-180.png" alt=""><div>TURN YOUR PHONE SIDEWAYS</div></div>
 
 <div id="hud">
@@ -1206,8 +1206,8 @@ function buildInasal(){const S=SMOKE,cx=(S.x0+S.x1)/2,cz=(S.z0+S.z1)/2,d=S.x1-S.
   addBlock(cx,cz,d,w,h+.6);tBox('matte',BR,d,h,w,cx,h/2,cz);
   for(let y=.3;y<h-.1;y+=.3){tBox('matte',SL,d,.05,.04,cx,y,S.z1+.02);tBox('matte',SL,d,.05,.04,cx,y,S.z0-.02);tBox('matte',SL,.04,.05,w,S.x0-.02,y,cz);   /* horizontal wood slats */
     for(const [za,zb] of[[S.z0,cz-6.9],[cz+6.9,S.z1]])tBox('matte',SL,.04,.05,zb-za,fx+.02,y,(za+zb)/2);}
-  const gw=w*.62;tBox('matte',WH,.08,h,13.9,fx+.04,h/2,cz);   /* white storefront wall */
-  tBox('glow',0xffe6bc,.06,2.6,gw,fx+.1,1.9,cz);for(let k=-3;k<=3;k++)tBox('matte',WD,.16,4.5,.24,fx+.16,2.25,cz+k*gw/6);   /* glass + wood posts */
+  const gw=w*.62;tBox('matte',WH,.08,h,13.9,fx-.03,h/2,cz);   /* white storefront wall */
+  tBox('glow',0xffe6bc,.06,2.6,gw,fx+.04,1.9,cz);   /* glass sits behind the shattered-pane layer (fx+.12) so broken holes show */for(let k=-3;k<=3;k++)tBox('matte',WD,.16,4.5,.24,fx+.16,2.25,cz+k*gw/6);   /* glass + wood posts */
   tBox('matte',WD,.14,.14,13.9,fx+.15,3.35,cz);tBox('matte',WD,.14,.14,13.9,fx+.15,4.5,cz);
   for(let z=cz-6.6;z<=cz+6.6;z+=.95){tBox('matte',WD,.05,1.45,.07,fx+.15,3.92,z,0,.72);tBox('matte',WD,.05,1.45,.07,fx+.15,3.92,z,0,-.72);}   /* diamond lattice band */
   tDoor('glass',fx+.16,0,cz+5,Math.PI/2,1.2,2.5,2);
@@ -5941,7 +5941,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll
 document.addEventListener('gesturestart',e=>e.preventDefault());
 window.__pb={get player(){return player},get yaw(){return yaw},get pitch(){return pitch},get keys(){return keys},get started(){return started},get over(){return over},hit:a=>damage(player,a,RED,false,true),get paused(){return paused},get scene(){return scene},get pool(){return HEAD_POOL}};   // read-only test hook
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
-function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1201-2355'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
+function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1201-2357'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});checkUpdate();
 }
 </script>

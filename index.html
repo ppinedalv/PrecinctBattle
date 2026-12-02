@@ -1122,8 +1122,8 @@ function buildInasal(){const S=SMOKE,cx=(S.x0+S.x1)/2,cz=(S.z0+S.z1)/2,d=S.x1-S.
   addBlock(cx,cz,d,w,h+.6);tBox('matte',BR,d,h,w,cx,h/2,cz);
   for(let y=.3;y<h-.1;y+=.3){tBox('matte',SL,d,.05,.04,cx,y,S.z1+.02);tBox('matte',SL,d,.05,.04,cx,y,S.z0-.02);tBox('matte',SL,.04,.05,w,S.x0-.02,y,cz);   /* horizontal wood slats */
     for(const [za,zb] of[[S.z0,cz-6.9],[cz+6.9,S.z1]])tBox('matte',SL,.04,.05,zb-za,fx+.02,y,(za+zb)/2);}
-  const gw=w*.62;tBox('matte',WH,.08,h,13.9,fx+.04,h/2,cz);   /* white storefront wall */
-  tBox('glow',0xffe6bc,.06,2.6,gw,fx+.1,1.9,cz);for(let k=-3;k<=3;k++)tBox('matte',WD,.16,4.5,.24,fx+.16,2.25,cz+k*gw/6);   /* glass + wood posts */
+  const gw=w*.62;tBox('matte',WH,.08,h,13.9,fx-.03,h/2,cz);   /* white storefront wall */
+  tBox('glow',0xffe6bc,.06,2.6,gw,fx+.04,1.9,cz);   /* glass sits behind the shattered-pane layer (fx+.12) so broken holes show */for(let k=-3;k<=3;k++)tBox('matte',WD,.16,4.5,.24,fx+.16,2.25,cz+k*gw/6);   /* glass + wood posts */
   tBox('matte',WD,.14,.14,13.9,fx+.15,3.35,cz);tBox('matte',WD,.14,.14,13.9,fx+.15,4.5,cz);
   for(let z=cz-6.6;z<=cz+6.6;z+=.95){tBox('matte',WD,.05,1.45,.07,fx+.15,3.92,z,0,.72);tBox('matte',WD,.05,1.45,.07,fx+.15,3.92,z,0,-.72);}   /* diamond lattice band */
   tDoor('glass',fx+.16,0,cz+5,Math.PI/2,1.2,2.5,2);
