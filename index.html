@@ -3119,10 +3119,10 @@ function updateGlassFly(dt){const G=GLASS_FLY;if(!G)return;let any=false;
 function updateBossMelt(dt){const R=BOSS_RIG;if(!R.melt)return;R.melt.t+=dt;updateGlassFly(dt);}   /* ooze streams removed (user 2026-11-27): the melted brain stays inside the broken glass */
 /* ---- DIESEL WAR TRUCK (user 2026-12-03, styled on the user's image; original design): big post-apocalyptic 6-wheel diesel truck in faded
    forest green with rust + weld seams (textures drawn in code), spiked plow ram, caged lamp bar, twin smoking stacks, thick steel plates over the
-   top half of every wheel. Drives the centre of one north-south street, crossing the east-west streets and U-turning at each end (user 2026-12-04;
-   was every street). Ramming the mech: damage + a shove several units away + a loud crash. Diesel engine loop near the mech: "Diesel Start-Idle-Revs"
+   top half of every wheel. Drives every street of the town grid and turns at the corners (turns faster than the gang vans, slower than the
+   motorcycles). Ramming the mech: damage + a shove several units away + a loud crash. Diesel engine loop near the mech: "Diesel Start-Idle-Revs"
    from Pixabay (Pixabay Content License, credited in sounds/CREDITS.txt); the user's YouTube ref bhIZ4c9RQ4o needs a paid licence, not used. */
-const DT_X=[-160,-93,0,93,160],DT_Z=[-72,-4,62,128],DT_LANE=0,DT_R=9,DT_SP=15,DT_TURN=10.5,DT_S=.88,DT_HX=1.95*.88,DT_HZ=5.1*.88,DT_FRONT=7.3*.88,DT_TOP=4.6*.88;   /* 20% smaller, then 10% bigger again = 88%; speed back to the original 15 / 10.5 (user 2026-12-03) */
+const DT_X=[-160,-93,0,93,160],DT_Z=[-72,-4,62,128],DT_LANE=3.5,DT_R=9,DT_SP=15,DT_TURN=10.5,DT_S=.88,DT_HX=1.95*.88,DT_HZ=5.1*.88,DT_FRONT=7.3*.88,DT_TOP=4.6*.88;   /* 20% smaller, then 10% bigger again = 88%; speed back to the original 15 / 10.5 (user 2026-12-03) */
 const DTRUCKS=[];let dtRespawn=[];
 const DT_TEX=(()=>{const mk=(steel)=>{const S=512,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');let sd=steel?71:37;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;
     g.fillStyle=steel?'#46452f':'#55573c';g.fillRect(0,0,S,S);   /* dusty faded olive-green patina paint / darker olive armor steel (user 2026-12-04, matched to the user's rat-rod photo; was dark forest green) */
@@ -3212,27 +3212,24 @@ function dtMesh(){const P=dtProto(),g=new THREE.Group(),body=new THREE.Group();g
   body.add(new THREE.Mesh(P.glassG,DT_MAT.glass));
   const wheels=[];for(const z of DT_AXLES)for(const s of[-1,1]){const piv=new THREE.Group();piv.position.set(s*1.45,1.05,z);const w=new THREE.Mesh(P.tire,DT_MAT.dark);w.castShadow=true;piv.add(w);g.add(piv);wheels.push({piv,w,front:z>0});}
   g.scale.setScalar(DT_S);g.userData={body,wheels};return g;}
-/* street grid route: node = intersection, d = unit direction; lanes keep to the right (right of (dx,dz) is (-dz,dx)) */
+/* street grid route: node = intersection, d = unit direction; lanes keep to the left (left of (dx,dz) is (dz,-dx)) */
 const dtNode=(i,j)=>_dtA.set(DT_X[i],DT_Z[j]);const _dtA=new THREE.Vector2();
-function dtLane(dx,dz){return [-dz*DT_LANE,dx*DT_LANE];}
-function dtEval(s,u){if(s.p3){const v=1-u,a=v*v*v,b=3*v*v*u,c=3*v*u*u,d=u*u*u;
-    return [a*s.p0[0]+b*s.p1[0]+c*s.p2[0]+d*s.p3[0],a*s.p0[1]+b*s.p1[1]+c*s.p2[1]+d*s.p3[1],
-      3*v*v*(s.p1[0]-s.p0[0])+6*v*u*(s.p2[0]-s.p1[0])+3*u*u*(s.p3[0]-s.p2[0]),3*v*v*(s.p1[1]-s.p0[1])+6*v*u*(s.p2[1]-s.p1[1])+3*u*u*(s.p3[1]-s.p2[1])];}
-  const a=(1-u)*(1-u),b=2*(1-u)*u,c=u*u;return [a*s.p0[0]+b*s.p1[0]+c*s.p2[0],a*s.p0[1]+b*s.p1[1]+c*s.p2[1],2*(1-u)*(s.p1[0]-s.p0[0])+2*u*(s.p2[0]-s.p1[0]),2*(1-u)*(s.p1[1]-s.p0[1])+2*u*(s.p2[1]-s.p1[1])];}
-function dtBezLen(s){if(s.p3){let L=0,q=dtEval(s,0);for(let k=1;k<=24;k++){const n=dtEval(s,k/24);L+=Math.hypot(n[0]-q[0],n[1]-q[1]);q=n;}return L;}let L=0,px=s.p0[0],pz=s.p0[1];for(let k=1;k<=12;k++){const t=k/12,a=(1-t)*(1-t),b=2*(1-t)*t,c=t*t,x=a*s.p0[0]+b*s.p1[0]+c*s.p2[0],z=a*s.p0[1]+b*s.p1[1]+c*s.p2[1];L+=Math.hypot(x-px,z-pz);px=x;pz=z;}return L;}
+function dtLane(dx,dz){return [dz*DT_LANE,-dx*DT_LANE];}   /* keeps LEFT (user 2026-12-04): the opposite side of the road to the gang vans + ice-cream trucks, which keep right */
+function dtOptions(i,j,dx,dz){const o=[];for(const [ax,az] of[[1,0],[-1,0],[0,1],[0,-1]]){const ni=i+ax,nj=j+az;if(ni<0||nj<0||ni>=DT_X.length||nj>=DT_Z.length)continue;if(ax===-dx&&az===-dz)continue;o.push([ax,az]);}
+  if(!o.length)o.push([-dx,-dz]);return o;}
+function dtPickTurn(t){const o=dtOptions(t.i,t.j,t.dx,t.dz),P=player;if(o.length>1&&P.alive&&Math.random()<.5){let best=null,bd=1e9;   /* half the time it heads for the mech */
+    for(const d of o){const nx=DT_X[t.i+d[0]],nz=DT_Z[t.j+d[1]],dd=Math.hypot(nx-P.pos.x,nz-P.pos.z);if(dd<bd){bd=dd;best=d;}}return best;}
+  return o[Math.floor(Math.random()*o.length)];}
+function dtBezLen(s){let L=0,px=s.p0[0],pz=s.p0[1];for(let k=1;k<=12;k++){const t=k/12,a=(1-t)*(1-t),b=2*(1-t)*t,c=t*t,x=a*s.p0[0]+b*s.p1[0]+c*s.p2[0],z=a*s.p0[1]+b*s.p1[1]+c*s.p2[1];L+=Math.hypot(x-px,z-pz);px=x;pz=z;}return L;}
 /* segment A: straight run from the exit of node (i,j) to the approach of the next node; segment B: the corner (or straight) through that node */
 function dtNextStraight(t){const [lx,lz]=dtLane(t.dx,t.dz),cx=DT_X[t.i],cz=DT_Z[t.j],ni=t.i+t.dx,nj=t.j+t.dz,nx=DT_X[ni],nz=DT_Z[nj];
   t.seg={p0:[cx+lx+t.dx*DT_R,cz+lz+t.dz*DT_R],p2:[nx+lx-t.dx*DT_R,nz+lz-t.dz*DT_R],turn:false};t.seg.p1=[(t.seg.p0[0]+t.seg.p2[0])/2,(t.seg.p0[1]+t.seg.p2[1])/2];t.seg.len=dtBezLen(t.seg);t.u=0;t.i=ni;t.j=nj;}
-/* the war truck keeps to its north-south street (user 2026-12-04: never on the same street as the gang vans / ice-cream trucks, which own the
-   east-west streets): straight across each east-west street, and at the end of its street a teardrop U-turn inside the intersection */
-function dtNextCorner(t){const cx=DT_X[t.i],cz=DT_Z[t.j],nj=t.j+t.dz;
-  if(nj>=0&&nj<DT_Z.length){const p0=[cx,cz-t.dz*DT_R],p2=[cx,cz+t.dz*DT_R];t.seg={p0,p2,p1:[cx,cz],turn:false};t.seg.len=dtBezLen(t.seg);t.u=0;return;}
-  const f=t.dz,L=(a,b)=>[cx+a*f,cz+b*f],R0=DT_R,Z=4.5,W=8;   /* L(side, forward) relative to the heading; the loop swings out W to one side and back */
-  t.seg={p0:L(0,-R0),p1:L(0,-R0+10),p2:L(W,Z),p3:L(0,Z),turn:true};t.seg.len=dtBezLen(t.seg);
-  t.queue=[{p0:L(0,Z),p1:L(-W,Z),p2:L(0,-R0+10),p3:L(0,-R0),turn:true}];t.queue[0].len=dtBezLen(t.queue[0]);t.u=0;t.dz=-t.dz;}
+function dtNextCorner(t){const [d2x,d2z]=dtPickTurn(t),[lx,lz]=dtLane(t.dx,t.dz),[l2x,l2z]=dtLane(d2x,d2z),cx=DT_X[t.i],cz=DT_Z[t.j];
+  const p0=[cx+lx-t.dx*DT_R,cz+lz-t.dz*DT_R],p2=[cx+l2x+d2x*DT_R,cz+l2z+d2z*DT_R],turn=!(d2x===t.dx&&d2z===t.dz);
+  t.seg={p0,p2,p1:turn?[cx+lx+l2x,cz+lz+l2z]:[(p0[0]+p2[0])/2,(p0[1]+p2[1])/2],turn};t.seg.len=dtBezLen(t.seg);t.u=0;t.dx=d2x;t.dz=d2z;}
 function dtCount(){return 1;}
 function spawnDieselTruck(){const P=player;let i,j,d,tries=0;
-  do{i=Math.floor(Math.random()*DT_X.length);j=Math.floor(Math.random()*(DT_Z.length-1));d=[0,1];if(Math.random()<.5){j++;d=[0,-1];}tries++;}
+  do{i=Math.floor(Math.random()*DT_X.length);j=Math.floor(Math.random()*DT_Z.length);const o=dtOptions(i,j,0,0);d=o[Math.floor(Math.random()*o.length)];tries++;}
   while(tries<30&&Math.hypot(DT_X[i]-P.pos.x,DT_Z[j]-P.pos.z)<70);
   const t={kind:'dtruck',team:RED,pos:new THREE.Vector3(),vel:V(),hp:420,maxHp:420,r:3.7,hy:2.0,alive:true,mesh:dtMesh(),i,j,dx:d[0],dz:d[1],sp:0,yaw:0,steer:0,hitCD:0,slowT:0,smokeT:0,revCD:3,onRun:true};
   dtNextStraight(t);const s=t.seg;t.pos.set(s.p0[0],0,s.p0[1]);t.yaw=Math.atan2(t.dx,t.dz);t.mesh.position.copy(t.pos);t.mesh.rotation.y=t.yaw;
@@ -3264,9 +3261,10 @@ function updateDieselTrucks(dt){if(!DUSK)return;const P=player;
     if(t.frozen>0){t.frozen-=dt;t.sp=0;if(Math.random()<dt*9)puff(_bt.set(t.pos.x+rand(-2,2),rand(.6,4),t.pos.z+rand(-2,2)),Math.random()<.5?0x7fe8ff:0xdff8ff,rand(.2,.35),.6,.25);}
     else{let want=t.seg.turn?DT_TURN:DT_SP;if(t.slowT>0){t.slowT-=dt;want*=.4;}
       t.sp+=clamp(want-t.sp,-dt*14,dt*(t.seg.turn?5:6.5));
-      t.u+=t.sp*dt/Math.max(.1,t.seg.len);if(t.u>=1){const was=t.seg.turn;if(t.queue&&t.queue.length){t.seg=t.queue.shift();t.u=0;}else if(t.onRun){t.onRun=false;dtNextCorner(t);}else{t.onRun=true;dtNextStraight(t);}
+      t.u+=t.sp*dt/Math.max(.1,t.seg.len);if(t.u>=1){const was=t.seg.turn;if(t.onRun){t.onRun=false;dtNextCorner(t);}else{t.onRun=true;dtNextStraight(t);}
         if(was&&!t.seg.turn&&t.revCD<=0&&DT_REV&&!muted&&Math.hypot(t.pos.x-P.pos.x,t.pos.z-P.pos.z)<55){playSample(DT_REV,t.pos,.9,1);t.revCD=7;}}
-      const [ex,ez,tx,tz]=dtEval(t.seg,Math.min(1,t.u));t.pos.x=ex;t.pos.z=ez;
+      const s=t.seg,u=Math.min(1,t.u),a=(1-u)*(1-u),b=2*(1-u)*u,c=u*u;t.pos.x=a*s.p0[0]+b*s.p1[0]+c*s.p2[0];t.pos.z=a*s.p0[1]+b*s.p1[1]+c*s.p2[1];
+      const tx=2*(1-u)*(s.p1[0]-s.p0[0])+2*u*(s.p2[0]-s.p1[0]),tz=2*(1-u)*(s.p1[1]-s.p0[1])+2*u*(s.p2[1]-s.p1[1]);
       if(Math.hypot(tx,tz)>1e-4){const ny=Math.atan2(tx,tz);let dy=Math.atan2(Math.sin(ny-t.yaw),Math.cos(ny-t.yaw));t.steer+=(clamp(dy/Math.max(dt,1e-3)*.5,-.55,.55)-t.steer)*Math.min(1,dt*8);t.yaw=ny;}}
     t.revCD-=dt;t.hitCD-=dt;
     t.vel.set(Math.sin(t.yaw)*t.sp,0,Math.cos(t.yaw)*t.sp);
