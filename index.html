@@ -3130,10 +3130,10 @@ const DT_TEX=(()=>{const mk=(steel)=>{const S=512,c=document.createElement('canv
     const rust=(x,y,R,a)=>{for(let k=0;k<22;k++){const px=x+(r()-.5)*R*(1+r()),py=y+(r()-.5)*R*.7,rr=R*(.05+r()*.16);g.fillStyle=['#7a3f18','#9a5524','#5c2c12','#b0652a'][Math.floor(r()*4)];g.globalAlpha=a*(.5+r()*.5);g.beginPath();g.ellipse(px,py,rr,rr*(.6+r()*.5),r()*3,0,7);g.fill();}g.globalAlpha=1;};
     for(let i=0;i<(steel?34:24);i++)rust(r()*S,r()*S,12+r()*34,steel?.7:.6);   /* rust patches: clusters of small flakes */
     for(const p of[0,256])for(let q=0;q<S;q+=8)if(r()<.5)rust(p+(r()-.5)*10,q,10,.5);   /* rust creeping out of the weld seams */
-    for(let i=0;i<(steel?60:55);i++){const x=r()*S,y=r()*S,L=30+r()*120,w=1+r()*2.5;const gr=g.createLinearGradient(0,y,0,y+L);gr.addColorStop(0,'rgba(140,70,25,.75)');gr.addColorStop(1,'rgba(110,55,20,0)');g.fillStyle=gr;g.fillRect(x,y,w,L);}   /* rust streaks running down */
+    for(let i=0;i<(steel?60:55);i++){const x=r()*S,y=r()*S,L=30+r()*120,w=1+r()*2.5;const gr=g.createLinearGradient(0,y,0,y+L);gr.addColorStop(0,'rgba(92,46,18,.8)');gr.addColorStop(1,'rgba(70,35,14,0)');g.fillStyle=gr;g.fillRect(x,y,w,L);}   /* rust streaks running down */
     const weld=(x0,y0,x1,y1)=>{g.strokeStyle='rgba(28,26,20,.9)';g.lineWidth=4;g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke();   /* panel seam */
       const L=Math.hypot(x1-x0,y1-y0),n=Math.floor(L/3.2);g.strokeStyle='rgba(90,60,40,.35)';g.lineWidth=13;g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke();   /* heat tint */
-      for(let i=0;i<n;i++){const t=i/n,x=x0+(x1-x0)*t,y=y0+(y1-y0)*t;g.fillStyle='rgba(30,28,24,.8)';g.beginPath();g.ellipse(x+1,y+1,3.6,3.6,0,0,7);g.fill();g.fillStyle=`rgb(${118+r()*24|0},${66+r()*16|0},${34+r()*12|0})`;g.beginPath();g.ellipse(x,y,3,3,0,0,7);g.fill();}};   /* weld bead: rust brown (user 2026-12-03; was white, then grey-green) */
+      for(let i=0;i<n;i++){const t=i/n,x=x0+(x1-x0)*t,y=y0+(y1-y0)*t;g.fillStyle='rgba(30,28,24,.8)';g.beginPath();g.ellipse(x+1,y+1,3.6,3.6,0,0,7);g.fill();g.fillStyle=`rgb(${74+r()*16|0},${40+r()*10|0},${20+r()*8|0})`;g.beginPath();g.ellipse(x,y,3,3,0,0,7);g.fill();}};   /* weld bead: dark rust brown (user 2026-12-03; was white, grey-green, then lighter rust brown) */
     for(const p of[0,256]){weld(p+2,0,p+2,S);weld(0,p+2,S,p+2);}
     if(!steel){weld(0,128,256,128);weld(384,256,384,S);}
     for(const p of[14,242,270,498])for(let q=10;q<S;q+=34){for(const [x,y] of[[p,q],[q,p]]){g.fillStyle='rgba(20,18,14,.8)';g.beginPath();g.arc(x+1.5,y+1.5,4.5,0,7);g.fill();g.fillStyle=steel?'#55583f':'#4f5a40';g.beginPath();g.arc(x,y,4,0,7);g.fill();g.fillStyle='rgba(190,205,170,.25)';g.beginPath();g.arc(x-1.2,y-1.2,1.6,0,7);g.fill();}}   /* rivets */
@@ -3151,7 +3151,7 @@ let DT_PROTO=null;
 function dtProto(){if(DT_PROTO)return DT_PROTO;const B={paint:[],steel:[],dark:[],glow:[]},M=()=>new THREE.Matrix4(),Eu=new THREE.Euler(),Q=new THREE.Quaternion(),Pv=new THREE.Vector3(),Sv=new THREE.Vector3();
   const add=(b,geo,col,x,y,z,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1)=>{Eu.set(rx,ry,rz);Q.setFromEuler(Eu);B[b].push({geo,col,m:M().compose(Pv.set(x,y,z),Q,Sv.set(sx,sy,sz))});};
   const box=(b,col,w,h,d,x,y,z,rx=0,ry=0,rz=0)=>add(b,UBOX,col,x,y,z,rx,ry,rz,w,h,d),cyl=(b,col,r,h,x,y,z,rx=0,ry=0,rz=0,geo=DT_CYL8)=>add(b,geo,col,x,y,z,rx,ry,rz,r*2,h,r*2);
-  const W=0xffffff,W2=0xa8724a,DK=0x1a1b1d,ST=0x96603a,   /* rails/slats/cage bars rust brown (user 2026-12-03; was grey-green) */BONE=0xe0d6c0,LAMP=0xffc468;
+  const W=0xffffff,W2=0x6a4128,DK=0x1a1b1d,ST=0x5c3820,   /* rails/slats/cage bars dark rust brown (user 2026-12-03; was grey-green, then lighter rust brown) */BONE=0xe0d6c0,LAMP=0xffc468;
   /* chassis, bumper, plow ram */
   box('dark',DK,2.4,.55,9.8,0,1.15,0);box('steel',W,3.0,.5,.45,0,1.05,-5.0);
   add('steel',dtWedge(),W,0,0,0);box('steel',W2,.16,.14,2.6,0,1.25,6.15,0,0,0);
