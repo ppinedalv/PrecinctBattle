@@ -174,7 +174,7 @@ body.playing #buildTag{display:none}
   <div class="tb" id="tMute" data-key="KeyM" data-tap="1">🔊</div>
   <div class="tb" id="tPause" data-key="KeyP" data-tap="1">II</div>
 </div>
-<div id="buildTag">BUILD 1203-2359</div>
+<div id="buildTag">BUILD 1204-0003</div>
 <div id="rotate"><img src="icons/icon-180.png" alt=""><div>TURN YOUR PHONE SIDEWAYS</div></div>
 
 <div id="hud">
@@ -3211,8 +3211,8 @@ const DTRUCKS=[];let dtRespawn=[];
 const DT_TEX=(()=>{const mk=(steel)=>{const S=512,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');let sd=steel?71:37;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;
     g.fillStyle=steel?'#353b2c':'#36452b';g.fillRect(0,0,S,S);   /* darker faded forest green paint / dark green-grey armor steel (user 2026-12-03: green darker) */
     for(let i=0;i<260;i++){const x=r()*S,y=r()*S,R=4+r()*26;g.fillStyle=steel?`rgba(${70+r()*40|0},${55+r()*25|0},${40+r()*20|0},.25)`:(r()<.5?`rgba(${72+r()*22|0},${84+r()*20|0},${60+r()*16|0},.22)`:`rgba(${32+r()*12|0},${44+r()*12|0},${28+r()*8|0},.28)`);g.beginPath();g.ellipse(x,y,R,R*(.5+r()*.6),r()*3,0,7);g.fill();}   /* faded, sun-bleached mottling */
-    const rust=(x,y,R,a)=>{for(let k=0;k<22;k++){const px=x+(r()-.5)*R*(1+r()),py=y+(r()-.5)*R*.7,rr=R*(.05+r()*.16);g.fillStyle=['#7a3f18','#9a5524','#5c2c12','#b0652a'][Math.floor(r()*4)];g.globalAlpha=a*(.5+r()*.5);g.beginPath();g.ellipse(px,py,rr,rr*(.6+r()*.5),r()*3,0,7);g.fill();}g.globalAlpha=1;};
-    for(let i=0;i<(steel?34:24);i++)rust(r()*S,r()*S,12+r()*34,steel?.7:.6);   /* rust patches: clusters of small flakes */
+    const rust=(x,y,R,a)=>{for(let k=0;k<30;k++){const px=x+(r()-.5)*R*(1+r()),py=y+(r()-.5)*R*.8,rr=R*(.08+r()*.22);g.fillStyle=['#7a3f18','#9a5524','#5c2c12','#b0652a'][Math.floor(r()*4)];g.globalAlpha=a*(.5+r()*.5);g.beginPath();g.ellipse(px,py,rr,rr*(.6+r()*.5),r()*3,0,7);g.fill();}g.globalAlpha=1;};
+    for(let i=0;i<(steel?36:28);i++)rust(r()*S,r()*S,22+r()*52,steel?.7:.6);   /* rust patches: clusters of flakes, larger areas (user 2026-12-04) */
     for(const p of[0,256])for(let q=0;q<S;q+=8)if(r()<.5)rust(p+(r()-.5)*10,q,10,.5);   /* rust creeping out of the weld seams */
     for(let i=0;i<(steel?60:55);i++){const x=r()*S,y=r()*S,L=30+r()*120,w=1+r()*2.5;const gr=g.createLinearGradient(0,y,0,y+L);gr.addColorStop(0,'rgba(92,46,18,.8)');gr.addColorStop(1,'rgba(70,35,14,0)');g.fillStyle=gr;g.fillRect(x,y,w,L);}   /* rust streaks running down */
     const weld=(x0,y0,x1,y1)=>{g.strokeStyle='rgba(28,26,20,.9)';g.lineWidth=4;g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke();   /* panel seam */
@@ -6098,7 +6098,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll
 document.addEventListener('gesturestart',e=>e.preventDefault());
 window.__pb={get player(){return player},get yaw(){return yaw},get pitch(){return pitch},get keys(){return keys},get started(){return started},get over(){return over},hit:a=>damage(player,a,RED,false,true),get paused(){return paused},get scene(){return scene},get pool(){return HEAD_POOL}};   // read-only test hook
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
-function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1203-2359'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
+function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1204-0003'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});checkUpdate();
 }
 </script>
