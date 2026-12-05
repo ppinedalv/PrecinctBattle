@@ -174,7 +174,7 @@ body.playing #buildTag{display:none}
   <div class="tb" id="tMute" data-key="KeyM" data-tap="1">🔊</div>
   <div class="tb" id="tPause" data-key="KeyP" data-tap="1">II</div>
 </div>
-<div id="buildTag">BUILD 1205-0034</div>
+<div id="buildTag">BUILD 1205-0042</div>
 <div id="rotate"><img src="icons/icon-180.png" alt=""><div>TURN YOUR PHONE SIDEWAYS</div></div>
 
 <div id="hud">
@@ -3338,7 +3338,7 @@ function dtRam(t,P){const c=Math.cos(t.yaw),s=Math.sin(t.yaw),dx=P.pos.x-t.pos.x
   damage(P,38+DIFF.level*4,RED,false,true);if(!P.alive)P.kb.set(0,0,0);   /* EMP shield (H) still blocks the damage */
   center(P,_th).lerp(_th2.set(t.pos.x+fx*4.3,1.8,t.pos.z+fz*4.3),.5);dtCrashSound(_th);explosion(_th,2.2);for(let k=0;k<14;k++)puff(_th2.set(_th.x+rand(-1,1),_th.y+rand(-.5,1),_th.z+rand(-1,1)),Math.random()<.5?0xffd27a:0xff8a2a,.15,.05,.35,rand(-7,7),rand(2,7),rand(-7,7));
   dustBurst(P.pos.x,0,P.pos.z,1.1);camShake=Math.max(camShake,.85);feed('Rammed by the diesel war truck!','r');t.hitCD=1.6;t.slowT=1.0;
-  if(P.alive)P.roll={t:0,D:1.7,ax:new THREE.Vector3(kz/kl,0,-kx/kl)};}   /* rolls over 3 times in the shove direction while it shakes (user 2026-12-05) */
+  if(P.alive&&P.mode>.5)P.roll={t:0,D:1.15,ax:new THREE.Vector3(kz/kl,0,-kx/kl)};}   /* HOVER mode only: rolls over 2 times (was 3; 1.15 s keeps the same spin speed) in the shove direction while it shakes; walker mode keeps the original shake only (user 2026-12-05) */
 function updateDieselTrucks(dt){if(!DUSK)return;const P=player;
   for(let i=dtRespawn.length-1;i>=0;i--){dtRespawn[i]-=dt;if(dtRespawn[i]<=0){dtRespawn.splice(i,1);if(BOSS&&BOSS.alive)spawnDieselTruck();}}
   for(let n=DTRUCKS.length-1;n>=0;n--){const t=DTRUCKS[n];
@@ -5381,12 +5381,12 @@ function computeAim(){
   if(lockTarget){center(lockTarget,_t).project(camera);L.style.display='block';L.style.left=((_t.x+1)/2*innerWidth)+'px';L.style.top=((1-_t.y)/2*innerHeight)+'px';}
   else L.style.display='none';}
 
-/* RAM ROLL (user 2026-12-05): hit by the diesel war truck = the mech's body rolls over 3 full turns toward the shove, easing out, lifted so the
+/* RAM ROLL (user 2026-12-05): hit by the diesel war truck IN HOVER MODE = the mech's body rolls over 2 full turns toward the shove, easing out, lifted so the
    head clears the road when upside down, with a decaying shake on top. Only the body group turns: the root keeps its yaw (aim, minimap, network). */
 const _rollQ=new THREE.Quaternion(),_rollA=new THREE.Vector3(),_rollY=new THREE.Vector3(0,1,0);
 function endRoll(P){const b=P.rig.body;P.roll=null;b.rotation.y=0;b.position.x=0;b.position.z=0;}
 function mechRoll(P,dt){const R=P.roll,b=P.rig.body;R.t+=dt;const u=Math.min(1,R.t/R.D);if(u>=1){endRoll(P);return;}
-  const th=Math.PI*6*(1-(1-u)*(1-u)),sh=(1-u)*.22;
+  const th=Math.PI*4*(1-(1-u)*(1-u)),sh=(1-u)*.22;   /* 2 full turns (user 2026-12-05, was 3) */
   _rollA.copy(R.ax).applyAxisAngle(_rollY,-P.rig.root.rotation.y);b.rotation.y=0;
   _rollQ.setFromAxisAngle(_rollA,th);b.quaternion.premultiply(_rollQ);
   b.position.y+=1.7*(1-Math.cos(th))/2+Math.sin(Math.PI*u)*.6;b.position.x=rand(-sh,sh);b.position.z=rand(-sh,sh);
@@ -6130,7 +6130,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll
 document.addEventListener('gesturestart',e=>e.preventDefault());
 window.__pb={get player(){return player},get yaw(){return yaw},get pitch(){return pitch},get keys(){return keys},get started(){return started},get over(){return over},hit:a=>damage(player,a,RED,false,true),get paused(){return paused},get scene(){return scene},get pool(){return HEAD_POOL}};   // read-only test hook
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
-function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1205-0034'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
+function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1205-0042'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});checkUpdate();
 }
 </script>
