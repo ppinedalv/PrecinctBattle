@@ -3536,28 +3536,39 @@ function buildMech(team){
   for(const s of[-1,1])for(const z of[-.55,.3])part(boxGeo(.12,.04,.08),E(0xff9a2a),s*.7,WH-.02,z,waist);
   const torso=new THREE.Group();torso.position.set(0,.8,-.35);body.add(torso);
   // core hull
-  part(rbox(2.3,1.3,1.9,.16),m.dark,0,0,0,torso);
-  // rounded roof: rear armor dome + tinted glass canopy at the front
-  {const dome=new THREE.Mesh(new THREE.SphereGeometry(1,36,14,Math.PI,Math.PI,0,Math.PI/2),m.armor);
-   dome.scale.set(1.05,.28,1.4);dome.position.set(0,.62,.45);   /* lower sleek roofline (user 2026-12-05): dome .45 -> .28 tall */dome.castShadow=dome.receiveShadow=true;torso.add(dome);
-   {const dg=new THREE.Group();dg.position.set(0,.66,.45);dg.scale.set(1.055,1,1.405);torso.add(dg);
-    const dl=new THREE.Mesh(new THREE.TorusGeometry(1,.02,6,48,Math.PI),m.pin);dl.rotation.x=-HPI;dg.add(dl);}
-   const glassMat=new THREE.MeshPhysicalMaterial({color:0x0a0b0d,   /* black tint on both mechs (user 2026-11-22) */
+  part(rbox(2.3,1.2,1.9,.16),m.dark,0,-.05,0,torso);   /* top .65 -> .55 so it stays under the manta hull valley (user 2026-12-05) */
+  /* MANTA-RAY TOP BODY (user 2026-12-05, from the user's reference art): one smooth, wide, flat team-colour hull over the whole torso,
+     blunt rounded front, tapering rear, thick rounded edges, shoulders a little higher than the centre so the canopy sits in a dip
+     between them. No separate side flaps or shells. Built once per mech as one mesh (baked like every other part). */
+  const HZC=.3,HWm=2.35,HLf=1.55,HLr=2.1,HY=.5;
+  const hullW=z=>z>=HZC?HWm*Math.cbrt(Math.max(0,1-Math.pow((z-HZC)/HLf,3))):HWm*Math.pow(Math.max(0,1-Math.pow((HZC-z)/HLr,1.7)),1/1.7);
+  const hss=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
+  const hullEnv=(x,z)=>{const w=hullW(z);if(w<1e-3)return 0;const r=Math.min(1,Math.abs(x)/w);return Math.sqrt(Math.max(0,1-r*r*r*r));};
+  const hullTop=(x,z)=>HY+hullEnv(x,z)*(.05+.42*hss(.4,1.35,Math.abs(x)));   // low valley down the middle for the canopy, raised rounded shoulders
+  {const NZ=48,NX=44,pos=[],uv=[],idx=[],z0=HZC-HLr,z1=HZC+HLf;
+   for(const side of[1,-1])for(let i=0;i<=NZ;i++){const z=z0+(z1-z0)*i/NZ,w=hullW(z);
+     for(let j=0;j<=NX;j++){const x=Math.sin((-1+2*j/NX)*HPI)*w,e=hullEnv(x,z);
+       pos.push(x,side>0?hullTop(x,z):HY-e*.14,z);uv.push((x+HWm)/(2*HWm),(z-z0)/(z1-z0));}}
+   const R=NX+1,OFF=(NZ+1)*R;
+   for(let i=0;i<NZ;i++)for(let j=0;j<NX;j++){const a=i*R+j,b=a+1,c=a+R,d=c+1;idx.push(a,c,b,b,c,d);idx.push(OFF+a,OFF+b,OFF+c,OFF+b,OFF+d,OFF+c);}
+   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
+   const hull=new THREE.Mesh(g,m.acc);hull.castShadow=hull.receiveShadow=true;torso.add(hull);}
+  /* hullAt(x,z): a group sitting on the hull surface at (x,z), tilted to the surface, local +y = surface normal (for decals and vents) */
+  const hullAt=(x,z,lift=.012)=>{const e=.02,dx=(hullTop(x+e,z)-hullTop(x-e,z))/(2*e),dz=(hullTop(x,z+e)-hullTop(x,z-e))/(2*e);
+    const g=new THREE.Group();g.position.set(x,hullTop(x,z)+lift,z);g.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(-dx,1,-dz).normalize());torso.add(g);return g;};
+
+  {const glassMat=new THREE.MeshPhysicalMaterial({color:0x0a0b0d,   /* black tint on both mechs (user 2026-11-22) */
     metalness:.35,roughness:.03,transparent:true,opacity:.8,
      envMap:envTex(),envMapIntensity:2.2,clearcoat:1,clearcoatRoughness:.02,side:THREE.DoubleSide,depthWrite:false});
-   // one-piece fighter-jet bubble canopy (user 2026-11-22): seamless teardrop dome, rounder at the back, tapering to the nose,
-   // same dark black tint; no frame rings, centre spine or side rails (those read as white lines down the window)
-   // sleeker + lower (user 2026-11-22, sports-car photo): long low teardrop, black-tinted glass on the sides/front,
-   // with a partial painted-metal roof panel over the top-rear (like a car roof over its side windows)
-   {const prof=u=>u<0?Math.sqrt(Math.max(0,1-u*u)):Math.pow(Math.max(0,1-Math.pow(u,1.5)),.85);
+   // bigger rounded cockpit window (user 2026-12-05): wide oval bubble canopy sitting in the dip of the manta hull, all glass (painted roof panel removed)
+   {const prof=u=>u<0?Math.sqrt(Math.max(0,1-u*u)):Math.pow(Math.max(0,1-Math.pow(u,2.2)),.6);
     const pts=[];for(let i=0;i<=40;i++){const u=-1+2*i/40;pts.push(new THREE.Vector2(Math.max(prof(u),.001),u));}
     const bub=new THREE.Mesh(new THREE.LatheGeometry(pts,48,HPI,Math.PI),glassMat);bub.rotation.x=HPI;bub.renderOrder=2;
-    const cg=new THREE.Group();cg.position.set(0,.5,.7);cg.scale.set(.68,.3,1.62);cg.add(bub);torso.add(cg);   /* lower + wider canopy (user 2026-12-05): top 1.02 -> .8 */
-    {const op=[];for(let i=0;i<=48;i++){const u=-1+2*i/48;op.push(new THREE.Vector3(1.03*Math.max(prof(u),.02),.01,u*1.01));}
+    const cg=new THREE.Group();cg.position.set(0,.55,.72);cg.scale.set(.9,.42,1.3);cg.add(bub);torso.add(cg);
+    {const op=[];for(let i=0;i<=48;i++){const u=-1+2*i/48;op.push(new THREE.Vector3(1.02*Math.max(prof(u),.02),.01,u*1.01));}
      for(let i=47;i>=1;i--){const q=op[i];op.push(new THREE.Vector3(-q.x,q.y,q.z));}
      const pl=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(op,true),96,.04,5,true),m.pin);cg.add(pl);}   // gold pinstripe tracing the canopy base outline
-    const rp=[];for(let i=0;i<=24;i++){const u=-.97+1.3*i/24;rp.push(new THREE.Vector2(prof(u)*1.03,u));}   // roof: top ~100 degrees, rear 2/3 of the length
-    const roof=new THREE.Mesh(new THREE.LatheGeometry(rp,32,Math.PI-.88,1.76),m.acc);roof.rotation.x=HPI;roof.castShadow=true;cg.add(roof);}
+    {const sp=new THREE.CatmullRomCurve3([new THREE.Vector3(.06,.6,1.95),new THREE.Vector3(.04,.84,1.25),new THREE.Vector3(0,.98,.55)]);torso.add(new THREE.Mesh(new THREE.TubeGeometry(sp,12,.018,5),m.blackGloss));}}   // single wiper blade on the glass
    // cockpit interior seen through the glass
    part(rbox(.42,.16,.34,.05),m.rubber,0,.6,.62,torso);part(rbox(.34,.2,.08,.04),m.rubber,0,.7,.47,torso);   // seat + headrest, lowered under the new roof
    part(boxGeo(.8,.04,.1),m.glow,0,.56,1.0,torso);
@@ -3575,25 +3586,17 @@ function buildMech(team){
    const goldMat=m.acc;   // front + hood are now solid painted metal (user 2026-11-22); only the rounded top canopy keeps the black tint
    ext(-.03,W-.06,goldMat,W/2-.03);                                                      // metal cab shell (front + hood + angled corner)
    for(let k=0;k<4;k++)part(boxGeo(W-.5,.03,.08),m.dark,0,Y1+.02,Z0+.45+k*.16,torso);   // hood vent slats
-   // jet-intake nose (user 2026-11-22, from jet photos): all-metal round intake that sticks out of the cab front, dark duct inside,
-   // and a pointed shock cone in the team colour (blue SS-07 / red RX-13). It's on the torso, so it shows in walker and hover.
-   {const nz=new THREE.Group();nz.position.set(0,-.2,Z1);torso.add(nz);   // centred on the rear thruster's axis (thruster at torso y -.2, x 0)
-    const Y=(geo,mat,z,side)=>{const o=new THREE.Mesh(geo,mat);o.rotation.x=HPI;o.position.z=z;o.castShadow=true;nz.add(o);return o;};
-    Y(new THREE.CylinderGeometry(.5,.66,.3,40),m.acc,.13);                                   // fairing from the cab face into the intake
-    Y(new THREE.CylinderGeometry(.46,.5,.62,40,1,true),m.acc,.58);                            // intake shell
-    const liner=new THREE.MeshStandardMaterial({color:0x0d0e11,roughness:.7,metalness:.6,side:THREE.BackSide});
-    Y(new THREE.CylinderGeometry(.4,.4,.62,40,1,true),liner,.58);                                // dark duct inside
-    {const b=new THREE.Mesh(new THREE.CircleGeometry(.41,40),liner);b.rotation.y=Math.PI;b.position.z=.3;nz.add(b);}   // duct back wall
-    {const lip=new THREE.Mesh(new THREE.TorusGeometry(.43,.045,12,48),m.acc);lip.position.z=.89;nz.add(lip);}         // polished intake lip
-    for(let k=0;k<3;k++){const r=new THREE.Mesh(new THREE.TorusGeometry(.485,.012,6,48),m.dark);r.position.z=.42+k*.15;nz.add(r);}   // panel seams on the shell
-    /* shock cone (front rocket tip) removed (user 2026-12-05); the duct now holds a glowing turbine core, like the user's reference art:
-       bright core, 20 lit fan blades, blue-lit rings. Emissive materials + one sprite only, no extra lights (lag playbook). */
-    {const tc=team===BLUE?0x2a7bff:0xff3a2a,bladeM=new THREE.MeshStandardMaterial({color:0x0c1830,emissive:tc,emissiveIntensity:1.6,roughness:.35,metalness:.6,side:THREE.DoubleSide});
-     const core=new THREE.Mesh(new THREE.CircleGeometry(.4,40),new THREE.MeshBasicMaterial({color:team===BLUE?0x1a5cff:0xff2a1a}));core.position.z=.31;nz.add(core);
-     for(let i=0;i<20;i++){const g=new THREE.Group();g.rotation.z=i/20*Math.PI*2;g.position.z=.38;nz.add(g);const b=new THREE.Mesh(new THREE.BoxGeometry(.05,.27,.012),bladeM);b.position.y=.22;b.rotation.y=.55;g.add(b);}
-     for(const [r,z] of[[.39,.5],[.39,.8]]){const rr=new THREE.Mesh(new THREE.TorusGeometry(r,.012,6,48),bladeM);rr.position.z=z;nz.add(rr);}
-     const hub=new THREE.Mesh(new THREE.SphereGeometry(.09,16,10),new THREE.MeshBasicMaterial({color:0xeaf6ff}));hub.position.z=.4;hub.scale.z=.5;nz.add(hub);
-     glowAt(team===BLUE?0x6fb4ff:0xff7060,0,0,.55,.95,nz);}}
+   /* front grille (user 2026-12-05): the round jet intake and its turbine are gone; the cab front is a black carbon face with a
+      slatted grille low in the middle, an amber LED bar over it and angled amber + blue LED strips either side (reference art) */
+   {const carbon=M(0xffffff,{map:CARBON,roughness:.3,metalness:.5,envMap:envTex(),envMapIntensity:.9});
+    part(boxGeo(W-.04,.5,.03),carbon,0,-.22,Z1+.035,torso);
+    part(boxGeo(.86,.26,.04),M(0x050506,{roughness:.9,metalness:.2}),0,-.33,Z1+.05,torso);                    // grille recess
+    for(let k=0;k<6;k++)part(boxGeo(.8,.018,.03),m.metal,0,-.44+k*.044,Z1+.07,torso,-.35);                   // angled grille slats
+    for(const x of[-.28,0,.28])part(boxGeo(.02,.24,.035),m.dark,x,-.33,Z1+.075,torso);                       // slat dividers
+    part(boxGeo(.9,.02,.03),m.pin,0,-.195,Z1+.07,torso);part(boxGeo(.9,.02,.03),m.pin,0,-.465,Z1+.07,torso);  // gold grille frame
+    part(boxGeo(.5,.035,.03),E(0xffa424),0,-.15,Z1+.065,torso);                                               // amber bar over the grille
+    for(const sd of[-1,1]){part(boxGeo(.34,.045,.03),E(0xffa424),sd*.6,-.02,Z1+.065,torso,0,0,sd*.38);       // amber brow strips
+      part(boxGeo(.22,.04,.03),E(0x3a7bff),sd*.58,-.27,Z1+.065,torso,0,0,sd*.3);}}
    part(boxGeo(W-.1,.04,.04),m.dark,0,Y1-CH+.02,Z1-CH*.45,torso,-.85);                  // dark panel line at the hood/front crease
    for(const sd of[-1,1]){ext(.06,.12,m.acc,sd>0?W/2+.12:-W/2);                          // blue side frames, slightly larger than the glass
      part(rbox(.06,.5,.34,.03),m.dark,sd*(W/2+.13),-.08,1.55,torso);                     // small side window frame
@@ -3607,8 +3610,7 @@ function buildMech(team){
    part(rbox(.45,.5,.4,.04),m.dark,-.4,-.15,Z0+.4,torso);for(const k of[0,1])part(cylG(.07,.07,.42,12),m.chrome,-.4,-.05+k*-.2,Z0+.62,torso,0,0,HPI);
    part(cylG(.16,.16,.5,16),m.dark,.35,-.28,Z0+.55,torso);
    for(const sd of[-1,1])glowAt(team===BLUE?0xffb040:0xff6040,sd*.55,Y0+.03,Z1,.35,torso);
-   if(team===BLUE){const bm=new THREE.MeshStandardMaterial({map:badgeTex(),transparent:true,alphaTest:.3,metalness:.75,roughness:.28,envMap:envTex(),envMapIntensity:1.3});   // gold patrol badge, now on the lower front panel
-     const bd=new THREE.Mesh(new THREE.PlaneGeometry(.26,.26),bm);bd.position.set(0,.3,Z1+.42);bd.rotation.x=-1.15;torso.add(bd);}   /* badge on top of the jet-intake nose */}
+   }
   for(const s of[-1,1]){
     part(boxGeo(.04,.36,.9),m.silver,s*1.0,-.36,1.5,torso);                       // silver side panels
     for(let k=0;k<2;k++)part(boxGeo(.045,.06,.22),m.rubber,s*1.02,-.3,1.25+k*.32,torso);
@@ -3635,46 +3637,47 @@ function buildMech(team){
   // white markings
   {const big=new THREE.PlaneGeometry(1.25,.5),num=new THREE.PlaneGeometry(.62,.31),pat=new THREE.PlaneGeometry(.8,.4);
    for(const s of[-1,1]){const t=new THREE.Mesh(big,m.tag);t.position.set(s*.96,.18,1.75);t.rotation.y=s*HPI;torso.add(t);
-     const pt=new THREE.Mesh(pat,m.patrol);pt.position.set(s*1.235,.68,-.95);pt.rotation.y=s*HPI;torso.add(pt);}
+     const pt=new THREE.Mesh(pat,m.patrol);pt.position.set(s*1.235,.3,-.95);pt.rotation.y=s*HPI;torso.add(pt);}
    /* black carbon nose panel on the sloped hood face with POLICE (blue) / RAIDER (red) and speed slashes (user 2026-12-05, from the
       user's reference art; replaces the floating hood number, which moved to the shoulder armour) */
    {const nose=new THREE.Group();nose.position.set(0,.25,2.11);nose.rotation.x=-.73;torso.add(nose);
     const carbon=M(0xffffff,{map:CARBON,roughness:.3,metalness:.5,envMap:envTex(),envMapIntensity:.9});
     part(boxGeo(1.5,.6,.02),carbon,0,0,.045,nose);
     part(boxGeo(1.52,.025,.03),m.pin,0,.3,.05,nose);for(const sd of[-1,1])part(boxGeo(.025,.6,.03),m.pin,sd*.76,0,.05,nose);   // gold edge pinstripe
-    const w=new THREE.Mesh(new THREE.PlaneGeometry(1.2,.3),wordPlate(team===BLUE?'POLICE':'RAIDER','#eef1f5',true));w.position.set(0,.16,.058);nose.add(w);}}
+    const w=new THREE.Mesh(new THREE.PlaneGeometry(1.0,.25),wordPlate(team===BLUE?'POLICE':'RAIDER','#eef1f5',true));w.position.set(0,-.13,.058);nose.add(w);
+    if(team===BLUE){const bm=new THREE.MeshStandardMaterial({map:badgeTex(),transparent:true,alphaTest:.3,metalness:.75,roughness:.28,envMap:envTex(),envMapIntensity:1.3});   // gold patrol badge above the word
+     const bd=new THREE.Mesh(new THREE.PlaneGeometry(.26,.26),bm);bd.position.set(0,.13,.06);nose.add(bd);}}}
   // roof light bar, antenna, sensor
   // siren light bar: red / blue strobe
-  part(rbox(1.3,.1,.48,.04),m.metal,0,.97,.2,torso);   /* light bar lowered with the roof (user 2026-12-05) */
-  part(boxGeo(.08,.1,.08),m.dark,-.5,.92,.2,torso);part(boxGeo(.08,.1,.08),m.dark,.5,.92,.2,torso);
+  part(rbox(1.3,.1,.48,.04),m.metal,0,.76,-.75,torso);   /* light bar lowered with the roof (user 2026-12-05) */
+  
   const lensMat=(c)=>new THREE.MeshStandardMaterial({color:c===0xff1a1a?0x3a0000:0x00083a,emissive:c,emissiveIntensity:.15,roughness:.15,metalness:.1});
   const lensR=lensMat(0xff1a1a),lensB=lensMat(0x1a4dff);
   const siren={lensR,lensB,glowR:[],glowB:[],flares:[]};
   [[-.47,lensR],[-.16,lensR],[.16,lensB],[.47,lensB]].forEach(([x,mt])=>{
-    part(rbox(.29,.15,.38,.06),mt,x,1.1,.2,torso);
-    part(boxGeo(.2,.03,.3),m.chrome,x,1.035,.2,torso);
-    for(let k=0;k<3;k++)part(boxGeo(.05,.02,.02),E(0xffffff),x-.08+k*.08,1.1,.395,torso);   // LED segments on each lens face
-    (mt===lensR?siren.glowR:siren.glowB).push(glowAt(mt===lensR?0xff2020:0x2a5cff,x,1.12,.2,0,torso));});
-  part(rbox(.14,.13,.4,.03),m.silver,0,1.1,.2,torso);part(boxGeo(.1,.06,.02),M(0x222428,{roughness:.4,metalness:.6}),0,1.1,.405,torso);   // white-silver centre module (reference light bar)
-  for(const x of[-.3,.3]){const f=glowAt(x<0?0xff3030:0x3a6cff,x,1.12,.2,0,torso);siren.flares.push(f);}
-  siren.light=new THREE.PointLight(0xff2020,0,11,1.6);siren.light.position.set(0,1.5,.2);torso.add(siren.light);
+    part(rbox(.29,.15,.38,.06),mt,x,.89,-.75,torso);
+    part(boxGeo(.2,.03,.3),m.chrome,x,.825,-.75,torso);
+    for(let k=0;k<3;k++)part(boxGeo(.05,.02,.02),E(0xffffff),x-.08+k*.08,.89,-.555,torso);   // LED segments on each lens face
+    (mt===lensR?siren.glowR:siren.glowB).push(glowAt(mt===lensR?0xff2020:0x2a5cff,x,.91,-.75,0,torso));});
+  part(rbox(.14,.13,.4,.03),m.silver,0,.89,-.75,torso);part(boxGeo(.1,.06,.02),M(0x222428,{roughness:.4,metalness:.6}),0,.89,-.545,torso);   // white-silver centre module (reference light bar)
+  for(const x of[-.3,.3]){const f=glowAt(x<0?0xff3030:0x3a6cff,x,.91,-.75,0,torso);siren.flares.push(f);}
+  siren.light=new THREE.PointLight(0xff2020,0,11,1.6);siren.light.position.set(0,1.3,-.75);torso.add(siren.light);
   /* antenna pole + red tip glow removed (user 2026-12-01) */
-  part(sphG(.15),m.glass,-.55,.8,-.4,torso);
-  if(team===RED)for(const s of[-1,1])part(taperGeo(.14,.7,.3,.2,.4,-.25),m.acc,s*.55,1.15,-.3,torso,-.35,0,s*.25);
+  if(team===RED)for(const s of[-1,1])part(taperGeo(.14,.5,.3,.2,.4,-.25),m.acc,s*.55,.9,-.25,torso,-.35,0,s*.25);
   // back armor fins
   for(const s of[-1,1]){
-    part(taperGeo(.72,1.45,1.45,.88,.75,-.15),m.dark,s*.86,.2,-.95,torso);   /* rear fins lowered .35 for the sleeker roofline (user 2026-12-05) */
-    part(taperGeo(.68,.8,.08,.85,1),m.acc,s*.86,.55,-1.7,torso);
+    part(taperGeo(.72,1.2,1.45,.88,.75,-.15),m.dark,s*.86,.07,-.95,torso);   /* tucked under the manta hull (user 2026-12-05) */   /* rear fins lowered .35 for the sleeker roofline (user 2026-12-05) */
+    part(taperGeo(.68,.7,.08,.85,1),m.acc,s*.86,.3,-1.7,torso);
     {const txt=team===BLUE?(s>0?'H4':'MK'):(s>0?'R6':'KX');
      const lm=stencilLetters(txt,team===BLUE?'#f2b51d':'#d8dce2');
-     const lp=new THREE.Mesh(new THREE.PlaneGeometry(.64,.5),lm);lp.position.set(s*.86,.55,-1.752);lp.rotation.y=Math.PI;torso.add(lp);}
-    part(rbox(.74,.2,1.05,.06),m.acc,s*.86,.98,-.85,torso);
+     const lp=new THREE.Mesh(new THREE.PlaneGeometry(.64,.5),lm);lp.position.set(s*.86,.3,-1.752);lp.rotation.y=Math.PI;torso.add(lp);}
+    
     part(boxGeo(.7,.14,.04),m.hazard,s*.86,.13,-1.7,torso);
     part(rbox(.56,.22,.1,.03),m.rubber,s*.86,-.3,-1.7,torso);
     for(let k=0;k<3;k++)part(boxGeo(.14,.12,.04),m.red,s*.86+(k-1)*.17,-.3,-1.76,torso);
     glowAt(0xff2a2a,s*.86,-.3,-1.82,.9,torso);
     for(let k=0;k<4;k++)part(boxGeo(.04,.07,.75),m.rubber,s*1.23,.05+k*.17,-.95,torso);
-    part(boxGeo(.025,1.1,.03),m.pin,s*1.235,.33,-.36,torso,.08);part(boxGeo(.025,.03,1.1),m.pin,s*1.235,.88,-.92,torso);
+    part(boxGeo(.025,.85,.03),m.pin,s*1.235,.2,-.36,torso,.08);part(boxGeo(.025,.03,1.1),m.pin,s*1.235,.6,-.92,torso);
     part(cylG(.09,.09,.55,8),m.blackGloss,s*.42,-.62,-1.35,torso,HPI);}
   // rear grille on hips + hazard panels
   part(rbox(.95,.46,.14,.04),m.dark,0,0,-.62,body);
@@ -3684,7 +3687,7 @@ function buildMech(team){
   // rear louver panels (mirrored pair, tapered, angled slats)
   const louverMat=M(0x16171b,{roughness:.82,metalness:.25}),gapMat=M(0x8a8f98,{roughness:.6,metalness:.3});
   for(const sd of[-1,1]){
-    const g=new THREE.Group();g.position.set(0,.6,-1.0);g.rotation.x=.12;torso.add(g);
+    const g=new THREE.Group();g.position.set(0,.25,-1.0);g.rotation.x=.12;torso.add(g);
     const sh=new THREE.Shape();
     sh.moveTo(sd*.05,.33);sh.lineTo(sd*.47,.37);sh.lineTo(sd*.47,-.33);sh.lineTo(sd*.42,-.35);
     sh.quadraticCurveTo(sd*.12,-.05,sd*.05,.33);
@@ -3738,7 +3741,7 @@ function buildMech(team){
   // shoulder joints
   for(const s of[-1,1]){part(cylG(.3,.3,.42),m.metal,s*1.26,.1,.1,torso,0,0,HPI);part(cylG(.34,.34,.12),m.dark,s*1.26,.1,.1,torso,0,0,HPI);}
   // rotary gun pod (left)
-  const gun=new THREE.Group();gun.position.set(-1.66,.05,.15);torso.add(gun);
+  const gun=new THREE.Group();gun.position.set(-1.66,-.1,.15);torso.add(gun);
   part(rbox(.78,.88,1.55,.12),m.dark,0,0,0,gun);
   part(rbox(.81,.24,1.12,.05),m.acc,0,.45,-.1,gun);
   part(boxGeo(.8,.12,.05),m.hazard,0,-.22,.79,gun);
@@ -3752,7 +3755,7 @@ function buildMech(team){
   part(cylG(.28,.28,.1,16),m.dark,0,0,1.25,barrels,HPI);
   const muzzleL=new THREE.Object3D();muzzleL.position.set(0,0,2.35);gun.add(muzzleL);
   // missile pod (right)
-  const pod=new THREE.Group();pod.position.set(1.72,.1,.05);torso.add(pod);
+  const pod=new THREE.Group();pod.position.set(1.72,-.1,.05);torso.add(pod);
   part(rbox(.92,1.02,1.38,.12),m.dark,0,0,0,pod);
   part(rbox(.95,.28,1.4,.06),m.acc,0,-.42,0,pod);
   part(boxGeo(.82,.9,.06),m.armor,0,.06,.7,pod);
@@ -3764,22 +3767,16 @@ function buildMech(team){
   part(boxGeo(.03,.18,.36),m.glass,.47,-.12,-.25,pod);
   part(boxGeo(.04,.12,.6),m.hazard,-.47,.32,0,pod,0,HPI*0);
   const muzzleR=new THREE.Object3D();muzzleR.position.set(0,.1,.95);pod.add(muzzleR);
-  /* flared shoulder armour (user 2026-12-05, from the user's reference art): a wide sloped team-colour shell over each weapon pod with
-     a dark under-lip, amber LED edge, white number + speed slashes, lit amber vent, panel seams and bolts. Static parts, baked by bakeMech. */
-  for(const s of[-1,1]){const sg=new THREE.Group();sg.position.set(s*1.5,.74,.12);sg.rotation.z=s*-.12;torso.add(sg);
-    part(taperGeo(1.55,.36,2.3,.7,.82,-.05),m.acc,0,0,0,sg);                                   // main shell: top narrows + pulls back
-    part(taperGeo(1.62,.1,2.38,.95,.97),m.dark,0,-.22,0,sg);                                  // dark under-lip
-    part(boxGeo(1.2,.045,.05),E(0xffa424),0,-.18,1.17,sg);                                     // amber LED along the front lower edge
-    for(const zf of[.35,-.55])part(boxGeo(.05,.04,.5),E(0xffa424),s*.78,-.18,zf,sg);           // amber LEDs down the outer edge
-    {const f=new THREE.Group();f.position.set(0,.02,1.045);f.rotation.x=-.57;sg.add(f);       // sloped front face: dark vent + amber slats
-     part(boxGeo(.62,.2,.03),m.blackMatte,0,0,.0,f);for(let k=0;k<3;k++)part(boxGeo(.54,.025,.02),E(0xffa424),0,-.06+k*.06,.02,f);}
-    {const t=new THREE.Group();t.position.set(0,.185,-.05);sg.add(t);                        // top surface decals + detail
-     const n=new THREE.Mesh(new THREE.PlaneGeometry(.5,.25),m.num);n.position.set(s*.08,.003,.38);n.rotation.x=-HPI;t.add(n);
-     const st=new THREE.Mesh(new THREE.PlaneGeometry(.72,.18),STRIPES);st.position.set(0,.003,-.12);st.rotation.x=-HPI;t.add(st);
-     part(boxGeo(.3,.03,.4),m.blackMatte,-s*.3,.01,-.62,t);for(let k=0;k<4;k++)part(boxGeo(.24,.02,.04),E(0xffa424),-s*.3,.03,-.77+k*.1,t);   // lit amber vent
-     for(const z of[.1,-.38])part(boxGeo(1.06,.012,.018),m.dark,0,.006,z,t);                   // panel seams
-     for(let k=0;k<6;k++)part(cylG(.022,.022,.02,8),m.chrome,s*.48,.008,-.85+k*.34,t);}     // bolt row on the outer edge
-    for(let k=0;k<4;k++)part(boxGeo(.03,.06,.3),m.rubber,s*.7,-.08,-.75+k*.4,sg,0,0,s*-.45);}   // outer-side cooling fins
+  /* manta hull top detail (user 2026-12-05 reference art): white number + speed slashes on each shoulder, lit amber vent grids
+     beside the light bar, amber LED strips along the front edge of the shoulders, panel seams and bolts. All sit on the hull surface. */
+  for(const s of[-1,1]){
+    {const g=hullAt(s*1.5,.25);const n=new THREE.Mesh(new THREE.PlaneGeometry(.56,.28),m.num);n.rotation.x=-HPI;g.add(n);}
+    {const g=hullAt(s*1.55,-.3);const st=new THREE.Mesh(new THREE.PlaneGeometry(.72,.18),STRIPES);st.rotation.x=-HPI;g.add(st);}
+    {const g=hullAt(s*.98,-.55,.0);part(boxGeo(.36,.04,.46),m.blackMatte,0,0,0,g);for(let r=0;r<3;r++)for(let c=0;c<2;c++)part(boxGeo(.13,.025,.1),E(0xffa424),(c-.5)*.16,.02,-.14+r*.14,g);}
+    for(const z of[-.95,.75]){const g=hullAt(s*1.45,z,.002);part(boxGeo(1.1,.012,.018),m.dark,0,0,0,g,0,s*.15,0);}
+    for(let k=0;k<5;k++){const g=hullAt(s*1.95,-.8+k*.35,.004);part(cylG(.022,.022,.02,8),m.chrome,0,0,0,g);}
+    for(const x of[1.15,1.5,1.85]){const X=s*x,fz=x0=>HZC+HLf*Math.cbrt(Math.max(0,1-Math.pow(Math.abs(x0)/HWm,3)));   // front edge of the hull at this x
+      const za=fz(X-.15),zb=fz(X+.15);part(boxGeo(.3,.04,.04),E(0xffa424),X,HY-.03,(za+zb)/2+.03,torso,0,-Math.atan2(zb-za,.3),0);}}
   // legs (angular plated thigh, big actuator joints, exposed pistons, articulated claw feet)
   const legs=[];
   const plateG=(key,pts,depth)=>{let g=geoCache.get(key);if(!g){const sh=new THREE.Shape();sh.moveTo(pts[0][0],pts[0][1]);for(const q of pts.slice(1))sh.lineTo(q[0],q[1]);
