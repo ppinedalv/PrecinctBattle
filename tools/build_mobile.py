@@ -243,8 +243,9 @@ sub('const renderer=new THREE.WebGLRenderer({canvas,antialias:true});\nrenderer.
 sub('moon.castShadow=true;moon.shadow.mapSize.set(2048,2048);', 'moon.castShadow=true;moon.shadow.mapSize.set(1024,1024);')
 # City Night 300 view distance + star sphere .55: now in the desktop file too (lag fix 2026-11-30)
 sub('RQ.f++;if(RQ.f&1)renderer.shadowMap.needsUpdate=true;', 'RQ.f++;if(RQ.f%3===0)renderer.shadowMap.needsUpdate=true;')
-sub('mx=Math.min(devicePixelRatio,1.5);let pr=renderer.getPixelRatio();\n     if(ms>24&&pr>1.1)pr=Math.max(1.1,pr-.1);',
-    'mx=Math.min(devicePixelRatio,1.5);let pr=renderer.getPixelRatio();\n     if(ms>24&&pr>1.1)pr=Math.max(1.1,pr-.1);')
+# phone keeps the old governor (cap 1.5, drop >24 ms, raise <18 ms); desktop climbs to x2 since 2026-12-05
+sub('mx=Math.min(devicePixelRatio,2);let pr=renderer.getPixelRatio();const wk=RQ.w/RQ.n;RQ.w=0;\n     if(ms>20&&pr>1.1){pr=Math.max(1.1,pr-.1);RQ.hold=now+30000;}else if(ms<18&&wk<9&&pr<mx&&now>(RQ.hold||0)){if(++RQ.ok>=3){pr=Math.min(mx,pr+.1);RQ.ok=0;}}if(ms>=18||wk>=9)RQ.ok=0;',
+    'mx=Math.min(devicePixelRatio,1.5);let pr=renderer.getPixelRatio();\n     if(ms>24&&pr>1.1)pr=Math.max(1.1,pr-.1);else if(ms<18&&pr<mx){if(++RQ.ok>=3){pr=Math.min(mx,pr+.05);RQ.ok=0;}}if(ms>=18)RQ.ok=0;')
 # ...and a pool of headlight on the ground ahead of the player's mech, following it every frame
 sub('updatePlayer(dt,gt);updateHoverHum();', 'updatePlayer(dt,gt);updateHeadPool();updateHoverHum();')
 # start / pause screens: touch instructions instead of keyboard keys

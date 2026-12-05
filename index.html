@@ -3253,7 +3253,8 @@ function dtRam(t,P){const c=Math.cos(t.yaw),s=Math.sin(t.yaw),dx=P.pos.x-t.pos.x
   P.kb=P.kb||V();P.kb.set(kx/kl*K,0,kz/kl*K);P.vy=Math.max(P.vy||0,3.2);P.onGround=false;
   damage(P,38+DIFF.level*4,RED,false,true);if(!P.alive)P.kb.set(0,0,0);   /* EMP shield (H) still blocks the damage */
   center(P,_th).lerp(_th2.set(t.pos.x+fx*4.3,1.8,t.pos.z+fz*4.3),.5);dtCrashSound(_th);explosion(_th,2.2);for(let k=0;k<14;k++)puff(_th2.set(_th.x+rand(-1,1),_th.y+rand(-.5,1),_th.z+rand(-1,1)),Math.random()<.5?0xffd27a:0xff8a2a,.15,.05,.35,rand(-7,7),rand(2,7),rand(-7,7));
-  dustBurst(P.pos.x,0,P.pos.z,1.1);camShake=Math.max(camShake,.85);feed('Rammed by the diesel war truck!','r');t.hitCD=1.6;t.slowT=1.0;}
+  dustBurst(P.pos.x,0,P.pos.z,1.1);camShake=Math.max(camShake,.85);feed('Rammed by the diesel war truck!','r');t.hitCD=1.6;t.slowT=1.0;
+  if(P.alive)P.roll={t:0,D:1.7,ax:new THREE.Vector3(kz/kl,0,-kx/kl)};}   /* rolls over 3 times in the shove direction while it shakes (user 2026-12-05) */
 function updateDieselTrucks(dt){if(!DUSK)return;const P=player;
   for(let i=dtRespawn.length-1;i>=0;i--){dtRespawn[i]-=dt;if(dtRespawn[i]<=0){dtRespawn.splice(i,1);if(BOSS&&BOSS.alive)spawnDieselTruck();}}
   for(let n=DTRUCKS.length-1;n>=0;n--){const t=DTRUCKS[n];
@@ -5058,6 +5059,7 @@ addEventListener('keydown',e=>{if(isShiftKey(e)){if(!e.repeat){shiftOn=!shiftOn;
 }
   if(!GUEST&&e.code==='KeyH'&&!e.repeat&&player.alive&&started&&!paused&&!over)triggerEMP();
   if(!GUEST&&e.code==='KeyF'&&player.alive&&started&&!paused&&!over){player.modeTarget=player.modeTarget?0:1;playSample(player.modeTarget?toHoverBuf:toWalkerBuf,null,.9);}
+  if(e.code==='Backquote'&&!e.repeat)perfToggle();   /* frame-time readout (user 2026-12-05) */
   if(e.code==='KeyM'){muted=!muted;updateHoverHum();updateGunWhine();applyMusic();}
   if(e.code==='KeyN'){initAudio();music.on=!music.on;saveMusic();applyMusic();feed(music.on?'Music on':'Music off');}
   if(e.code==='Minus'||e.code==='Equal'){initAudio();music.vol=clamp(Math.round((music.vol+(e.code==='Equal'?.1:-.1))*10)/10,0,1);if(music.vol>0)music.on=true;saveMusic();applyMusic();feed('Music volume '+Math.round(music.vol*100)+'%');}
@@ -5295,9 +5297,19 @@ function computeAim(){
   if(lockTarget){center(lockTarget,_t).project(camera);L.style.display='block';L.style.left=((_t.x+1)/2*innerWidth)+'px';L.style.top=((1-_t.y)/2*innerHeight)+'px';}
   else L.style.display='none';}
 
+/* RAM ROLL (user 2026-12-05): hit by the diesel war truck = the mech's body rolls over 3 full turns toward the shove, easing out, lifted so the
+   head clears the road when upside down, with a decaying shake on top. Only the body group turns: the root keeps its yaw (aim, minimap, network). */
+const _rollQ=new THREE.Quaternion(),_rollA=new THREE.Vector3(),_rollY=new THREE.Vector3(0,1,0);
+function endRoll(P){const b=P.rig.body;P.roll=null;b.rotation.y=0;b.position.x=0;b.position.z=0;}
+function mechRoll(P,dt){const R=P.roll,b=P.rig.body;R.t+=dt;const u=Math.min(1,R.t/R.D);if(u>=1){endRoll(P);return;}
+  const th=Math.PI*6*(1-(1-u)*(1-u)),sh=(1-u)*.22;
+  _rollA.copy(R.ax).applyAxisAngle(_rollY,-P.rig.root.rotation.y);b.rotation.y=0;
+  _rollQ.setFromAxisAngle(_rollA,th);b.quaternion.premultiply(_rollQ);
+  b.position.y+=1.7*(1-Math.cos(th))/2+Math.sin(Math.PI*u)*.6;b.position.x=rand(-sh,sh);b.position.z=rand(-sh,sh);
+  b.rotation.z+=rand(-sh,sh)*.5;}
 function updatePlayer(dt,t){
   const P=player;
-  if(!P.alive){P.spin=0;P.respawn-=dt;if(P.respawn<=0){P.alive=true;P.hp=P.maxHp;if(DUSK)P.pos.copy(DUSK_PAD_POS);else P.pos.set(0,0,BASE_Z[BLUE]-18);P.vel.set(0,0,0);P.vy=0;P.onGround=true;empCD=0;P.rig.root.visible=true;P.mg=Math.max(P.mg,MG_MAX/2);P.sh=Math.max(P.sh,SH_MAX/2);P.ms=Math.max(P.ms,MS_MAX/2);yaw=Math.PI;}return;}
+  if(!P.alive){if(P.roll)endRoll(P);P.spin=0;P.respawn-=dt;if(P.respawn<=0){P.alive=true;P.hp=P.maxHp;if(DUSK)P.pos.copy(DUSK_PAD_POS);else P.pos.set(0,0,BASE_Z[BLUE]-18);P.vel.set(0,0,0);P.vy=0;P.onGround=true;empCD=0;P.rig.root.visible=true;P.mg=Math.max(P.mg,MG_MAX/2);P.sh=Math.max(P.sh,SH_MAX/2);P.ms=Math.max(P.ms,MS_MAX/2);yaw=Math.PI;}return;}
   P.mode=lerp(P.mode,P.modeTarget,clamp(dt*4,0,1));
   yaw+=((keys.ArrowLeft?1:0)-(keys.ArrowRight?1:0))*2.3*dt;
   pitch=clamp(pitch+((keys.ArrowDown?1:0)-(keys.ArrowUp?1:0))*1.1*dt,-.7118,.65);
@@ -5337,6 +5349,7 @@ function updatePlayer(dt,t){
   P.rig.torso.rotation.x=lerp(0,.12,P.mode)+clamp(Math.hypot(P.vel.x,P.vel.z)*.004,0,.1)*P.mode+P.aimTilt;
   poseMech(P.rig,P.mode,P.phase,clamp(sp/8,0,1),t);
   P.lean=lerp(P.lean||0,P.running&&sp>8?.14:0,clamp(dt*6,0,1));P.rig.body.rotation.x=P.lean;
+  if(P.roll)mechRoll(P,dt);
   P.rig.exhaust.material.color.setHex(P.boosting?0x89cff0:0xbfe8ff);P.rig.flame.material.color.setHex(P.boosting?0x9fd6f4:0xffa040);
   if(P.boosting){P.rig.exhaust.scale.setScalar(2.6+Math.random()*.5);P.rig.exhaust.material.opacity=.95;P.rig.flame.scale.setScalar(2+Math.random()*.2);}
   const fovT=P.boosting?76:P.running&&sp>8?69:65;if(Math.abs(camera.fov-fovT)>.05){camera.fov=lerp(camera.fov,fovT,clamp(dt*4,0,1));camera.updateProjectionMatrix();}
@@ -5920,13 +5933,22 @@ function netInit(){
   setBattleMode(m==='pvp'?'pvp':'cpu');}
 
 let last=performance.now(),hudT=0,gt=0;
+/* frame-time readout (user 2026-12-05): ` key toggles, ?fps shows it at load. Every 0.5 s: fps, average + worst frame ms, draw calls, triangles, pixel ratio. */
+const PERF={on:location.search.includes('fps'),el:null,lt:0,t0:0,n:0,sum:0,worst:0};
+function perfToggle(){PERF.on=!PERF.on;if(PERF.el)PERF.el.style.display=PERF.on?'block':'none';}
+function perfTick(now){const d=PERF.lt?now-PERF.lt:0;PERF.lt=now;if(!PERF.on)return;
+  if(!PERF.el){PERF.el=document.createElement('div');PERF.el.style.cssText='position:fixed;right:12px;top:112px;z-index:9999;padding:6px 9px;background:rgba(20,22,28,.78);color:#fff;font:12px/1.45 ui-monospace,Menlo,monospace;border-radius:6px;pointer-events:none;white-space:pre';document.body.appendChild(PERF.el);}
+  PERF.n++;PERF.sum+=d;if(d>PERF.worst)PERF.worst=d;if(!PERF.t0)PERF.t0=now;
+  if(now-PERF.t0>=500){const avg=PERF.sum/PERF.n,ri=renderer.info.render,col=avg<=17?'#7fe08a':avg<=24?'#f2b51d':'#ff6b5a';
+    PERF.el.innerHTML='<span style="color:'+col+'">'+(1000/avg).toFixed(0)+' fps  '+avg.toFixed(1)+' ms</span>  worst '+PERF.worst.toFixed(0)+' ms\ndraws '+ri.calls+'  tris '+(ri.triangles/1e6).toFixed(2)+'M\nres x'+renderer.getPixelRatio().toFixed(2);
+    PERF.t0=now;PERF.n=0;PERF.sum=0;PERF.worst=0;}}
 function frame(now){
   requestAnimationFrame(frame);
   let dt=clamp((now-last)/1000,0,.05);last=now;
   if(DEMO&&!started)begin();
   if(GUEST&&started){guestFrame(dt);return;}
   if(PVP&&started&&paused){pauseNoteT-=dt;if(pauseNoteT<=0){pauseNoteT=.5;netSend({t:'pause'});}}
-  if(!started||paused){if(DUSK&&actx){if(CROWD.master)CROWD.master.gain.setTargetAtTime(0,actx.currentTime,.1);if(FIRE_SND.g)FIRE_SND.g.gain.setTargetAtTime(0,actx.currentTime,.1);if(DT_SND.g)DT_SND.g.gain.setTargetAtTime(0,actx.currentTime,.1);}updateHoverHum();updateGunWhine();updateScanner(0);updateBoostAudio(false);updateCamera(dt);updateSky(now/1000);renderer.render(scene,camera);return;}
+  if(!started||paused){if(DUSK&&actx){if(CROWD.master)CROWD.master.gain.setTargetAtTime(0,actx.currentTime,.1);if(FIRE_SND.g)FIRE_SND.g.gain.setTargetAtTime(0,actx.currentTime,.1);if(DT_SND.g)DT_SND.g.gain.setTargetAtTime(0,actx.currentTime,.1);}updateHoverHum();updateGunWhine();updateScanner(0);updateBoostAudio(false);updateCamera(dt);updateSky(now/1000);renderer.render(scene,camera);perfTick(now);return;}
   if(over)dt*=.3;
   gt+=dt;sndCount=0;flashT-=dt;
   updatePlayer(dt,gt);updateHoverHum();updateGunWhine();updateScanner(dt);updateBoostAudio(!!player.boosting&&player.alive);if(PVP)updatePilot(rival,dt,gt);else if(!DUSK){updateRival(rival,dt,gt);updateRivalEMP(rival,dt);}
@@ -5937,11 +5959,13 @@ function frame(now){
   hudT-=dt;if(hudT<=0){hudT=.1;updateHUD();drawMinimap();if(PVP)sendGuestState();}
   updateSky(now/1000);
   /* lag fix (user 2026-11-27): shadow map every 2nd frame + automatic resolution. Every ~1.5 s the average frame time is checked: slower than
-     ~42 fps drops the pixel ratio a step (down to 1.1 desktop; was 0.7, too jagged - user 2026-12-01), faster than ~55 fps raises it back (up to the normal max of 1.5). */
+     ~42 fps drops the pixel ratio a step (down to 1.1 desktop; was 0.7, too jagged - user 2026-12-01), faster than ~55 fps raises it back (up to the normal max of 1.5).
+     Sharpness (user 2026-12-05): desktop may now climb to full Retina (x2, was capped x1.5) while the frame's own work (game + render call) stays under 9 ms,
+     and drops a step when frames pass 20 ms (was 24), then waits 30 s before climbing again so it never see-saws. */
   RQ.f++;if(RQ.f&1)renderer.shadowMap.needsUpdate=true;
-  {RQ.acc+=Math.min(.25,(now-(RQ.lt||now))/1000);RQ.lt=now;RQ.n++;if(RQ.acc>=1.5){const ms=RQ.acc/RQ.n*1000,mx=Math.min(devicePixelRatio,1.5);let pr=renderer.getPixelRatio();
-     if(ms>24&&pr>1.1)pr=Math.max(1.1,pr-.1);else if(ms<18&&pr<mx){if(++RQ.ok>=3){pr=Math.min(mx,pr+.05);RQ.ok=0;}}if(ms>=18)RQ.ok=0;if(Math.abs(pr-renderer.getPixelRatio())>.001){renderer.setPixelRatio(pr);renderer.setSize(innerWidth,innerHeight);}RQ.acc=0;RQ.n=0;}}
-  renderer.render(scene,camera);
+  {RQ.acc+=Math.min(.25,(now-(RQ.lt||now))/1000);RQ.lt=now;RQ.n++;if(RQ.acc>=1.5){const ms=RQ.acc/RQ.n*1000,mx=Math.min(devicePixelRatio,2);let pr=renderer.getPixelRatio();const wk=RQ.w/RQ.n;RQ.w=0;
+     if(ms>20&&pr>1.1){pr=Math.max(1.1,pr-.1);RQ.hold=now+30000;}else if(ms<18&&wk<9&&pr<mx&&now>(RQ.hold||0)){if(++RQ.ok>=3){pr=Math.min(mx,pr+.1);RQ.ok=0;}}if(ms>=18||wk>=9)RQ.ok=0;if(Math.abs(pr-renderer.getPixelRatio())>.001){renderer.setPixelRatio(pr);renderer.setSize(innerWidth,innerHeight);}RQ.acc=0;RQ.n=0;}}
+  renderer.render(scene,camera);RQ.w=(RQ.w||0)+(performance.now()-now);perfTick(now);
   if(PVP)renderGuestView(now);}
 updateCamera(0);updateMusicUI();netInit();
 requestAnimationFrame(frame);
@@ -5959,7 +5983,7 @@ function scanAirSolids(){scene.updateMatrixWorld(true);const skip=new Set([playe
   AIR_SOLIDS=buildings.concat(extra);return extra;}
 const AIR_EXTRA=scanAirSolids();
 if(DUSK&&/[?&]bossdie=/.test(location.search)){const sec=+(location.search.match(/bossdie=(\d+)/)||[0,20])[1];setTimeout(()=>{window.__game.bossDie();console.log('BOSSDIE');for(const w of[3,6,10,18])setTimeout(()=>console.log('MELT '+w+' '+JSON.stringify(window.__game.meltInfo())),w*1000);},sec*1000);}   /* test hook: ?bossdie=N kills the boss after N s */
-window.__game={rollers:()=>ROLLERS,dtrucks:()=>DTRUCKS,cam:()=>camera,riders:()=>RIDERS.map(r=>({x:+r.pos.x.toFixed(1),z:+r.pos.z.toFixed(1),turn:r.turn,los:r.los,dir:r.dir,snd:!!r.snd})),riderObjs:()=>RIDERS,bikers:()=>THUGS.filter(u=>u.role==='biker').map(u=>({x:+u.pos.x.toFixed(1),z:+u.pos.z.toFixed(1),in:u.inside>0,ag:!!u.aggro,los:!!u.los,alive:u.alive})),bikeInfo:()=>({n:BIKES.list.length,alive:BIKES.list.filter(b=>b.alive).length,deb:BIKES.deb.length}),bikeAt:i=>BIKES.list[i],crateN:()=>crates.length,thugs:()=>THUGS,audBad:()=>({bad:audBad,v:audVoices,st:actx&&actx.state,ok:SCRUB_OK,cut:audCut,log:audCutLog,trk:AUD_TRK.length}),icm:()=>({i:ICM.i,lvl:+ICM.lvl.toFixed(2),ctx:!!actx}),crushTruck:()=>{const t=DUSK_DYN.trucks&&DUSK_DYN.trucks.find(v=>v.alive);if(t)crushIceTruck(t);return t?{x:t.pos.x,z:t.pos.z}:null;},bossDie:()=>{if(BOSS&&!BOSS_RIG.dead)bossDeath(BOSS);return !!BOSS_RIG.melt;},meltInfo:()=>{const M=BOSS_RIG.melt;return M?{t:+M.t.toFixed(2),glass:!!GLASS_FLY,eyesClosed:!!(BOSS_RIG.pupils&&!BOSS_RIG.pupils[0].g.visible)}:null;},scene,fscreams:()=>FEMALE_BUFS.filter(Boolean).length,screams:()=>SCREAM_BUFS.filter(Boolean).length,women:()=>DUSK_DYN.pedGroups&&DUSK_DYN.pedGroups[1].peds,lab:()=>DUSK_DYN.lab&&DUSK_DYN.lab.crew,shoot:(f,t)=>fire('bullet',BLUE,f,t.clone().sub(f),5,{byPlayer:true,gatling:true}),dmg:(e,a,h=true)=>damage(e,a,BLUE,true,h),info:()=>({calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),portals,hoverLeg:HOVER_LEG,studio:()=>{for(const o of outposts)if(o.tag)o.tag.sp.removeFromParent();for(const b of bases)if(b.tag)b.tag.sp.removeFromParent();scene.fog=null;scene.background=new THREE.Color(0xffffff);for(const c of scene.children)if(c!==player.rig.root&&!c.isLight)c.visible=false;scene.add(new THREE.HemisphereLight(0xffffff,0x8a90a0,1.6));const k=new THREE.DirectionalLight(0xffffff,1.6);k.position.set(player.pos.x-20,player.pos.y+30,player.pos.z-25);k.target=player.rig.root;scene.add(k);},   // debug: white studio render of the player mech
+window.__game={rollers:()=>ROLLERS,dtrucks:()=>DTRUCKS,cam:()=>camera,riders:()=>RIDERS.map(r=>({x:+r.pos.x.toFixed(1),z:+r.pos.z.toFixed(1),turn:r.turn,los:r.los,dir:r.dir,snd:!!r.snd})),riderObjs:()=>RIDERS,bikers:()=>THUGS.filter(u=>u.role==='biker').map(u=>({x:+u.pos.x.toFixed(1),z:+u.pos.z.toFixed(1),in:u.inside>0,ag:!!u.aggro,los:!!u.los,alive:u.alive})),bikeInfo:()=>({n:BIKES.list.length,alive:BIKES.list.filter(b=>b.alive).length,deb:BIKES.deb.length}),bikeAt:i=>BIKES.list[i],crateN:()=>crates.length,thugs:()=>THUGS,audBad:()=>({bad:audBad,v:audVoices,st:actx&&actx.state,ok:SCRUB_OK,cut:audCut,log:audCutLog,trk:AUD_TRK.length}),icm:()=>({i:ICM.i,lvl:+ICM.lvl.toFixed(2),ctx:!!actx}),crushTruck:()=>{const t=DUSK_DYN.trucks&&DUSK_DYN.trucks.find(v=>v.alive);if(t)crushIceTruck(t);return t?{x:t.pos.x,z:t.pos.z}:null;},bossDie:()=>{if(BOSS&&!BOSS_RIG.dead)bossDeath(BOSS);return !!BOSS_RIG.melt;},meltInfo:()=>{const M=BOSS_RIG.melt;return M?{t:+M.t.toFixed(2),glass:!!GLASS_FLY,eyesClosed:!!(BOSS_RIG.pupils&&!BOSS_RIG.pupils[0].g.visible)}:null;},scene,fscreams:()=>FEMALE_BUFS.filter(Boolean).length,screams:()=>SCREAM_BUFS.filter(Boolean).length,women:()=>DUSK_DYN.pedGroups&&DUSK_DYN.pedGroups[1].peds,lab:()=>DUSK_DYN.lab&&DUSK_DYN.lab.crew,shoot:(f,t)=>fire('bullet',BLUE,f,t.clone().sub(f),5,{byPlayer:true,gatling:true}),dmg:(e,a,h=true)=>damage(e,a,BLUE,true,h),info:()=>({calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),ren:()=>renderer,portals,hoverLeg:HOVER_LEG,studio:()=>{for(const o of outposts)if(o.tag)o.tag.sp.removeFromParent();for(const b of bases)if(b.tag)b.tag.sp.removeFromParent();scene.fog=null;scene.background=new THREE.Color(0xffffff);for(const c of scene.children)if(c!==player.rig.root&&!c.isLight)c.visible=false;scene.add(new THREE.HemisphereLight(0xffffff,0x8a90a0,1.6));const k=new THREE.DirectionalLight(0xffffff,1.6);k.position.set(player.pos.x-20,player.pos.y+30,player.pos.z-25);k.target=player.rig.root;scene.add(k);},   // debug: white studio render of the player mech
   gt:()=>gt,spawnT:baseSpawn,diff:()=>({level:diffLevel,...DIFF}),rival,lock:()=>lockTarget,emp:()=>({charges:empCharges,cd:empCD}),dropCrate,crates,buildings,projs,hqButtons,hoverBots,deployHoverBot,laserBeams,camera,setCamHold:v=>{camHold=v;},setCamDist:d=>{camDistBase=d;},setFace:a=>{faceOff=a;},player,ents,outposts,bases,keys,setAim:(y,p)=>{yaw=y;pitch=p;},press:(k,v)=>{keys[k]=v;},mouse:(l,r)=>{mouseL=l;mouseR=r;}};
 </script>
 </body>
