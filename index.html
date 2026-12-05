@@ -3410,6 +3410,19 @@ const HAZP=(()=>{const c=document.createElement('canvas');c.width=256;c.height=6
 const HAZ=(()=>{const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');g.fillStyle='#17181c';g.fillRect(0,0,256,64);g.fillStyle='#f2b51d';
   for(let x=-64;x<256;x+=40){g.beginPath();g.moveTo(x,64);g.lineTo(x+20,64);g.lineTo(x+84,0);g.lineTo(x+64,0);g.fill();}
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;})();
+/* mech body detail textures (user 2026-12-05): woven carbon fibre for the black nose panel, bold word plates (POLICE / RAIDER) and
+   white speed slashes for the shoulder armour. Drawn in code, no image files. */
+const CARBON=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.fillStyle='#0b0c0e';g.fillRect(0,0,128,128);
+  for(let y=0;y<128;y+=8)for(let x=0;x<128;x+=8){const o=((x+y)/8)%2;const gr=g.createLinearGradient(x,y,o?x+8:x,o?y:y+8);gr.addColorStop(0,'#1d1f24');gr.addColorStop(.5,'#34373e');gr.addColorStop(1,'#141518');g.fillStyle=gr;g.fillRect(x+.5,y+.5,7,7);}
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(6,2.5);t.anisotropy=4;return t;})();
+function wordPlate(text,color,slashes){const c=document.createElement('canvas');c.width=512;c.height=128;const g=c.getContext('2d');
+  g.font='900 92px "Arial Black", Impact, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle=color;g.fillText(text,256,68);
+  if(slashes){const w=g.measureText(text).width;for(const sd of[-1,1])for(let k=0;k<3;k++){const x=256+sd*(w/2+26+k*22);g.beginPath();g.moveTo(x-6,96);g.lineTo(x+6,96);g.lineTo(x+18,40);g.lineTo(x+6,40);g.fill();}}
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;
+  return new THREE.MeshStandardMaterial({map:t,emissiveMap:t,emissive:0xffffff,emissiveIntensity:.22,transparent:true,roughness:.5,metalness:.1,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});}
+const STRIPES=(()=>{const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');g.fillStyle='rgba(240,242,246,.95)';
+  g.fillRect(0,6,256,12);for(let k=0;k<5;k++){const x=40+k*34;g.beginPath();g.moveTo(x,58);g.lineTo(x+14,58);g.lineTo(x+34,26);g.lineTo(x+20,26);g.fill();}
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return new THREE.MeshStandardMaterial({map:t,transparent:true,roughness:.55,metalness:.1,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});})();
 // original gold 7-point patrol badge (our own design: PRECINCT BATTLE / PATROL / 07) painted on the SS-07 hood
 let _badgeTex=null;
 function badgeTex(){if(_badgeTex)return _badgeTex;const N=512,c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d'),C=N/2;
@@ -3526,7 +3539,7 @@ function buildMech(team){
   part(rbox(2.3,1.3,1.9,.16),m.dark,0,0,0,torso);
   // rounded roof: rear armor dome + tinted glass canopy at the front
   {const dome=new THREE.Mesh(new THREE.SphereGeometry(1,36,14,Math.PI,Math.PI,0,Math.PI/2),m.armor);
-   dome.scale.set(1.05,.45,1.4);dome.position.set(0,.62,.45);dome.castShadow=dome.receiveShadow=true;torso.add(dome);
+   dome.scale.set(1.05,.28,1.4);dome.position.set(0,.62,.45);   /* lower sleek roofline (user 2026-12-05): dome .45 -> .28 tall */dome.castShadow=dome.receiveShadow=true;torso.add(dome);
    {const dg=new THREE.Group();dg.position.set(0,.66,.45);dg.scale.set(1.055,1,1.405);torso.add(dg);
     const dl=new THREE.Mesh(new THREE.TorusGeometry(1,.02,6,48,Math.PI),m.pin);dl.rotation.x=-HPI;dg.add(dl);}
    const glassMat=new THREE.MeshPhysicalMaterial({color:0x0a0b0d,   /* black tint on both mechs (user 2026-11-22) */
@@ -3539,14 +3552,17 @@ function buildMech(team){
    {const prof=u=>u<0?Math.sqrt(Math.max(0,1-u*u)):Math.pow(Math.max(0,1-Math.pow(u,1.5)),.85);
     const pts=[];for(let i=0;i<=40;i++){const u=-1+2*i/40;pts.push(new THREE.Vector2(Math.max(prof(u),.001),u));}
     const bub=new THREE.Mesh(new THREE.LatheGeometry(pts,48,HPI,Math.PI),glassMat);bub.rotation.x=HPI;bub.renderOrder=2;
-    const cg=new THREE.Group();cg.position.set(0,.56,.7);cg.scale.set(.62,.46,1.62);cg.add(bub);torso.add(cg);
+    const cg=new THREE.Group();cg.position.set(0,.5,.7);cg.scale.set(.68,.3,1.62);cg.add(bub);torso.add(cg);   /* lower + wider canopy (user 2026-12-05): top 1.02 -> .8 */
+    {const op=[];for(let i=0;i<=48;i++){const u=-1+2*i/48;op.push(new THREE.Vector3(1.03*Math.max(prof(u),.02),.01,u*1.01));}
+     for(let i=47;i>=1;i--){const q=op[i];op.push(new THREE.Vector3(-q.x,q.y,q.z));}
+     const pl=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(op,true),96,.04,5,true),m.pin);cg.add(pl);}   // gold pinstripe tracing the canopy base outline
     const rp=[];for(let i=0;i<=24;i++){const u=-.97+1.3*i/24;rp.push(new THREE.Vector2(prof(u)*1.03,u));}   // roof: top ~100 degrees, rear 2/3 of the length
     const roof=new THREE.Mesh(new THREE.LatheGeometry(rp,32,Math.PI-.88,1.76),m.acc);roof.rotation.x=HPI;roof.castShadow=true;cg.add(roof);}
    // cockpit interior seen through the glass
-   part(rbox(.42,.26,.34,.05),m.rubber,0,.78,.62,torso);part(rbox(.34,.34,.08,.04),m.rubber,0,.95,.47,torso);
-   part(boxGeo(.8,.05,.1),m.glow,0,.67,1.0,torso);
-   for(const x of[-.22,.22]){part(rbox(.18,.14,.12,.03),m.dark,x,.72,1.35,torso);part(boxGeo(.14,.08,.02),m.glow,x,.74,1.42,torso,-.3);}
-   part(rbox(.3,.22,.3,.05),m.rubber,0,.76,1.55,torso);part(boxGeo(.22,.06,.02),m.glow,0,.85,1.71,torso,-.3);
+   part(rbox(.42,.16,.34,.05),m.rubber,0,.6,.62,torso);part(rbox(.34,.2,.08,.04),m.rubber,0,.7,.47,torso);   // seat + headrest, lowered under the new roof
+   part(boxGeo(.8,.04,.1),m.glow,0,.56,1.0,torso);
+   for(const x of[-.22,.22]){part(rbox(.18,.1,.12,.03),m.dark,x,.58,1.35,torso);part(boxGeo(.14,.06,.02),m.glow,x,.6,1.42,torso,-.3);}
+   part(rbox(.3,.14,.3,.05),m.rubber,0,.56,1.55,torso);part(boxGeo(.22,.05,.02),m.glow,0,.62,1.71,torso,-.3);
    }
   // front cab: a big wrap-around tinted window (flat top, angled upper corner, near-vertical front) between blue framed sides; grille removed
   part(rbox(2.0,.34,1.5,.08),m.dark,0,-.62,1.5,torso);                                    // lower block under the cab
@@ -3570,10 +3586,14 @@ function buildMech(team){
     {const b=new THREE.Mesh(new THREE.CircleGeometry(.41,40),liner);b.rotation.y=Math.PI;b.position.z=.3;nz.add(b);}   // duct back wall
     {const lip=new THREE.Mesh(new THREE.TorusGeometry(.43,.045,12,48),m.acc);lip.position.z=.89;nz.add(lip);}         // polished intake lip
     for(let k=0;k<3;k++){const r=new THREE.Mesh(new THREE.TorusGeometry(.485,.012,6,48),m.dark);r.position.z=.42+k*.15;nz.add(r);}   // panel seams on the shell
-    Y(new THREE.CylinderGeometry(.13,.13,.16,24),m.metal,.4);                                    // cone mount
-    Y(new THREE.ConeGeometry(.27,.82,40),m.acc,.88);                                             // shock cone: tip at ~1.29, past the lip
-    {const tip=new THREE.Mesh(new THREE.SphereGeometry(.03,10,8),m.chrome);tip.position.z=1.29;nz.add(tip);}
-    for(const sd of[-1,1]){const st=new THREE.Mesh(new THREE.BoxGeometry(.03,.36,.05),m.metal);st.position.set(sd*.25,0,.5);st.rotation.z=sd*.5;nz.add(st);}}   // cone struts
+    /* shock cone (front rocket tip) removed (user 2026-12-05); the duct now holds a glowing turbine core, like the user's reference art:
+       bright core, 20 lit fan blades, blue-lit rings. Emissive materials + one sprite only, no extra lights (lag playbook). */
+    {const tc=team===BLUE?0x2a7bff:0xff3a2a,bladeM=new THREE.MeshStandardMaterial({color:0x0c1830,emissive:tc,emissiveIntensity:1.6,roughness:.35,metalness:.6,side:THREE.DoubleSide});
+     const core=new THREE.Mesh(new THREE.CircleGeometry(.4,40),new THREE.MeshBasicMaterial({color:team===BLUE?0x1a5cff:0xff2a1a}));core.position.z=.31;nz.add(core);
+     for(let i=0;i<20;i++){const g=new THREE.Group();g.rotation.z=i/20*Math.PI*2;g.position.z=.38;nz.add(g);const b=new THREE.Mesh(new THREE.BoxGeometry(.05,.27,.012),bladeM);b.position.y=.22;b.rotation.y=.55;g.add(b);}
+     for(const [r,z] of[[.39,.5],[.39,.8]]){const rr=new THREE.Mesh(new THREE.TorusGeometry(r,.012,6,48),bladeM);rr.position.z=z;nz.add(rr);}
+     const hub=new THREE.Mesh(new THREE.SphereGeometry(.09,16,10),new THREE.MeshBasicMaterial({color:0xeaf6ff}));hub.position.z=.4;hub.scale.z=.5;nz.add(hub);
+     glowAt(team===BLUE?0x6fb4ff:0xff7060,0,0,.55,.95,nz);}}
    part(boxGeo(W-.1,.04,.04),m.dark,0,Y1-CH+.02,Z1-CH*.45,torso,-.85);                  // dark panel line at the hood/front crease
    for(const sd of[-1,1]){ext(.06,.12,m.acc,sd>0?W/2+.12:-W/2);                          // blue side frames, slightly larger than the glass
      part(rbox(.06,.5,.34,.03),m.dark,sd*(W/2+.13),-.08,1.55,torso);                     // small side window frame
@@ -3608,43 +3628,53 @@ function buildMech(team){
      for(const gs of[glowAt(0xdfeeff,0,0,.72,1.3,pod),glowAt(0xffffff,0,0,.72,.55,pod)])if(DUSK)gs.material.opacity=.7;
      const sl=new THREE.SpotLight(0xeaf4ff,DUSK?63:90,40,.42,.55,1.3);   /* dusk streets: 30% dimmer headlights (user 2026-11-27) */sl.position.set(0,0,.7);sl.target.position.set(0,-1.6,9);pod.add(sl);pod.add(sl.target);}
     part(torG(.28,.04),m.glow,0,-.26,0,pod,HPI);
-    part(boxGeo(.14,.3,.5),m.dark,-s*.36,.2,-.1,pod);}
+    part(boxGeo(.14,.3,.5),m.dark,-s*.36,.2,-.1,pod);
+    /* reference-art LED "eyes" (user 2026-12-05): angled amber brow strip over each headlight, blue triple strip under it */
+    part(boxGeo(.5,.05,.05),E(0xffa424),-s*.02,.22,.6,pod,0,0,s*.22);part(boxGeo(.52,.02,.06),m.dark,-s*.02,.26,.6,pod,0,0,s*.22);
+    for(let k=0;k<3;k++)part(boxGeo(.12,.035,.04),E(0x3a7bff),-.15+k*.15,-.19,.62,pod);}
   // white markings
   {const big=new THREE.PlaneGeometry(1.25,.5),num=new THREE.PlaneGeometry(.62,.31),pat=new THREE.PlaneGeometry(.8,.4);
    for(const s of[-1,1]){const t=new THREE.Mesh(big,m.tag);t.position.set(s*.96,.18,1.75);t.rotation.y=s*HPI;torso.add(t);
-     const pt=new THREE.Mesh(pat,m.patrol);pt.position.set(s*1.235,1.0,-.95);pt.rotation.y=s*HPI;torso.add(pt);}
-   const n=new THREE.Mesh(num,m.num);n.position.set(0,.415,2.25);n.rotation.x=-HPI+.1;torso.add(n);}
+     const pt=new THREE.Mesh(pat,m.patrol);pt.position.set(s*1.235,.68,-.95);pt.rotation.y=s*HPI;torso.add(pt);}
+   /* black carbon nose panel on the sloped hood face with POLICE (blue) / RAIDER (red) and speed slashes (user 2026-12-05, from the
+      user's reference art; replaces the floating hood number, which moved to the shoulder armour) */
+   {const nose=new THREE.Group();nose.position.set(0,.25,2.11);nose.rotation.x=-.73;torso.add(nose);
+    const carbon=M(0xffffff,{map:CARBON,roughness:.3,metalness:.5,envMap:envTex(),envMapIntensity:.9});
+    part(boxGeo(1.5,.6,.02),carbon,0,0,.045,nose);
+    part(boxGeo(1.52,.025,.03),m.pin,0,.3,.05,nose);for(const sd of[-1,1])part(boxGeo(.025,.6,.03),m.pin,sd*.76,0,.05,nose);   // gold edge pinstripe
+    const w=new THREE.Mesh(new THREE.PlaneGeometry(1.2,.3),wordPlate(team===BLUE?'POLICE':'RAIDER','#eef1f5',true));w.position.set(0,.16,.058);nose.add(w);}}
   // roof light bar, antenna, sensor
   // siren light bar: red / blue strobe
-  part(rbox(1.3,.1,.48,.04),m.metal,0,1.16,.2,torso);
-  part(boxGeo(.08,.24,.08),m.dark,-.5,1.06,.2,torso);part(boxGeo(.08,.24,.08),m.dark,.5,1.06,.2,torso);
+  part(rbox(1.3,.1,.48,.04),m.metal,0,.97,.2,torso);   /* light bar lowered with the roof (user 2026-12-05) */
+  part(boxGeo(.08,.1,.08),m.dark,-.5,.92,.2,torso);part(boxGeo(.08,.1,.08),m.dark,.5,.92,.2,torso);
   const lensMat=(c)=>new THREE.MeshStandardMaterial({color:c===0xff1a1a?0x3a0000:0x00083a,emissive:c,emissiveIntensity:.15,roughness:.15,metalness:.1});
   const lensR=lensMat(0xff1a1a),lensB=lensMat(0x1a4dff);
   const siren={lensR,lensB,glowR:[],glowB:[],flares:[]};
   [[-.47,lensR],[-.16,lensR],[.16,lensB],[.47,lensB]].forEach(([x,mt])=>{
-    part(rbox(.29,.17,.38,.06),mt,x,1.3,.2,torso);
-    part(boxGeo(.2,.03,.3),m.chrome,x,1.23,.2,torso);
-    (mt===lensR?siren.glowR:siren.glowB).push(glowAt(mt===lensR?0xff2020:0x2a5cff,x,1.32,.2,0,torso));});
-  part(boxGeo(.14,.06,.4),m.dark,0,1.3,.2,torso);
-  for(const x of[-.3,.3]){const f=glowAt(x<0?0xff3030:0x3a6cff,x,1.32,.2,0,torso);siren.flares.push(f);}
-  siren.light=new THREE.PointLight(0xff2020,0,11,1.6);siren.light.position.set(0,1.7,.2);torso.add(siren.light);
+    part(rbox(.29,.15,.38,.06),mt,x,1.1,.2,torso);
+    part(boxGeo(.2,.03,.3),m.chrome,x,1.035,.2,torso);
+    for(let k=0;k<3;k++)part(boxGeo(.05,.02,.02),E(0xffffff),x-.08+k*.08,1.1,.395,torso);   // LED segments on each lens face
+    (mt===lensR?siren.glowR:siren.glowB).push(glowAt(mt===lensR?0xff2020:0x2a5cff,x,1.12,.2,0,torso));});
+  part(rbox(.14,.13,.4,.03),m.silver,0,1.1,.2,torso);part(boxGeo(.1,.06,.02),M(0x222428,{roughness:.4,metalness:.6}),0,1.1,.405,torso);   // white-silver centre module (reference light bar)
+  for(const x of[-.3,.3]){const f=glowAt(x<0?0xff3030:0x3a6cff,x,1.12,.2,0,torso);siren.flares.push(f);}
+  siren.light=new THREE.PointLight(0xff2020,0,11,1.6);siren.light.position.set(0,1.5,.2);torso.add(siren.light);
   /* antenna pole + red tip glow removed (user 2026-12-01) */
-  part(sphG(.17),m.glass,-.55,.88,-.4,torso);
-  if(team===RED)for(const s of[-1,1])part(taperGeo(.14,.9,.3,.2,.4,-.25),m.acc,s*.55,1.45,-.3,torso,-.35,0,s*.25);
+  part(sphG(.15),m.glass,-.55,.8,-.4,torso);
+  if(team===RED)for(const s of[-1,1])part(taperGeo(.14,.7,.3,.2,.4,-.25),m.acc,s*.55,1.15,-.3,torso,-.35,0,s*.25);
   // back armor fins
   for(const s of[-1,1]){
-    part(taperGeo(.72,1.95,1.45,.88,.75,-.15),m.dark,s*.86,.45,-.95,torso);
-    part(taperGeo(.68,1.05,.08,.85,1),m.acc,s*.86,.78,-1.7,torso);
+    part(taperGeo(.72,1.45,1.45,.88,.75,-.15),m.dark,s*.86,.2,-.95,torso);   /* rear fins lowered .35 for the sleeker roofline (user 2026-12-05) */
+    part(taperGeo(.68,.8,.08,.85,1),m.acc,s*.86,.55,-1.7,torso);
     {const txt=team===BLUE?(s>0?'H4':'MK'):(s>0?'R6':'KX');
      const lm=stencilLetters(txt,team===BLUE?'#f2b51d':'#d8dce2');
-     const lp=new THREE.Mesh(new THREE.PlaneGeometry(.64,.5),lm);lp.position.set(s*.86,.74,-1.752);lp.rotation.y=Math.PI;torso.add(lp);}
-    part(rbox(.74,.28,1.05,.06),m.acc,s*.86,1.44,-.85,torso);
+     const lp=new THREE.Mesh(new THREE.PlaneGeometry(.64,.5),lm);lp.position.set(s*.86,.55,-1.752);lp.rotation.y=Math.PI;torso.add(lp);}
+    part(rbox(.74,.2,1.05,.06),m.acc,s*.86,.98,-.85,torso);
     part(boxGeo(.7,.14,.04),m.hazard,s*.86,.13,-1.7,torso);
     part(rbox(.56,.22,.1,.03),m.rubber,s*.86,-.3,-1.7,torso);
     for(let k=0;k<3;k++)part(boxGeo(.14,.12,.04),m.red,s*.86+(k-1)*.17,-.3,-1.76,torso);
     glowAt(0xff2a2a,s*.86,-.3,-1.82,.9,torso);
     for(let k=0;k<4;k++)part(boxGeo(.04,.07,.75),m.rubber,s*1.23,.05+k*.17,-.95,torso);
-    part(boxGeo(.025,1.5,.03),m.pin,s*1.235,.45,-.36,torso,.08);part(boxGeo(.025,.03,1.1),m.pin,s*1.235,1.3,-.92,torso);
+    part(boxGeo(.025,1.1,.03),m.pin,s*1.235,.33,-.36,torso,.08);part(boxGeo(.025,.03,1.1),m.pin,s*1.235,.88,-.92,torso);
     part(cylG(.09,.09,.55,8),m.blackGloss,s*.42,-.62,-1.35,torso,HPI);}
   // rear grille on hips + hazard panels
   part(rbox(.95,.46,.14,.04),m.dark,0,0,-.62,body);
@@ -3654,7 +3684,7 @@ function buildMech(team){
   // rear louver panels (mirrored pair, tapered, angled slats)
   const louverMat=M(0x16171b,{roughness:.82,metalness:.25}),gapMat=M(0x8a8f98,{roughness:.6,metalness:.3});
   for(const sd of[-1,1]){
-    const g=new THREE.Group();g.position.set(0,.8,-1.0);g.rotation.x=.12;torso.add(g);
+    const g=new THREE.Group();g.position.set(0,.6,-1.0);g.rotation.x=.12;torso.add(g);
     const sh=new THREE.Shape();
     sh.moveTo(sd*.05,.33);sh.lineTo(sd*.47,.37);sh.lineTo(sd*.47,-.33);sh.lineTo(sd*.42,-.35);
     sh.quadraticCurveTo(sd*.12,-.05,sd*.05,.33);
@@ -3726,12 +3756,30 @@ function buildMech(team){
   part(rbox(.92,1.02,1.38,.12),m.dark,0,0,0,pod);
   part(rbox(.95,.28,1.4,.06),m.acc,0,-.42,0,pod);
   part(boxGeo(.82,.9,.06),m.armor,0,.06,.7,pod);
-  for(let r=0;r<3;r++)for(let c=0;c<2;c++){const x=c?.18:-.18,y=.32-r*.26;
-    part(cylG(.1,.1,.1,12),m.rubber,x,y,.74,pod,HPI);part(new THREE.ConeGeometry(.065,.14,10),m.red,x,y,.76,pod,HPI);}
+  for(let r=0;r<3;r++)for(let c=0;c<3;c++){const x=(c-1)*.25,y=.31-r*.25;   /* 3x3 rack of red-tipped rockets in chrome sockets (user 2026-12-05 reference) */
+    part(cylG(.105,.105,.1,14),m.rubber,x,y,.74,pod,HPI);part(torG(.1,.014,16),m.chrome,x,y,.79,pod);
+    const tp=part(sphG(.075),m.red,x,y,.78,pod);tp.scale.z=.7;}
+  for(const y of[.45,-.33])part(boxGeo(.84,.035,.04),m.chrome,0,y,.75,pod);for(const x of[-.4,.4])part(boxGeo(.035,.8,.04),m.chrome,x,.06,.75,pod);   // chrome frame round the rack
   part(torG(.15,.035,16),m.glow,.47,.18,.2,pod,0,HPI);
   part(boxGeo(.03,.18,.36),m.glass,.47,-.12,-.25,pod);
   part(boxGeo(.04,.12,.6),m.hazard,-.47,.32,0,pod,0,HPI*0);
   const muzzleR=new THREE.Object3D();muzzleR.position.set(0,.1,.95);pod.add(muzzleR);
+  /* flared shoulder armour (user 2026-12-05, from the user's reference art): a wide sloped team-colour shell over each weapon pod with
+     a dark under-lip, amber LED edge, white number + speed slashes, lit amber vent, panel seams and bolts. Static parts, baked by bakeMech. */
+  for(const s of[-1,1]){const sg=new THREE.Group();sg.position.set(s*1.5,.74,.12);sg.rotation.z=s*-.12;torso.add(sg);
+    part(taperGeo(1.55,.36,2.3,.7,.82,-.05),m.acc,0,0,0,sg);                                   // main shell: top narrows + pulls back
+    part(taperGeo(1.62,.1,2.38,.95,.97),m.dark,0,-.22,0,sg);                                  // dark under-lip
+    part(boxGeo(1.2,.045,.05),E(0xffa424),0,-.18,1.17,sg);                                     // amber LED along the front lower edge
+    for(const zf of[.35,-.55])part(boxGeo(.05,.04,.5),E(0xffa424),s*.78,-.18,zf,sg);           // amber LEDs down the outer edge
+    {const f=new THREE.Group();f.position.set(0,.02,1.045);f.rotation.x=-.57;sg.add(f);       // sloped front face: dark vent + amber slats
+     part(boxGeo(.62,.2,.03),m.blackMatte,0,0,.0,f);for(let k=0;k<3;k++)part(boxGeo(.54,.025,.02),E(0xffa424),0,-.06+k*.06,.02,f);}
+    {const t=new THREE.Group();t.position.set(0,.185,-.05);sg.add(t);                        // top surface decals + detail
+     const n=new THREE.Mesh(new THREE.PlaneGeometry(.5,.25),m.num);n.position.set(s*.08,.003,.38);n.rotation.x=-HPI;t.add(n);
+     const st=new THREE.Mesh(new THREE.PlaneGeometry(.72,.18),STRIPES);st.position.set(0,.003,-.12);st.rotation.x=-HPI;t.add(st);
+     part(boxGeo(.3,.03,.4),m.blackMatte,-s*.3,.01,-.62,t);for(let k=0;k<4;k++)part(boxGeo(.24,.02,.04),E(0xffa424),-s*.3,.03,-.77+k*.1,t);   // lit amber vent
+     for(const z of[.1,-.38])part(boxGeo(1.06,.012,.018),m.dark,0,.006,z,t);                   // panel seams
+     for(let k=0;k<6;k++)part(cylG(.022,.022,.02,8),m.chrome,s*.48,.008,-.85+k*.34,t);}     // bolt row on the outer edge
+    for(let k=0;k<4;k++)part(boxGeo(.03,.06,.3),m.rubber,s*.7,-.08,-.75+k*.4,sg,0,0,s*-.45);}   // outer-side cooling fins
   // legs (angular plated thigh, big actuator joints, exposed pistons, articulated claw feet)
   const legs=[];
   const plateG=(key,pts,depth)=>{let g=geoCache.get(key);if(!g){const sh=new THREE.Shape();sh.moveTo(pts[0][0],pts[0][1]);for(const q of pts.slice(1))sh.lineTo(q[0],q[1]);
