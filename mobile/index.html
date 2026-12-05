@@ -174,7 +174,7 @@ body.playing #buildTag{display:none}
   <div class="tb" id="tMute" data-key="KeyM" data-tap="1">🔊</div>
   <div class="tb" id="tPause" data-key="KeyP" data-tap="1">II</div>
 </div>
-<div id="buildTag">BUILD 1205-1124</div>
+<div id="buildTag">BUILD 1205-1135</div>
 <div id="rotate"><img src="icons/icon-180.png" alt=""><div>TURN YOUR PHONE SIDEWAYS</div></div>
 
 <div id="hud">
@@ -3644,20 +3644,42 @@ function buildMech(team){
   {const glassMat=new THREE.MeshPhysicalMaterial({color:0x0a0b0d,   /* black tint on both mechs (user 2026-11-22) */
     metalness:.35,roughness:.03,transparent:true,opacity:.8,
      envMap:envTex(),envMapIntensity:2.2,clearcoat:1,clearcoatRoughness:.02,side:THREE.DoubleSide,depthWrite:false});
-   // bigger rounded cockpit window (user 2026-12-05): wide oval bubble canopy sitting in the dip of the manta hull, all glass (painted roof panel removed)
-   {const prof=u=>u<0?Math.sqrt(Math.max(0,1-u*u)):Math.pow(Math.max(0,1-Math.pow(u,2.2)),.6);
-    const pts=[];for(let i=0;i<=40;i++){const u=-1+2*i/40;pts.push(new THREE.Vector2(Math.max(prof(u),.001),u));}
-    const bub=new THREE.Mesh(new THREE.LatheGeometry(pts,48,HPI,Math.PI),glassMat);bub.rotation.x=HPI;bub.renderOrder=2;
-    const cg=new THREE.Group();cg.position.set(0,.55,.72);cg.scale.set(.9,.42,1.3);cg.add(bub);torso.add(cg);
-    {const op=[];for(let i=0;i<=48;i++){const u=-1+2*i/48;op.push(new THREE.Vector3(1.02*Math.max(prof(u),.02),.01,u*1.01));}
-     for(let i=47;i>=1;i--){const q=op[i];op.push(new THREE.Vector3(-q.x,q.y,q.z));}
-     const pl=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(op,true),96,.04,5,true),m.pin);cg.add(pl);}   // gold pinstripe tracing the canopy base outline
-    {const sp=new THREE.CatmullRomCurve3([new THREE.Vector3(.06,.6,1.95),new THREE.Vector3(.04,.84,1.25),new THREE.Vector3(0,.98,.55)]);torso.add(new THREE.Mesh(new THREE.TubeGeometry(sp,12,.018,5),m.blackGloss));}}   // single wiper blade on the glass
+   /* COCKPIT POD (user 2026-12-05, reference close-up): a raised black-carbon cockpit with a rounded roof that flows in one smooth
+      curve over the window and down into the hood, narrowing to a V at the grille. The oval window is cut into the pod's surface
+      (black-tint glass, gold outline, one wiper), gold pinstripes run down the hood, badge + POLICE sit on the hood.
+      podT = centreline height, podW = half width, cross-section is a flat-topped rounded arch down to podB. */
+   const tab=P=>{const S=new THREE.SplineCurve(P.map(q=>new THREE.Vector2(q[0],q[1]))).getPoints(300);
+     return z=>{if(z<=S[0].x)return S[0].y;for(let i=1;i<S.length;i++)if(z<=S[i].x){const p0=S[i-1],p1=S[i];return p0.y+(p1.y-p0.y)*(z-p0.x)/Math.max(1e-6,p1.x-p0.x);}return S[S.length-1].y;};};
+   const podT=tab([[-.75,.6],[-.35,.86],[.15,.98],[.6,.96],[1.0,.85],[1.45,.67],[1.9,.52],[2.15,.32],[2.37,.06]]);
+   const podW=tab([[-.75,.5],[-.35,.78],[.15,.93],[1.0,.95],[1.6,.82],[2.1,.64],[2.37,.55]]);
+   const podB=z=>Math.min(.45,podT(z)-.17),PZ0=-.75,PZ1=2.37,WC=1.12,WL=.6,WU=.8;
+   const podPt=(u,z)=>{const T=podT(z),B=podB(z);return new THREE.Vector3(u*podW(z),B+(T-B)*Math.sqrt(Math.max(0,1-u*u*u*u)),z);};
+   const carbonM=M(0x8a8c92,{map:CARBON,roughness:.32,metalness:.55,envMap:envTex(),envMapIntensity:.45});
+   {const NZ=80,NX=40,pos=[],uv=[],idx=[],R=NX+1;
+    for(let i=0;i<=NZ;i++){const z=PZ0+(PZ1-PZ0)*i/NZ;for(let j=0;j<=NX;j++){const p=podPt(-1+2*j/NX,z);pos.push(p.x,p.y,p.z);uv.push(j/NX,i/NZ);}}
+    for(let i=0;i<NZ;i++)for(let j=0;j<NX;j++){const zc=PZ0+(PZ1-PZ0)*(i+.5)/NZ,uc=-1+2*(j+.5)/NX;
+      if(Math.pow((zc-WC)/WL,2)+Math.pow(uc/WU,2)<.97)continue;   // window hole
+      const a=i*R+j,b=a+1,c=a+R,d=c+1;idx.push(a,c,b,b,c,d);}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
+    const pod=new THREE.Mesh(g,carbonM);pod.castShadow=pod.receiveShadow=true;torso.add(pod);}
+   {const NR=10,NT=56,pos=[],idx=[];   // window glass following the pod's curve
+    for(let r=0;r<=NR;r++)for(let t=0;t<=NT;t++){const rr=r/NR*1.04,th=t/NT*Math.PI*2,p=podPt(WU*rr*Math.cos(th),WC+WL*rr*Math.sin(th));pos.push(p.x,p.y+.006,p.z);}
+    for(let r=0;r<NR;r++)for(let t=0;t<NT;t++){const a=r*(NT+1)+t,b=a+1,c=a+NT+1,d=c+1;idx.push(a,b,c,b,d,c);}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
+    const gl=new THREE.Mesh(g,glassMat);gl.renderOrder=2;torso.add(gl);}
+   const podLine=(pts,r)=>{const t=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts,pts.length>40),Math.max(16,pts.length*2),r,5,pts.length>40),m.pin);torso.add(t);return t;};
+   {const o=[];for(let t=0;t<64;t++){const th=t/64*Math.PI*2,p=podPt(WU*1.03*Math.cos(th),WC+WL*1.03*Math.sin(th));p.y+=.012;o.push(p);}podLine(o,.024);}   // gold window outline
+   for(const sd of[-1,1]){const o=[];for(let k=0;k<=12;k++){const z=1.5+.85*k/12,u=sd*(.8-.18*k/12),p=podPt(u,z);p.y+=.01;o.push(p);}podLine(o,.014);}   // gold pinstripes down the hood
+   {const o=[podPt(.1,WC+WL*.9),podPt(.04,WC+WL*.3),podPt(-.06,WC-WL*.35)];for(const p of o)p.y+=.035;torso.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(o),12,.018,5),m.blackGloss));}   // wiper
+   /* onPod(u,z): group on the pod surface, local +y = surface normal, for the hood badge + word */
+   const onPod=(u,z,lift=.01)=>{const e=.01,P=podPt(u,z),du=podPt(u+e,z).sub(podPt(u-e,z)),dz=podPt(u,z+e).sub(podPt(u,z-e)),n=dz.cross(du).normalize();
+     const g=new THREE.Group();g.position.copy(P).addScaledVector(n,lift);g.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),n);torso.add(g);return g;};
+   {const g=onPod(0,2.12);const w=new THREE.Mesh(new THREE.PlaneGeometry(.78,.2),wordPlate(team===BLUE?'POLICE':'RAIDER','#eef1f5',false));w.rotation.x=-HPI;g.add(w);}
+   if(team===BLUE){const bm=new THREE.MeshStandardMaterial({map:badgeTex(),transparent:true,alphaTest:.3,metalness:.75,roughness:.28,envMap:envTex(),envMapIntensity:1.3});
+     const g=onPod(0,1.9);const bd=new THREE.Mesh(new THREE.PlaneGeometry(.3,.3),bm);bd.rotation.x=-HPI;g.add(bd);}
    // cockpit interior seen through the glass
-   part(rbox(.42,.16,.34,.05),m.rubber,0,.6,.62,torso);part(rbox(.34,.2,.08,.04),m.rubber,0,.7,.47,torso);   // seat + headrest, lowered under the new roof
-   part(boxGeo(.8,.04,.1),m.glow,0,.56,1.0,torso);
-   for(const x of[-.22,.22]){part(rbox(.18,.1,.12,.03),m.dark,x,.58,1.35,torso);part(boxGeo(.14,.06,.02),m.glow,x,.6,1.42,torso,-.3);}
-   part(rbox(.3,.14,.3,.05),m.rubber,0,.56,1.55,torso);part(boxGeo(.22,.05,.02),m.glow,0,.62,1.71,torso,-.3);
+   part(rbox(.42,.16,.34,.05),m.rubber,0,.6,.62,torso);part(rbox(.34,.24,.08,.04),m.rubber,0,.74,.47,torso);   // seat + headrest
+   part(boxGeo(.8,.04,.1),m.glow,0,.6,1.15,torso);for(const x of[-.25,.25])part(rbox(.18,.1,.14,.03),m.dark,x,.6,1.3,torso);
    }
   // front cab: a big wrap-around tinted window (flat top, angled upper corner, near-vertical front) between blue framed sides; grille removed
   part(rbox(2.0,.34,1.5,.08),m.dark,0,-.62,1.5,torso);                                    // lower block under the cab
@@ -3667,18 +3689,20 @@ function buildMech(team){
    const ext=(g,depth,mat,x)=>{const geo=new THREE.ExtrudeGeometry(prof(g),{depth,bevelEnabled:true,bevelThickness:.05,bevelSize:.05,bevelSegments:3,curveSegments:8});
      const mesh=new THREE.Mesh(geo,mat);mesh.rotation.y=-HPI;mesh.position.x=x;mesh.castShadow=true;torso.add(mesh);return mesh;};
    const W=1.62;
-   const goldMat=m.acc;   // front + hood are now solid painted metal (user 2026-11-22); only the rounded top canopy keeps the black tint
+   const goldMat=M(0xffffff,{map:CARBON,roughness:.3,metalness:.5,envMap:envTex(),envMapIntensity:.9});   /* cab shell now black carbon under the pod hood (user 2026-12-05) */   // front + hood are now solid painted metal (user 2026-11-22); only the rounded top canopy keeps the black tint
    ext(-.03,W-.06,goldMat,W/2-.03);                                                      // metal cab shell (front + hood + angled corner)
    for(let k=0;k<4;k++)part(boxGeo(W-.5,.03,.08),m.dark,0,Y1+.02,Z0+.45+k*.16,torso);   // hood vent slats
    /* front grille (user 2026-12-05): the round jet intake and its turbine are gone; the cab front is a black carbon face with a
       slatted grille low in the middle, an amber LED bar over it and angled amber + blue LED strips either side (reference art) */
    {const carbon=M(0xffffff,{map:CARBON,roughness:.3,metalness:.5,envMap:envTex(),envMapIntensity:.9});
     part(boxGeo(W-.04,.5,.03),carbon,0,-.22,Z1+.035,torso);
-    part(boxGeo(.86,.26,.04),M(0x050506,{roughness:.9,metalness:.2}),0,-.33,Z1+.05,torso);                    // grille recess
-    for(let k=0;k<6;k++)part(boxGeo(.8,.018,.03),m.metal,0,-.44+k*.044,Z1+.07,torso,-.35);                   // angled grille slats
-    for(const x of[-.28,0,.28])part(boxGeo(.02,.24,.035),m.dark,x,-.33,Z1+.075,torso);                       // slat dividers
-    part(boxGeo(.9,.02,.03),m.pin,0,-.195,Z1+.07,torso);part(boxGeo(.9,.02,.03),m.pin,0,-.465,Z1+.07,torso);  // gold grille frame
-    part(boxGeo(.5,.035,.03),E(0xffa424),0,-.15,Z1+.065,torso);                                               // amber bar over the grille
+    /* black louvered grille (user 2026-12-05): deep black box, 8 black gloss louver blades tilted down, centre + side posts, gold frame */
+    part(boxGeo(1.0,.29,.08),M(0x030304,{roughness:.95,metalness:.1}),0,-.345,Z1+.03,torso);                 // deep recess
+    for(let k=0;k<8;k++)part(boxGeo(.94,.012,.07),m.blackGloss,0,-.47+k*.034,Z1+.07,torso,.55);               // louver blades
+    for(const x of[-.48,-.16,.16,.48])part(boxGeo(.03,.29,.08),m.blackMatte,x,-.345,Z1+.075,torso);           // posts
+    part(boxGeo(1.04,.018,.03),m.pin,0,-.2,Z1+.1,torso);part(boxGeo(1.04,.018,.03),m.pin,0,-.49,Z1+.1,torso);
+    for(const x of[-.51,.51])part(boxGeo(.018,.3,.03),m.pin,x,-.345,Z1+.1,torso);                              // gold frame
+    part(boxGeo(.5,.03,.03),E(0xffa424),0,-.165,Z1+.085,torso);                                               // amber bar over the grille
     for(const sd of[-1,1]){part(boxGeo(.34,.045,.03),E(0xffa424),sd*.6,-.02,Z1+.065,torso,0,0,sd*.38);       // amber brow strips
       part(boxGeo(.22,.04,.03),E(0x3a7bff),sd*.58,-.27,Z1+.065,torso,0,0,sd*.3);}}
    part(boxGeo(W-.1,.04,.04),m.dark,0,Y1-CH+.02,Z1-CH*.45,torso,-.85);                  // dark panel line at the hood/front crease
@@ -3722,30 +3746,22 @@ function buildMech(team){
   {const big=new THREE.PlaneGeometry(1.25,.5),num=new THREE.PlaneGeometry(.62,.31),pat=new THREE.PlaneGeometry(.8,.4);
    for(const s of[-1,1]){const t=new THREE.Mesh(big,m.tag);t.position.set(s*.96,.18,1.75);t.rotation.y=s*HPI;torso.add(t);
      const pt=new THREE.Mesh(pat,m.patrol);pt.position.set(s*1.235,.3,-.95);pt.rotation.y=s*HPI;torso.add(pt);}
-   /* black carbon nose panel on the sloped hood face with POLICE (blue) / RAIDER (red) and speed slashes (user 2026-12-05, from the
-      user's reference art; replaces the floating hood number, which moved to the shoulder armour) */
-   {const nose=new THREE.Group();nose.position.set(0,.25,2.11);nose.rotation.x=-.73;torso.add(nose);
-    const carbon=M(0xffffff,{map:CARBON,roughness:.3,metalness:.5,envMap:envTex(),envMapIntensity:.9});
-    part(boxGeo(1.5,.6,.02),carbon,0,0,.045,nose);
-    part(boxGeo(1.52,.025,.03),m.pin,0,.3,.05,nose);for(const sd of[-1,1])part(boxGeo(.025,.6,.03),m.pin,sd*.76,0,.05,nose);   // gold edge pinstripe
-    const w=new THREE.Mesh(new THREE.PlaneGeometry(1.0,.25),wordPlate(team===BLUE?'POLICE':'RAIDER','#eef1f5',true));w.position.set(0,-.13,.058);nose.add(w);
-    if(team===BLUE){const bm=new THREE.MeshStandardMaterial({map:badgeTex(),transparent:true,alphaTest:.3,metalness:.75,roughness:.28,envMap:envTex(),envMapIntensity:1.3});   // gold patrol badge above the word
-     const bd=new THREE.Mesh(new THREE.PlaneGeometry(.26,.26),bm);bd.position.set(0,.13,.06);nose.add(bd);}}}
+   }   /* flat sloped nose panel removed (user 2026-12-05): badge + POLICE now sit on the curved pod hood */
   // roof light bar, antenna, sensor
   // siren light bar: red / blue strobe
-  part(rbox(1.3,.1,.48,.04),m.metal,0,.76,-.75,torso);   /* light bar lowered with the roof (user 2026-12-05) */
+  part(rbox(1.3,.1,.48,.04),m.metal,0,.9,-.38,torso);   /* light bar on the pod roof behind the window (user 2026-12-05) */   /* light bar lowered with the roof (user 2026-12-05) */
   
   const lensMat=(c)=>new THREE.MeshStandardMaterial({color:c===0xff1a1a?0x3a0000:0x00083a,emissive:c,emissiveIntensity:.15,roughness:.15,metalness:.1});
   const lensR=lensMat(0xff1a1a),lensB=lensMat(0x1a4dff);
   const siren={lensR,lensB,glowR:[],glowB:[],flares:[]};
   [[-.47,lensR],[-.16,lensR],[.16,lensB],[.47,lensB]].forEach(([x,mt])=>{
-    part(rbox(.29,.15,.38,.06),mt,x,.89,-.75,torso);
-    part(boxGeo(.2,.03,.3),m.chrome,x,.825,-.75,torso);
-    for(let k=0;k<3;k++)part(boxGeo(.05,.02,.02),E(0xffffff),x-.08+k*.08,.89,-.555,torso);   // LED segments on each lens face
-    (mt===lensR?siren.glowR:siren.glowB).push(glowAt(mt===lensR?0xff2020:0x2a5cff,x,.91,-.75,0,torso));});
-  part(rbox(.14,.13,.4,.03),m.silver,0,.89,-.75,torso);part(boxGeo(.1,.06,.02),M(0x222428,{roughness:.4,metalness:.6}),0,.89,-.545,torso);   // white-silver centre module (reference light bar)
-  for(const x of[-.3,.3]){const f=glowAt(x<0?0xff3030:0x3a6cff,x,.91,-.75,0,torso);siren.flares.push(f);}
-  siren.light=new THREE.PointLight(0xff2020,0,11,1.6);siren.light.position.set(0,1.3,-.75);torso.add(siren.light);
+    part(rbox(.29,.15,.38,.06),mt,x,1.03,-.38,torso);
+    part(boxGeo(.2,.03,.3),m.chrome,x,.965,-.38,torso);
+    for(let k=0;k<3;k++)part(boxGeo(.05,.02,.02),E(0xffffff),x-.08+k*.08,1.03,-.185,torso);   // LED segments on each lens face
+    (mt===lensR?siren.glowR:siren.glowB).push(glowAt(mt===lensR?0xff2020:0x2a5cff,x,1.05,-.38,0,torso));});
+  part(rbox(.14,.13,.4,.03),m.silver,0,1.03,-.38,torso);part(boxGeo(.1,.06,.02),M(0x222428,{roughness:.4,metalness:.6}),0,1.03,-.175,torso);   // white-silver centre module (reference light bar)
+  for(const x of[-.3,.3]){const f=glowAt(x<0?0xff3030:0x3a6cff,x,1.05,-.38,0,torso);siren.flares.push(f);}
+  siren.light=new THREE.PointLight(0xff2020,0,11,1.6);siren.light.position.set(0,1.4,-.38);torso.add(siren.light);
   /* antenna pole + red tip glow removed (user 2026-12-01) */
   if(team===RED)for(const s of[-1,1])part(taperGeo(.14,.5,.3,.2,.4,-.25),m.acc,s*.55,.9,-.25,torso,-.35,0,s*.25);
   // back armor fins
@@ -3857,6 +3873,7 @@ function buildMech(team){
     {const g=hullAt(s*1.5,.25);const n=new THREE.Mesh(new THREE.PlaneGeometry(.56,.28),m.num);n.rotation.x=-HPI;g.add(n);}
     {const g=hullAt(s*1.55,-.3);const st=new THREE.Mesh(new THREE.PlaneGeometry(.72,.18),STRIPES);st.rotation.x=-HPI;g.add(st);}
     {const g=hullAt(s*.98,-.55,.0);part(boxGeo(.36,.04,.46),m.blackMatte,0,0,0,g);for(let r=0;r<3;r++)for(let c=0;c<2;c++)part(boxGeo(.13,.025,.1),E(0xffa424),(c-.5)*.16,.02,-.14+r*.14,g);}
+    {const g=hullAt(s*1.12,.55,.0);part(boxGeo(.34,.05,.6),m.blackMatte,0,0,0,g);for(let k=0;k<7;k++)part(boxGeo(.3,.012,.05),m.blackGloss,0,.03,-.24+k*.08,g,.6);}   // black louvered vent beside the cockpit
     for(const z of[-.95,.75]){const g=hullAt(s*1.45,z,.002);part(boxGeo(1.1,.012,.018),m.dark,0,0,0,g,0,s*.15,0);}
     for(let k=0;k<5;k++){const g=hullAt(s*1.95,-.8+k*.35,.004);part(cylG(.022,.022,.02,8),m.chrome,0,0,0,g);}
     for(const x of[1.15,1.5,1.85]){const X=s*x,fz=x0=>HZC+HLf*Math.cbrt(Math.max(0,1-Math.pow(Math.abs(x0)/HWm,3)));   // front edge of the hull at this x
@@ -6175,7 +6192,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll
 document.addEventListener('gesturestart',e=>e.preventDefault());
 window.__pb={get player(){return player},get yaw(){return yaw},get pitch(){return pitch},get keys(){return keys},get started(){return started},get over(){return over},hit:a=>damage(player,a,RED,false,true),get paused(){return paused},get scene(){return scene},get pool(){return HEAD_POOL}};   // read-only test hook
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
-function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1205-1124'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
+function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1205-1135'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});checkUpdate();
 }
 </script>
