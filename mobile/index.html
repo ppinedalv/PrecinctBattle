@@ -174,7 +174,7 @@ body.playing #buildTag{display:none}
   <div class="tb" id="tMute" data-key="KeyM" data-tap="1">🔊</div>
   <div class="tb" id="tPause" data-key="KeyP" data-tap="1">II</div>
 </div>
-<div id="buildTag">BUILD 1206-2023</div>
+<div id="buildTag">BUILD 1207-1024</div>
 <div id="rotate"><img src="icons/icon-180.png" alt=""><div>TURN YOUR PHONE SIDEWAYS</div></div>
 
 <div id="hud">
@@ -5571,7 +5571,7 @@ addEventListener('mousemove',e=>{if(!locked)return;yaw-=e.movementX*.0022;pitch=
 document.addEventListener('pointerlockchange',()=>{if(GUEST)return;locked=document.pointerLockElement===canvas;
   if(!locked&&started&&!over){paused=true;mouseL=mouseR=false;shiftOff();$('pause').style.display='flex';$('musicCtl').style.display='flex';}
   if(locked){paused=false;$('pause').style.display='none';$('musicCtl').style.display='none';}});
-function begin(){if(started||GUEST)return;if(NET.mode==='pvp'&&!NET.ready)return;setDifficulty(diffLevel);initialSpawn();if(DUSK)duskBegin();
+function begin(){if(started||GUEST)return;if(NET.mode==='pvp'&&!NET.ready)return;setDifficulty(diffLevel);initialSpawn();if(DUSK)duskBegin();warmUp(false);
   if(NET.mode==='pvp'){player.maxHp=player.hp=rival.maxHp=rival.hp=DIFF.mechHp;startPvp();}   /* VS PLAYER: both mechs get the level's mech hull (400/600/900/1000) */
  initAudio();applyMusic();$('musicCtl').style.display='none';$('start').style.display='none';$('hud').style.display='block';started=true;paused=false;stats.start=performance.now();
   if(!DEMO)lockPointer();feed(DUSK?'Fight through the streets, blow open the gate with missiles and cannon, destroy the boss.':'Hold your cannons. Take theirs. Destroy the Red HQ.');feed(`Difficulty ${diffLevel}: ${DIFF_NAMES[diffLevel-1]}`,'b');if(PVP)feed('VS PLAYER: your opponent pilots the red mech','r');}
@@ -6470,7 +6470,29 @@ function frame(now){
        if(BLOOM.slow>=2){BLOOM.off=true;BLOOM.slow=0;BLOOM.hold=now+60000;}else if(BLOOM.off&&now>BLOOM.hold&&ms<16)BLOOM.off=false;}RQ.acc=0;RQ.n=0;}}
   updateBlastLights(dt);if(BLOOM.comp&&!BLOOM.off)BLOOM.comp.render(dt);else renderer.render(scene,camera);RQ.w=(RQ.w||0)+(performance.now()-now);perfTick(now);
   if(PVP)renderGuestView(now);}
+/* hitch fix (user 2026-12-07, "level 2 is lagging" = short freezes on Dusk Streets): three.js only builds a shader, uploads a texture or sends a
+   mesh to the GPU the first time it is drawn, so the first van blown up / crushed, the first crate of each kind and every new part of town coming
+   into view each froze a frame mid-fight. WARMUP does all of that once behind the start screen: one sample crate of every kind, every material
+   compiled (shown or hidden), then one shadow + colour frame with culling off so every mesh and texture is uploaded. begin() re-compiles for the
+   units it spawns. The sample crate, corpse and van-wreck materials are kept (never disposed): three.js deletes a shader once no material uses it,
+   so without them the next crate / crushed van after the last one was cleaned up would compile it all over again. */
+const WARM_KEEP=[],WARM_SKIP=new THREE.MeshBasicMaterial({visible:false});
+function warmUp(full){if(GUEST)return;const tmp=[],S=new THREE.Group();
+  if(full){for(const k of Object.keys(PICKUPS)){if(DUSK&&k==='emp')continue;dropCrate(_c.set(player.pos.x,0,player.pos.z),k);tmp.push(crates.pop());}
+    if(DUSK){const cm=new THREE.Mesh(thugGeos('gun',0).corpse,THUG_MAT);cm.castShadow=true;S.add(cm);   /* first gang kill: corpse + blood pool (pool made 50 m underground) */
+      bloodAt(player.pos.x,-50,player.pos.z,.01);shardMesh();   /* window glass shards (crushed vans, smashed windows) */
+      const wg=new THREE.BoxGeometry(.07,1,1,2,5,6);   /* crushed-van wreck panels, glass, dark trim, chrome (same settings as crushVan) */
+      for(const m of[new THREE.MeshStandardMaterial({color:0x2a2d33,roughness:.45,metalness:.55}),new THREE.MeshStandardMaterial({color:0x9fc4dc,roughness:.1,metalness:.6,transparent:true,opacity:.5}),
+        new THREE.MeshStandardMaterial({color:0x0b0c0e,roughness:.9}),new THREE.MeshStandardMaterial({color:0xc8ccd2,roughness:.2,metalness:.9})]){const w=new THREE.Mesh(wg,m);w.castShadow=w.receiveShadow=true;w.userData.noAir=true;S.add(w);WARM_KEEP.push(m);}}
+    S.position.set(player.pos.x,0,player.pos.z);scene.add(S);}
+  const bad=[];scene.traverse(o=>{const m=o.material;if(m&&!(Array.isArray(m)?m.every(x=>x&&x.isMaterial):m.isMaterial)){bad.push([o,m]);o.material=WARM_SKIP;}});   /* City Night has 4 merged outpost meshes whose material is a plain number (never drawn); compile() would throw on them */
+  try{renderer.compile(scene,camera);
+    if(full){const off=[];scene.traverse(o=>{if(o.frustumCulled){o.frustumCulled=false;off.push(o);}});
+      try{renderer.shadowMap.needsUpdate=true;renderer.render(scene,camera);}finally{for(const o of off)o.frustumCulled=true;}}}
+  catch(e){console.warn('warm-up skipped',e);}
+  for(const [o,m] of bad)o.material=m;scene.remove(S);for(const c of tmp){scene.remove(c.g);scene.remove(c.ring);c.g.traverse(o=>{if(o.material)WARM_KEEP.push(o.material);});WARM_KEEP.push(c.ring.material);}}
 updateCamera(0);updateMusicUI();netInit();
+requestAnimationFrame(()=>requestAnimationFrame(()=>warmUp(true)));
 requestAnimationFrame(frame);
 /* flyer obstacles (user 2026-11-26: hover bots must not pass through ANY solid surface): one box per static scene object, measured from its solid meshes only
    (sprites, lines, glows, beams and see-through effects skipped); units, mechs, city blocks, flat decals, open tunnels and huge ground/sky pieces left out */
@@ -6549,7 +6571,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll
 document.addEventListener('gesturestart',e=>e.preventDefault());
 window.__pb={get player(){return player},get yaw(){return yaw},get pitch(){return pitch},get keys(){return keys},get started(){return started},get over(){return over},hit:a=>damage(player,a,RED,false,true),get paused(){return paused},get scene(){return scene},get pool(){return HEAD_POOL}};   // read-only test hook
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
-function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1206-2023'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
+function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1207-1024'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});checkUpdate();
 }
 </script>
