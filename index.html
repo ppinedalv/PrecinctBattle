@@ -746,7 +746,6 @@ function duskLayout(){if(DL)return DL;const _dn=SPOTS.donut;SPOTS.donut=DONUT_OL
       for(let t=0;t<1+(r()<.6);t++)DL.trees.push({x:cx+rr(-4,4),z:back-row*-rr(2.2,3.2),s:rr(.8,1.15),kind:r()<.4?1:0});   /* 1-2 back yard trees */
       DL.fences.push({x0:lx0+.2,x1:lx1-.2,z:back-row*-.25});if(k===0)DL.fences.push({side:1,x:lx1-.1,z0:Math.min(back,cz-row*d/2),z1:Math.max(back,cz-row*d/2)});}}
   return DL;}
-let DUSK_GROUND=null;
 function duskGroundTex(){const L=duskLayout(),N=BIGTEX?4096:2048,W=Math.max(HALF_X,HALF_Z)+40,H=W,S=N/(2*W);   /* square paint area: the texture must stay square or the painted streets drift off the buildings (bug 2026-11-27 after HALF_Z 200 -> 206) */
   const c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d');
   const X=x=>(x+W)*S,Z=z=>(z+H)*S,R=(x0,z0,x1,z1,col)=>{g.fillStyle=col;g.fillRect(X(x0),Z(z0),(x1-x0)*S,(z1-z0)*S);};
@@ -804,7 +803,6 @@ function duskGroundTex(){const L=duskLayout(),N=BIGTEX?4096:2048,W=Math.max(HALF
   for(const s of DUSK_NS)for(const e of DUSK_EW){
     for(const sd of[-1,1]){const zc=e.z+sd*(e.w/2+1.4);for(let x=s.x-s.w/2+.6;x<s.x+s.w/2-.6;x+=1.1)R(x,zc-1.1,x+.6,zc+1.1,'#d8d8d0');
       const xc=s.x+sd*(s.w/2+1.4);for(let z=e.z-e.w/2+.6;z<e.z+e.w/2-.6;z+=1.1)R(xc-1.1,z,xc+1.1,z+.6,'#d8d8d0');}}
-  DUSK_GROUND={c,W,H,S};   /* kept so the grass tufts can find the lawns (user 2026-12-06) */
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;}
 
 /* ---- static town: every plain part is collected and merged into 3 meshes (matte, metal, glow) by vertex colour = very few draw calls */
@@ -1017,7 +1015,7 @@ const FOL_TEX=(()=>{const N=1024,c=document.createElement('canvas');c.width=c.he
       leaf(x,y,a+(r()-.5)*1.6,L,L*(.22+r()*.1),78+r()*34,28+r()*22,58+r()*30);}g.restore();};
   cluster(0,0,260,30,58);cluster(512,0,420,20,38);
   {const ox=0,oy=512,cx=ox+256;g.save();g.beginPath();g.rect(ox+6,oy+6,500,500);g.clip();   /* palm frond: leaflets either side of a rib */
-    for(let i=0;i<58;i++){const t=i/58,y=oy+500-t*488,len=(1-t*.72)*(200+r()*30)*(t<.05?t/.05:1);for(const sdn of[-1,1]){const a=sdn>0?-.95-r()*.2:Math.PI+.95+r()*.2;leaf(cx,y,a,len,6+r()*3,86+r()*22,34+r()*18,55+r()*28);}}
+    for(let i=0;i<58;i++){const t=i/58,y=oy+500-t*488,len=(1-t*.6)*(215+r()*30)*(t<.05?t/.05:1);for(const sdn of[-1,1]){const a=sdn>0?-1.05-r()*.2:Math.PI+1.05+r()*.2;leaf(cx,y,a,len,11+r()*5,86+r()*22,34+r()*18,55+r()*28);}}
     g.strokeStyle='#8a8a5a';g.lineWidth=7;g.beginPath();g.moveTo(cx,oy+506);g.lineTo(cx,oy+12);g.stroke();g.restore();}
   {const ox=512,oy=512,bx=ox+256,by=oy+500;g.save();g.beginPath();g.rect(ox+6,oy+6,500,500);g.clip();   /* bamboo spray: lance leaves fanning up from one twig */
     for(let i=0;i<11;i++){const a=-Math.PI/2+(r()-.5)*2.4;leaf(bx+(r()-.5)*30,by-r()*60,a,170+r()*110,12+r()*6,80+r()*20,38+r()*16,52+r()*26);}g.restore();}
@@ -1027,11 +1025,13 @@ const CARD_G=[[0,0],[512,0],[0,512],[512,512]].map(([x0,y0])=>{const g=new THREE
 const CARD_SET=new Set(CARD_G);
 DMAT.leaf=new THREE.MeshStandardMaterial({vertexColors:true,map:FOL_TEX,alphaTest:.5,side:THREE.DoubleSide,roughness:.8,metalness:0});   /* leaf / frond / bamboo cards (user 2026-12-06) */
 /* palm frond: a V-folded strip that arcs up then droops, mapped onto atlas square 2 (3 droop variants, length 1, scaled per frond) */
-const FROND_G=[-.55,-.42,-.3].map(e0=>{const P=[],U=[],I=[],N=9;let y=0,z=0;const u0=8/1024,u1=504/1024,v0=1-1016/1024,v1=1-520/1024;
-  for(let i=0;i<=N;i++){const t=i/N,e=e0+t*1.95,hw=.15*(1-t*.75)*Math.min(1,t/.06+.25);if(i){y-=Math.sin(e)/N;z+=Math.cos(e)/N;}
-    P.push(-hw,y+hw*.4,z, 0,y,z, hw,y+hw*.4,z);const v=v0+(v1-v0)*t;U.push(u0,v,(u0+u1)/2,v,u1,v);
+/* wide arching fronds (user 2026-12-06, after Far Cry 3 palms): broad leaflet blade that reaches out and only droops toward the tip; variant 3 = young upright frond */
+const FROND_G=[-.5,-.36,-.22,-.95].map(e0=>{const P=[],U=[],I=[],N=9;let y=0,z=0;const u0=8/1024,u1=504/1024,v0=1-1016/1024,v1=1-520/1024;
+  for(let i=0;i<=N;i++){const t=i/N,e=e0+t*t*1.15+t*.2,hw=.32*(1-t*.82)*Math.min(1,t/.08+.3);if(i){y-=Math.sin(e)/N;z+=Math.cos(e)/N;}
+    P.push(-hw,y+hw*.22,z, 0,y,z, hw,y+hw*.22,z);const v=v0+(v1-v0)*t;U.push(u0,v,(u0+u1)/2,v,u1,v);
     if(i)for(const k of[0,1]){const a=(i-1)*3+k,b=a+1,c=i*3+k,d=c+1;I.push(a,c,b,b,c,d);}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(I);g.computeVertexNormals();return g;});
+for(const g of FROND_G)CARD_SET.add(g);   /* fronds get the soft round crown lighting: no black backs (user 2026-12-06) */
 const _fc=new THREE.Color();
 let _fs=24601;const frnd=()=>(_fs=(_fs*16807)%2147483647)/2147483647;   /* decoration-only random stream: leaves never shift the town layout */
 /* LEAF BALLS (user 2026-12-06: "fill them up with leaves instead of round clouds ... group the leaves as a block"): every canopy clump is one
@@ -1064,12 +1064,14 @@ function tTree(x,z,s,kind,rng,palm){const TR=0x3e2c1f,TR2=0x4a3626,rnd=rng||dran
       for(let i=0;i<N;i++){const t0=i/N,t1=(i+1)/N,y0=t0*H,y1=t1*H,o0=lean*t0*t0,o1=lean*t1*t1,x0=x+Math.cos(la)*o0,z0=z+Math.sin(la)*o0,x1=x+Math.cos(la)*o1,z1=z+Math.sin(la)*o1,
           r=(.24-.07*t0)*s,L=Math.hypot(x1-x0,y1-y0,z1-z0),tilt=Math.atan2(Math.hypot(x1-x0,z1-z0),y1-y0);
         tFrame((x0+x1)/2,(y0+y1)/2,(z0+z1)/2,-la+Math.PI/2,()=>{tAdd('matte',cylG(r*.92,r,1,9),i%2?0x6e5a44:0x7a6650,0,0,0,tilt,0,0,1,L,1);tAdd('matte',cylG(r*1.08,r*1.08,1,9),0x5a4836,0,-L*.45,0,tilt,0,0,1,.06*s,1);});px=x1;pz=z1;}
-      const ty=H;tAdd('matte',USPH,0x4a5a2a,px,ty,pz,0,0,0,.7*s,.55*s,.7*s);
-      for(let k=0;k<4;k++){const a=k*1.57+rnd()*.5;tAdd('matte',USPH,0x5a3a1c,px+Math.cos(a)*.28*s,ty-.32*s,pz+Math.sin(a)*.28*s,0,0,0,.26*s,.3*s,.26*s);}
+      const ty=H;tAdd('matte',USPH,0x55502c,px,ty-.05*s,pz,0,0,0,.42*s,.4*s,.42*s);
+      for(let k=0;k<4;k++){const a=k*1.57+rnd()*.5;tAdd('matte',USPH,0x6a4a22,px+Math.cos(a)*.2*s,ty-.26*s,pz+Math.sin(a)*.2*s,0,0,0,.2*s,.22*s,.2*s);}   /* smaller coconut cluster tucked under the fronds */
       const NF=10+Math.floor(rnd()*4);
       for(let f=0;f<NF;f++){const a=f/NF*6.283+rnd()*.35,col=LEAF_SH[2+Math.floor(rnd()*4)],dead=rnd()<.12;
-        {let q=0;for(let k=0;k<7;k++)q+=rnd();   /* same 7 random draws as the old frond, so every later tree/house keeps its exact place */ const L=3.7*s*(.9+(q%1)*.2),v=Math.floor((q*7.3)%3);_fc.setHex(dead?0x8a6a3a:col).multiplyScalar(dead?1.1:1.55);tFrame(px,ty,pz,a,()=>{tAdd0('leaf',FROND_G[v],_fc.getHex(),0,0,0,0,0,((q*3.1)%1)*.3-.15,L,L,L);});}}   /* frond card: leaflets cut out along a V-folded drooping rib (user 2026-12-06, was folded boxes) */
-      for(let k=0;k<3;k++){const a=rnd()*6.283;tFrame(px,ty-.4*s,pz,a,()=>{tBox('matte',0x7a5a32,.5*s,.03*s,1.6*s,0,-.75*s,.32*s,0,1.25+rnd()*.2,rnd()*.3);});}}   /* dry fronds */
+        {let q=0;for(let k=0;k<7;k++)q+=rnd();   /* same 7 random draws as the old frond, so every later tree/house keeps its exact place */ const L=4.3*s*(.9+(q%1)*.2),v=Math.floor((q*7.3)%3);_fc.setHex(dead?0x8a6a3a:col).multiplyScalar(dead?1.1:1.55);tFrame(px,ty,pz,a,()=>{tAdd0('leaf',FROND_G[v],_fc.getHex(),0,0,0,(frnd()-.5)*.3,0,((q*3.1)%1)*.3-.15,L,L,L);});}}
+      for(let f=0;f<14;f++){const up=f<6,a=frnd()*6.283,L=(up?2.6:3.9)*s*(.9+frnd()*.25);   /* fuller crown: young upright fronds in the middle, an older drooping ring below (decoration stream, layout untouched) */
+        _fc.setHex(LEAF_SH[2+Math.floor(frnd()*4)]).multiplyScalar(up?1.8:1.35);tFrame(px,ty+(up?.05:-.12)*s,pz,a,()=>{tAdd0('leaf',FROND_G[up?3:Math.floor(frnd()*3)],_fc.getHex(),0,0,0,up?-.1:.28+frnd()*.2,0,(frnd()-.5)*.3,L,L,L);});}   /* frond card: leaflets cut out along a V-folded drooping rib (user 2026-12-06, was folded boxes) */
+      for(let k=0;k<3;k++){const a=rnd()*6.283;const pt=1.15+rnd()*.2,rl=rnd()*.3;tFrame(px,ty-.25*s,pz,a,()=>{tAdd0('leaf',FROND_G[2],0x9a7a48,0,0,0,pt,0,rl-.15,2.2*s,2.2*s,2.2*s);});}}   /* dry fronds hang as brown frond cards (were flat boxes) */
     else if(pick<.72){   /* SPREADING SHADE TREE: short thick trunk splitting into crooked limbs, wide flat layered canopy (green only) */
       const bloom=(rnd(),false),TRK=0x4a3828;   /* purple bloom removed (user 2026-11-27): leaves are green only; the rnd() call keeps the layout the same */tAdd('matte',cylG(.26,.38,1,9),TRK,x,1.1*s,z,0,0,0,s,2.2*s,s);
       for(let k=0;k<3;k++)tAdd('matte',cylG(.08,.18,1,6),TRK,x+Math.cos(k*2.1)*.35*s,.15*s,z+Math.sin(k*2.1)*.35*s,Math.sin(k*2.1)*1.2,0,-Math.cos(k*2.1)*1.2,s,.6*s,s);   /* root flare */
@@ -1321,31 +1323,9 @@ function buildManholes(list){if(!list.length)return;const [T,B]=manholeTex();
   const im=new THREE.InstancedMesh(geo,mat,list.length),m=new THREE.Matrix4(),q=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0),sc=new THREE.Vector3(1,1,1),ps=new THREE.Vector3();
   list.forEach((h,i)=>{q.setFromAxisAngle(Y,(i*2.399)%6.2832);ps.set(h.x,.015,h.z);m.compose(ps,q,sc);im.setMatrixAt(i,m);});   /* each lid turned differently */
   im.receiveShadow=true;im.renderOrder=1;im.userData.noAir=true;scene.add(im);}
-/* lawn grass (user 2026-12-06, after Far Cry 3): blade tufts drawn in code on crossed cards, scattered only where the painted ground is
-   lawn-green, never inside a house. One instanced mesh = one draw call; normals point up so tufts light like the lawn under them;
-   no shadow casting (cost), but they receive shadows. */
-const GRASS_TEX=(()=>{const N=256,c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d');let sd=5;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;
-  for(let i=0;i<64;i++){const x0=30+r()*196,h=90+r()*160,lean=(r()-.5)*90,w=4+r()*4,hue=70+r()*28,lt=r()*14;
-    const gr=g.createLinearGradient(0,N,0,N-h);gr.addColorStop(0,`hsl(${hue},45%,${26+lt}%)`);gr.addColorStop(1,`hsl(${hue-8},55%,${58+lt}%)`);g.fillStyle=gr;
-    g.beginPath();g.moveTo(x0-w/2,N);g.quadraticCurveTo(x0+lean*.3,N-h*.55,x0+lean,N-h);g.quadraticCurveTo(x0+lean*.3+w*.3,N-h*.55,x0+w/2,N);g.fill();}
-  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;})();
-function buildGrass(L){const G=DUSK_GROUND;if(!G)return;const g=G.c.getContext('2d',{willReadFrequently:true}),img=g.getImageData(0,0,G.c.width,G.c.height).data,Wd=G.c.width;
-  const inHouse=(x,z)=>{for(const h of L.houses){const r=Math.max(h.w,h.d)/2+.8;if(Math.abs(x-h.x)<r&&Math.abs(z-h.z)<r)return true;}return false;};
-  const pts=[];let sd=777;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;const MAX=26000;
-  for(let k=0;k<MAX*6&&pts.length<MAX;k++){const x=(r()*2-1)*(HALF_X-2),z=(r()*2-1)*(HALF_Z-2),px=Math.floor((x+G.W)*G.S),pz=Math.floor((z+G.H)*G.S);if(px<0||pz<0||px>=Wd||pz>=Wd)continue;
-    const o=(pz*Wd+px)*4,R=img[o],Gg=img[o+1],B=img[o+2];if(!(Gg>R+10&&Gg>B+14&&Gg<140))continue;if(inHouse(x,z))continue;pts.push(x,z);}
-  const geo=new THREE.BufferGeometry(),P=[],U=[],Nn=[],I=[];
-  for(let q=0;q<2;q++){const a=q*Math.PI/2+.4,cx=Math.cos(a)*.5,cz=Math.sin(a)*.5,b=q*4;P.push(-cx,0,-cz, cx,0,cz, cx,1,cz, -cx,1,-cz);U.push(0,0,1,0,1,1,0,1);for(let i=0;i<4;i++)Nn.push(0,1,0);I.push(b,b+1,b+2,b,b+2,b+3);}
-  geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));geo.setAttribute('normal',new THREE.Float32BufferAttribute(Nn,3));geo.setIndex(I);
-  const mat=new THREE.MeshStandardMaterial({map:GRASS_TEX,alphaTest:.5,side:THREE.DoubleSide,roughness:.95,metalness:0});
-  const n=pts.length/2,im=new THREE.InstancedMesh(geo,mat,n),m=new THREE.Matrix4(),qq=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0),sc=new THREE.Vector3(),ps=new THREE.Vector3(),col=new THREE.Color();
-  for(let i=0;i<n;i++){const w=.7+r()*.6,h=.3+r()*.4;qq.setFromAxisAngle(Y,r()*3.14);ps.set(pts[i*2],0,pts[i*2+1]);sc.set(w,h,w);m.compose(ps,qq,sc);im.setMatrixAt(i,m);
-    col.setRGB(.42+r()*.16,.55+r()*.16,.3+r()*.1);im.setColorAt(i,col);}
-  im.receiveShadow=true;im.castShadow=false;im.userData.noAir=true;im.frustumCulled=false;scene.add(im);}
 function buildDuskTown(){const L=duskLayout(),root=new THREE.Group();scene.add(root);root.userData.noAir=true;
   for(const h of L.houses){tHouse(h);const along=h.face===0||h.face===Math.PI;addBlock(h.x,h.z,(along?h.w:h.d)+.6,(along?h.d:h.w)+1.1,.5+h.h1+h.rh*.9);}
   for(const t of L.trees)tTree(t.x,t.z,t.s,t.kind);
-  buildGrass(L);
   for(const f of L.fences){if(f.side){for(let z=f.z0;z<=f.z1;z+=.55)tBox('matte',0x6b4b30,.1,1.7,.42,f.x,.85,z);tBox('matte',0x5a3e27,.12,.12,f.z1-f.z0,f.x,1.2,(f.z0+f.z1)/2);continue;}
     for(let x=f.x0;x<=f.x1;x+=.55)tBox('matte',drand()<.1?0x7a5a3a:0x6b4b30,.42,1.75+drand()*.15,.1,x,.88,f.z);tBox('matte',0x5a3e27,f.x1-f.x0,.12,.12,(f.x0+f.x1)/2,.5,f.z+.08);tBox('matte',0x5a3e27,f.x1-f.x0,.12,.12,(f.x0+f.x1)/2,1.4,f.z+.08);}
   for(const b of L.dumpsters){tFrame(b.x,0,b.z,b.ry,()=>{tBox('metal',b.col,3,1.5,1.6,0,.95,0);tBox('metal',0x1e2a22,3.1,.12,1.75,0,1.75,.06,0,-.12);tBox('metal',0x2a2c2e,3,.2,1.5,0,.12,0);for(const s of[-1,1])tCyl('matte',0x111,.14,.12,s*1.2,.14,.65,Math.PI/2);});addBlock(b.x,b.z,b.ry?3.2:3.2,1.8,1.9);}
