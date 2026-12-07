@@ -174,7 +174,7 @@ body.playing #buildTag{display:none}
   <div class="tb" id="tMute" data-key="KeyM" data-tap="1">🔊</div>
   <div class="tb" id="tPause" data-key="KeyP" data-tap="1">II</div>
 </div>
-<div id="buildTag">BUILD 1206-1748</div>
+<div id="buildTag">BUILD 1206-1759</div>
 <div id="rotate"><img src="icons/icon-180.png" alt=""><div>TURN YOUR PHONE SIDEWAYS</div></div>
 
 <div id="hud">
@@ -317,7 +317,7 @@ const BLOOM={on:false,comp:null,pass:null,off:false,hold:0};
     import('three/addons/postprocessing/RenderPass.js'),import('three/addons/postprocessing/UnrealBloomPass.js'),import('three/addons/postprocessing/OutputPass.js')]);
   const c=new EffectComposer(renderer,new THREE.WebGLRenderTarget(innerWidth,innerHeight,{type:THREE.HalfFloatType,samples:4}));   /* 4x MSAA keeps edges as smooth as the plain antialiased render */
   c.setPixelRatio(renderer.getPixelRatio());c.setSize(innerWidth,innerHeight);c.addPass(new RenderPass(scene,camera));
-  const b=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.6,.5,.9);c.addPass(b);c.addPass(new OutputPass());BLOOM.comp=c;BLOOM.pass=b;
+  const b=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.6,.5,1.05);   /* threshold just above pure white (was .9): lit shop glass, white walls and the sunset sky no longer haze the screen; only stacked fire, flashes and emissive lenses glow */c.addPass(b);c.addPass(new OutputPass());BLOOM.comp=c;BLOOM.pass=b;
   addEventListener('resize',()=>c.setSize(innerWidth,innerHeight));}catch(e){BLOOM.on=false;console.warn('glow off:',e);}})();
 scene.add(DUSK?new THREE.HemisphereLight(0xb4b4b0,0x2e2d30,1.32):new THREE.HemisphereLight(0x6a7ba8,0x14141c,1.1));
 const moon=new THREE.DirectionalLight(0xa8bcff,1.6);
@@ -2045,6 +2045,11 @@ function glassBreak(pos){if(muted||!actx||!noise)return;const v=_sv(pos);if(v<.0
   for(let i=0;i<7;i++){const t0=t+i*rand(.008,.03)+(i?rand(0,.05):0),n=actx.createBufferSource();n.buffer=noise;const hp=actx.createBiquadFilter();hp.type='highpass';hp.frequency.value=rand(2500,5500);
     const g=actx.createGain();g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime((i?.22:.5)*v,t0+.003);g.gain.exponentialRampToValueAtTime(.0005,t0+rand(.05,.16));n.connect(hp).connect(g).connect(out);n.start(t0,Math.random()*.7,.2);n.stop(t0+.2);}
   for(let i=0;i<6;i++){const t0=t+rand(.02,.3),o=actx.createOscillator();o.type='sine';o.frequency.value=rand(3200,7200);const g=actx.createGain();g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(.06*v,t0+.002);g.gain.exponentialRampToValueAtTime(.0002,t0+rand(.08,.25));o.connect(g).connect(out);o.start(t0);o.stop(t0+.3);}}
+/* single bullet through glass (user 2026-12-06): one sharp high crack + a faint ring, made in code */
+function glassTick(pos){if(muted||!actx||!noise)return;const v=_sv(pos);if(v<.04)return;const t=actx.currentTime,out=actx.destination,n=actx.createBufferSource();n.buffer=noise;
+  const hp=actx.createBiquadFilter();hp.type='highpass';hp.frequency.value=rand(3500,6000);const g=actx.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.32*v,t+.002);g.gain.exponentialRampToValueAtTime(.0005,t+rand(.04,.08));
+  n.connect(hp).connect(g).connect(out);n.start(t,Math.random()*.7,.1);n.stop(t+.1);
+  const o=actx.createOscillator();o.type='sine';o.frequency.value=rand(4200,7500);const g2=actx.createGain();g2.gain.setValueAtTime(.0001,t);g2.gain.exponentialRampToValueAtTime(.035*v,t+.002);g2.gain.exponentialRampToValueAtTime(.0002,t+.12);o.connect(g2).connect(out);o.start(t);o.stop(t+.14);}
 function fireWhoosh(pos){if(muted||!actx||!noise)return;const v=_sv(pos);if(v<.04)return;const t=actx.currentTime+.04,n=actx.createBufferSource();n.buffer=noise;n.loop=true;
   const lp=actx.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(300,t);lp.frequency.exponentialRampToValueAtTime(2200,t+.25);lp.frequency.exponentialRampToValueAtTime(500,t+1.1);
   const g=actx.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.55*v,t+.18);g.gain.exponentialRampToValueAtTime(.0005,t+1.3);n.connect(lp).connect(g).connect(actx.destination);n.start(t);n.stop(t+1.35);}
@@ -5066,14 +5071,41 @@ function fire(type,team,from,dir,dmg,opts={}){
 const _t=V(),_t2=V();
 /* shatterable store windows (user 2026-11-26): player gun / cannon / missile hits break a panel -> shards + dark empty interior */
 const SHOP_WINS=[];
-const shatterTex=(seed)=>{const S=128,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');let sd=seed;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;
+/* blown-out pane (user 2026-12-06, from photo samples): dark shop interior seen through ONE big jagged hole; the glass that is left
+   is faintly blue, crossed by radial cracks running out from the hole and broken rings around it, with a white crushed rim and a few
+   long shards still hanging from the frame. Hole size differs per texture (some panes nearly fully blown out). */
+const shatterTex=(seed)=>{const S=256,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');let sd=seed;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;
   const gr=g.createLinearGradient(0,0,0,S);gr.addColorStop(0,'#0b0c0f');gr.addColorStop(.7,'#08090b');gr.addColorStop(.72,'#121316');gr.addColorStop(1,'#060607');g.fillStyle=gr;g.fillRect(0,0,S,S);
   g.fillStyle='rgba(30,32,36,.6)';g.fillRect(S*.15,S*.45,S*.25,S*.27);g.fillRect(S*.6,S*.5,S*.3,S*.22);   /* empty shelf shapes in the dark */
-  const edge=(pts)=>{g.beginPath();g.moveTo(pts[0][0],pts[0][1]);for(const q of pts.slice(1))g.lineTo(q[0],q[1]);g.closePath();g.fillStyle='rgba(170,205,235,.55)';g.fill();g.strokeStyle='rgba(225,240,255,.8)';g.lineWidth=1.2;g.stroke();};
-  for(const side of[0,1,2,3]){const pts=[];const n=5+Math.floor(r()*4);for(let i=0;i<=n;i++){const u=i/n*S,dd=4+r()*(i%2?30:12);pts.push(side===0?[u,dd]:side===1?[S-dd,u]:side===2?[S-u,S-dd]:[dd,S-u]);}
-    pts.push(side===0?[S,0]:side===1?[S,S]:side===2?[0,S]:[0,0]);pts.unshift(side===0?[0,0]:side===1?[S,0]:side===2?[S,S]:[0,S]);edge(pts);}
-  g.strokeStyle='rgba(200,225,245,.35)';g.lineWidth=1;for(let i=0;i<7;i++){g.beginPath();const a=r()*6.28;g.moveTo(S/2+Math.cos(a)*20,S/2+Math.sin(a)*20);g.lineTo(S/2+Math.cos(a)*(50+r()*20),S/2+Math.sin(a)*(50+r()*20));g.stroke();}
-  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;};
+  const cx=S*(.38+r()*.24),cy=S*(.36+r()*.26),R0=S*(.22+r()*.24),hole=[];const nH=48,f1=r()*6.28,f2=r()*6.28;
+  for(let i=0;i<nH;i++){const a=i/nH*6.2832,k=1+.24*Math.sin(2*a+f1)+.14*Math.sin(3*a+f2)+(r()-.5)*.16;hole.push([cx+Math.cos(a)*R0*k*1.1,cy+Math.sin(a)*R0*k]);}   /* rounded blob outline with small chips */
+  const holePath=()=>{g.moveTo(hole[0][0],hole[0][1]);for(const q of hole.slice(1))g.lineTo(q[0],q[1]);g.closePath();};
+  g.beginPath();g.rect(0,0,S,S);holePath();g.fillStyle='rgba(165,200,228,.34)';g.fill('evenodd');   /* remaining glass */
+  g.save();g.beginPath();g.rect(0,0,S,S);holePath();g.clip('evenodd');
+  const rim=g.createRadialGradient(cx,cy,R0*.6,cx,cy,R0*1.6);rim.addColorStop(0,'rgba(235,245,255,.55)');rim.addColorStop(1,'rgba(235,245,255,0)');g.fillStyle=rim;g.fillRect(0,0,S,S);   /* crushed white glass around the hole */
+  g.lineCap='round';
+  for(let i=0;i<34;i++){const a=r()*6.2832;let x=cx+Math.cos(a)*R0*.8,y=cy+Math.sin(a)*R0*.8;g.beginPath();g.moveTo(x,y);const L=S*(.4+r()*.6);let d=a;
+    for(let t=0;t<L;t+=8){d+=(r()-.5)*.25;x+=Math.cos(d)*8;y+=Math.sin(d)*8;g.lineTo(x,y);}g.strokeStyle=`rgba(225,240,255,${.35+r()*.45})`;g.lineWidth=.6+r()*1.1;g.stroke();}   /* radial cracks to the frame */
+  for(let k=1;k<=4;k++){const rr=R0*(1+k*.38);for(let j=0;j<9;j++){const a0=r()*6.2832,a1=a0+.25+r()*.5;g.beginPath();g.arc(cx,cy,rr*(.9+r()*.2),a0,a1);g.strokeStyle=`rgba(220,236,250,${.25+r()*.35})`;g.lineWidth=.7;g.stroke();}}   /* broken rings */
+  g.restore();
+  g.beginPath();holePath();g.strokeStyle='rgba(240,248,255,.9)';g.lineWidth=1.6;g.stroke();
+  for(let i=0;i<3;i++){const a=r()*6.2832,bx=cx+Math.cos(a)*R0,by=cy+Math.sin(a)*R0,tx=cx+Math.cos(a)*R0*(.35+r()*.3),ty=cy+Math.sin(a)*R0*(.35+r()*.3),w=S*.025;
+    g.beginPath();g.moveTo(bx-w,by);g.lineTo(bx+w,by+w*.6);g.lineTo(tx,ty);g.closePath();g.fillStyle='rgba(175,210,235,.5)';g.fill();g.strokeStyle='rgba(235,245,255,.85)';g.lineWidth=1;g.stroke();}   /* shards sticking into the hole */
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;};
+/* bullet holes (user 2026-12-06): rotary-gun rounds do not break a pane, each one punches a small hole with a crushed ring, spider
+   cracks and a few broken rings into a see-through crack layer in front of the glass (one canvas per pane, made on its first hit). */
+function paneCrack(W,z,y){if(!W.crack){const cw=Math.max(64,Math.round(W.w*96)),ch=Math.max(64,Math.round(W.h*96)),c=document.createElement('canvas');c.width=cw;c.height=ch;
+    const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;const m=new THREE.Mesh(new THREE.PlaneGeometry(W.w*.96,W.h*.96),new THREE.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false}));
+    m.position.set(W.px+W.nx*.09,W.y,W.z);m.rotation.y=W.nx>0?Math.PI/2:-Math.PI/2;m.userData.noAir=true;m.renderOrder=2;scene.add(m);W.crack={c,g:c.getContext('2d'),tx,m,n:0};}
+  const K=W.crack;if(K.n>=40)return;K.n++;const g=K.g,cw=K.c.width,ch=K.c.height,pxm=cw/(W.w*.96);
+  const u=W.nx>0?.5-(z-W.z)/(W.w*.96):.5+(z-W.z)/(W.w*.96),v=.5-(y-W.y)/(W.h*.96);if(u<0||u>1||v<0||v>1)return;const x=u*cw,yy=v*ch,R=pxm*rand(.05,.08);
+  g.lineCap='butt';g.lineJoin='miter';
+  for(let i=0,n=10+Math.floor(Math.random()*7);i<n;i++){const a=Math.random()*6.2832;let px=x+Math.cos(a)*R*.6,py=yy+Math.sin(a)*R*.6,d=a;g.beginPath();g.moveTo(px,py);const L=R*rand(3,9);
+    for(let t=0;t<L;t+=R*1.1){d+=(Math.random()-.5)*.22;px+=Math.cos(d)*R*1.1;py+=Math.sin(d)*R*1.1;g.lineTo(px,py);}const lw=rand(.5,1);g.strokeStyle='rgba(28,36,46,.42)';g.lineWidth=lw+.7;g.stroke();g.strokeStyle=`rgba(240,248,255,${rand(.6,.95)})`;g.lineWidth=lw*.55;g.stroke();}   /* spider cracks: sharp, nearly straight, dark edge + bright highlight */
+  for(let k=1;k<=2;k++){g.beginPath();for(let a=0;a<6.3;a+=.35){const rr=R*(1.4+k*.9)*rand(.85,1.15);a?g.lineTo(x+Math.cos(a)*rr,yy+Math.sin(a)*rr):g.moveTo(x+rr,yy);}g.strokeStyle='rgba(28,36,46,.4)';g.lineWidth=1.4;g.stroke();g.strokeStyle='rgba(225,238,252,.4)';g.lineWidth=.6;g.stroke();}   /* broken rings */
+  const cr=g.createRadialGradient(x,yy,R*.3,x,yy,R*1.5);cr.addColorStop(0,'rgba(150,162,175,.85)');cr.addColorStop(.5,'rgba(215,228,240,.6)');cr.addColorStop(1,'rgba(240,248,255,0)');g.fillStyle=cr;g.beginPath();g.arc(x,yy,R*1.5,0,6.2832);g.fill();   /* crushed glass ring */
+  g.fillStyle='rgba(8,8,10,.95)';g.beginPath();for(let a=0;a<6.3;a+=.7){const rr=R*.45*rand(.8,1.2);a?g.lineTo(x+Math.cos(a)*rr,yy+Math.sin(a)*rr):g.moveTo(x+rr,yy);}g.closePath();g.fill();   /* the hole */
+  K.tx.needsUpdate=true;}
 let SHATTER_MATS=null;
 function addShopWin(px,nx,cz,width,y,h,panels){const pw=width/panels;for(let i=0;i<panels;i++)SHOP_WINS.push({px,nx,z:cz-width/2+pw*(i+.5),y,w:pw,h,broken:false});}
 function initShopWins(){if(!DUSK||SHOP_WINS.length)return;const F=SPOTS;
@@ -5095,11 +5127,13 @@ function scatterShards(W){const M=shardMesh(),n=45+Math.floor(Math.random()*20),
     _shm.compose(_shp,_shq,_shs);M.setMatrixAt(shardI++%SHARD_N,_shm);}
   M.instanceMatrix.needsUpdate=true;}
 const _sw=new THREE.Vector3();
-function shopWindowHit(a,b,splash){if(!DUSK)return;initShopWins();let snd=null;
+function shopWindowHit(a,b,splash,type){if(!DUSK)return;initShopWins();let snd=null;const gun=type==='bullet';
   for(const W of SHOP_WINS){if(W.broken)continue;let hit=false;
-    const da=a.x-W.px,db=b.x-W.px;if(da*db<=0&&da!==db){const t=da/(da-db),y=a.y+(b.y-a.y)*t,z=a.z+(b.z-a.z)*t;if(Math.abs(z-W.z)<W.w/2+.15&&Math.abs(y-W.y)<W.h/2+.15)hit=true;}
+    const da=a.x-W.px,db=b.x-W.px;if(da*db<=0&&da!==db){const t=da/(da-db),y=a.y+(b.y-a.y)*t,z=a.z+(b.z-a.z)*t;if(Math.abs(z-W.z)<W.w/2+.15&&Math.abs(y-W.y)<W.h/2+.15){hit=true;
+      if(gun){paneCrack(W,z,y);if(Math.random()<.5)glassTick(_sw.set(W.px+W.nx*.3,y,z));for(let k=0;k<2;k++)puff(_sw.set(W.px+W.nx*.2,y,z),0xdff0ff,.06,.15,rand(.3,.5),W.nx*rand(1,3),rand(-1,2),rand(-1.5,1.5));break;}}}   /* gun: holes + cracks, pane stays */
+    if(gun)continue;
     if(!hit&&splash>0&&Math.abs(b.x-W.px)<splash&&Math.hypot(b.z-W.z,b.y-W.y)<splash*.8+W.w/2)hit=true;
-    if(!hit)continue;W.broken=true;
+    if(!hit)continue;W.broken=true;if(W.crack){W.crack.m.visible=false;}
     if(!SHATTER_MATS)SHATTER_MATS=[3,77,901].map(k=>new THREE.MeshBasicMaterial({map:shatterTex(k)}));const m=new THREE.Mesh(new THREE.PlaneGeometry(W.w*.96,W.h*.96),SHATTER_MATS[Math.floor(Math.random()*3)]);m.position.set(W.px+W.nx*.07,W.y,W.z);m.rotation.y=W.nx>0?Math.PI/2:-Math.PI/2;if(Math.random()<.5)m.scale.x=-1;m.userData.noAir=true;scene.add(m);
     _sw.set(W.px+W.nx*.3,W.y,W.z);snd=snd||_sw.clone();{const WW=W;setTimeout(()=>scatterShards(WW),350);}   /* shards land after the burst */
     for(let k=0;k<9;k++)puff(_sw,k%3?0xcfe8ff:0xffffff,.12,.35,rand(.5,.9),W.nx*rand(1,4),rand(-1,3),rand(-2.5,2.5));}
@@ -5128,7 +5162,7 @@ function updateProjs(dt){
     if(p.type==='flak'&&p.life<=0)boom=true;
     if(p.type==='missile'&&p.byPlayer&&p.life<=0)boom=true;   // player missiles detonate (with damage) at max range instead of vanishing
     if(hitEnt||boom){
-      if(DUSK&&p.team===BLUE)shopWindowHit(p.prev,p.pos,p.splash||0);
+      if(DUSK&&p.team===BLUE)shopWindowHit(p.prev,p.pos,p.splash||0,p.type);
       if(p.heavyGun){puff(p.pos,0xfff0c0,.5,1.8,.12);for(let k=0;k<2;k++)puff(p.pos,0xff7a20,.35,1.1,rand(.25,.45),rand(-5,5),rand(2,6),rand(-5,5));puff(p.pos,0x3a2a22,.5,1.6,.8,0,rand(1.5,3),0);if(Math.random()<.15)sfx('hit',p.pos,.8);}   // RX-13 heavy gatling (levels 9-10): small blast + sparks + smoke on every impact
       if(p.cluster){const o=p.pos.clone(),dm=p.dmg*.3,tm=p.team;for(let k=0;k<3;k++)setTimeout(()=>{if(over)return;const q=o.clone().add(V().set(rand(-5,5),0,rand(-5,5)));q.y=Math.max(q.y,.5);explosion(q,4.5);splashDamage(q,4,dm,tm,false,false);camShake=Math.max(camShake,.25);},160+k*150);}   // RX-13 levels 9-10: 3 secondary blasts around each missile/mortar impact
       if(p.splash>0){if(p.heavyGun&&hitEnt&&hitEnt.hitsMax)damage(hitEnt,0,p.team,p.byPlayer,false,true);   /* RX-13 heavy gun (lvl 9-10) counts toward structure hits too */
@@ -6292,7 +6326,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll
 document.addEventListener('gesturestart',e=>e.preventDefault());
 window.__pb={get player(){return player},get yaw(){return yaw},get pitch(){return pitch},get keys(){return keys},get started(){return started},get over(){return over},hit:a=>damage(player,a,RED,false,true),get paused(){return paused},get scene(){return scene},get pool(){return HEAD_POOL}};   // read-only test hook
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
-function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1206-1748'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
+function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1206-1759'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});checkUpdate();
 }
 </script>
