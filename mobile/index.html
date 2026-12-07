@@ -174,7 +174,7 @@ body.playing #buildTag{display:none}
   <div class="tb" id="tMute" data-key="KeyM" data-tap="1">🔊</div>
   <div class="tb" id="tPause" data-key="KeyP" data-tap="1">II</div>
 </div>
-<div id="buildTag">BUILD 1206-1846</div>
+<div id="buildTag">BUILD 1206-1856</div>
 <div id="rotate"><img src="icons/icon-180.png" alt=""><div>TURN YOUR PHONE SIDEWAYS</div></div>
 
 <div id="hud">
@@ -1595,7 +1595,7 @@ function labStairs(s){const X=s*LS_X,W=1.6,ST=0x2a2d33,TR=0x4a4f57,YL=0xd9a21b,R
   tBox('metal',RL,.06,1.2,.06,X+s*.95,.6,-183.4);tBox('matte',0xf2b51d,.04,.4,.6,X+s*.95,1.25,-183.4);}
 /* lab scientists (user 2026-11-26): bald, white lab coats, goggles; run around the compound and in and out of the lab doors. Instanced (5 draw calls). */
 const LAB_DOORS=[-45,-25,25,45];
-function buildLabCrew(parent=scene,indoorOnly=false){const N=indoorOnly?10:38,crew=[];   /* indoorOnly: the 10 control-room / catwalk walkers only, for the City Night data centers (user 2026-11-27) */
+function buildLabCrew(parent=scene,indoorOnly=false){const N=indoorOnly?10:42,crew=[];   /* indoorOnly: the 10 control-room / catwalk walkers only, for the City Night data centers (user 2026-11-27) */
   const mk=(items,n)=>{const m=new THREE.InstancedMesh(mergeColored(items),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.7,metalness:0}),n);m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);m.castShadow=true;m.frustumCulled=false;m.userData.noAir=true;parent.add(m);return m;};
   const torso=mk([...torsoItems(0xf2f4f6,0xf2f4f6,0xf2f4f6),...coatItems()],N);   /* long flowing lab coat (user 2026-11-27) */
   const head=mk([...headItems(0xffffff,0x5a4636,0x0e0e0e,[]),...goggleItems(.06,1.8,.13,1),{geo:torusG(1,.09,28),col:0x101010,m:_pm(0,1.8,-.005,Math.PI/2).multiply(_ps(0,0,0,.108,.12,.32))}   /* snug head strap (was 2x the head size, user 2026-11-27) */],N);
@@ -1603,7 +1603,8 @@ function buildLabCrew(parent=scene,indoorOnly=false){const N=indoorOnly?10:38,cr
   const SK=[0xf0c8a0,0xe0b088,0xc89870,0xf4d2b4];const c=new THREE.Color();
   for(let i=0;i<N;i++){c.setHex(SK[i%4]);head.setColorAt(i,c);hands.setColorAt(i*2,c);hands.setColorAt(i*2+1,c);
     const s={x:rand(-40,40),z:rand(-178,-134),tx:0,tz:0,hide:0,ph:Math.random()*6,sp:rand(3,4.2),dead:false,fall:0,yaw:0,still:false,y:0};labTarget(s);
-    if(!indoorOnly&&i>=34){const sd=i%2?1:-1;s.stair={path:labStairPath(sd),seg:0,t:0,dir:1,wait:rand(0,6)};const q=s.stair.path[0];s.x=q[0];s.y=q[1];s.z=q[2];s.sp=rand(1.6,2.2);}   /* stair climbers, 2 per side (user 2026-11-27) */
+    if(!indoorOnly&&i>=38){const sd=i%2?1:-1;s.stair={path:bossWalkPath(sd),seg:0,t:0,dir:1,wait:rand(0,8),noHide:true};const q=s.stair.path[0];s.x=q[0];s.y=q[1];s.z=q[2];s.sp=rand(1.3,1.8);}   /* boss platform walkers, 2 per side (user 2026-12-06) */
+    else if(!indoorOnly&&i>=34){const sd=i%2?1:-1;s.stair={path:labStairPath(sd),seg:0,t:0,dir:1,wait:rand(0,6)};const q=s.stair.path[0];s.x=q[0];s.y=q[1];s.z=q[2];s.sp=rand(1.6,2.2);}   /* stair climbers, 2 per side (user 2026-11-27) */
     else if(indoorOnly||i>=24){s.indoor=true;const cw=indoorOnly?i>=7:i>=31;s.y=cw?13.75:14.3;s.z=cw?DC_FRONT+1.25:DC_FRONT-3.1;s.x=rand(-42,42);s.tx=rand(-42,42);s.sp=rand(1.2,1.9);s.wait=0;}   /* walking inside the control room / along the catwalk */
     crew.push(s);}
   const D={crew,torso,head,legs,shins,arms,fores,hands};if(!indoorOnly)DUSK_DYN.lab=D;return D;}
@@ -1633,7 +1634,7 @@ function updateLabCrewD(D,dt){const {crew,torso,head,legs,shins,arms,fores,hands
     else if(s.stair&&!s.dead){const S=s.stair,P2=S.path;
       if(S.wait>0){S.wait-=dt;if(S.hidden){for(const m of[torso,head])m.setMatrixAt(i,_Z0);for(const m of[legs,shins,arms,fores,hands]){m.setMatrixAt(i*2,_Z0);m.setMatrixAt(i*2+1,_Z0);}return;}}
       else{S.hidden=false;const a=P2[S.seg],b=P2[S.seg+S.dir],L=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]);S.t+=s.sp*dt/Math.max(.01,L);
-        if(S.t>=1){S.t=0;S.seg+=S.dir;if(S.seg+S.dir<0||S.seg+S.dir>=P2.length){S.dir=-S.dir;if(S.seg>0){S.hidden=true;S.wait=rand(4,10);}else S.wait=rand(1,5);}}   /* in through the side door, later back down */
+        if(S.t>=1){S.t=0;S.seg+=S.dir;if(S.seg+S.dir<0||S.seg+S.dir>=P2.length){S.dir=-S.dir;if(S.seg>0&&!S.noHide){S.hidden=true;S.wait=rand(4,10);}else S.wait=rand(1,5);}}   /* in through the side door, later back down */
         const A=P2[S.seg],B=P2[S.seg+S.dir]||A,k=S.t;s.x=A[0]+(B[0]-A[0])*k;s.y=A[1]+(B[1]-A[1])*k;s.z=A[2]+(B[2]-A[2])*k;
         if(B!==A&&(Math.abs(B[0]-A[0])+Math.abs(B[2]-A[2]))>.01)s.yaw=Math.atan2(B[0]-A[0],B[2]-A[2]);s.ph+=dt*s.sp*4;sw=Math.sin(s.ph)*.6;bob=Math.abs(Math.cos(s.ph))*.05;}
       if(!S.hidden){const P=player;if(P.alive&&Math.abs(P.pos.y-s.y)<2&&Math.hypot(P.pos.x-s.x,P.pos.z-s.z)<1.9)labHit(s);else{_pc.set(s.x,s.y+1.1,s.z);for(const q of projs)if(q.team===BLUE&&segHit(q.prev,q.pos,_pc,.85)){labHit(s);break;}}}}
@@ -2345,18 +2346,22 @@ function boltRingsTube(bin,curve,R,rings,n,bs){const T=new THREE.Vector3(),N1=ne
     for(let k=0;k<n;k++){const a=k/n*Math.PI*2,q=P.clone().addScaledVector(N1,Math.cos(a)*R).addScaledVector(N2,Math.sin(a)*R);tAdd(bin,BOLT_G,0xdfe3e8,q.x,q.y,q.z,0,0,0,bs,bs,bs);}}}
 function makeArmGeos(){   /* segment (steel tube, gold band, dark joint) + glowing edge strips; detailed laser cannon (user 2026-11-26) */
   const seg=[],segG=[],can=[],canG=[],m=(x,y,z,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1)=>new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz)),new THREE.Vector3(sx,sy,sz));
-  seg.push({geo:UCYL,col:0xc6ccd3,m:m(0,0,.85,Math.PI/2,0,0,1.5,1.55,1.5)},{geo:torusG(.78,.13),col:0xd9a21b,m:m(0,0,1.55)},{geo:torusG(.74,.08),col:0xa8aeb6,m:m(0,0,.35)},{geo:USPH,col:0x80868e,m:m(0,0,0,0,0,0,1.3,1.3,1.3)});
-  for(let i=0;i<4;i++){const a=i/4*Math.PI*2+Math.PI/4;seg.push({geo:UBOX,col:0xb0b6be,m:m(Math.cos(a)*.74,Math.sin(a)*.74,.85,0,0,a,.12,.08,1.2)});segG.push({geo:UBOX,col:i%2?0x39d6ff:0xff4fd2,m:m(Math.cos(a)*.8,Math.sin(a)*.8,.85,0,0,a,.05,.05,1.25)});}
-  segG.push({geo:torusG(.8,.035),col:0x39d6ff,m:m(0,0,1.42)},{geo:torusG(.8,.035),col:0x39d6ff,m:m(0,0,1.68)});
-  for(const bz of[.55,1.2]){for(let k=0;k<12;k++){const a=(k+.5)/12*Math.PI*2;if(Math.abs(Math.abs(Math.cos(a))-Math.abs(Math.sin(a)))<.3)continue;   /* keep clear of the diagonal edge strips */seg.push({geo:BOLT_G,col:0xdfe3e8,m:m(Math.cos(a)*.76,Math.sin(a)*.76,bz,0,0,0,.075,.075,.075)});}seg.push({geo:torusG(.755,.02),col:0x8a9098,m:m(0,0,bz+.08)});}   /* riveted seams on every tentacle segment */
+  /* segment v2 (user 2026-12-06, after the user's boss render): thick gunmetal tube, heavy dark collar at each joint, yellow band, amber glowing seams */
+  seg.push({geo:UCYL,col:0xb9bfc7,m:m(0,0,.85,Math.PI/2,0,0,1.7,1.55,1.7)},{geo:cylG(1.0,1.0,.42,24),col:0x34383e,m:m(0,0,.12,Math.PI/2)},{geo:torusG(.98,.1),col:0xf2b51d,m:m(0,0,.42)},
+    {geo:torusG(.9,.07),col:0x4a5058,m:m(0,0,1.45)},{geo:USPH,col:0x3c4148,m:m(0,0,0,0,0,0,1.5,1.5,1.5)});
+  for(let i=0;i<4;i++){const a=i/4*Math.PI*2+Math.PI/4;seg.push({geo:UBOX,col:0x3c4148,m:m(Math.cos(a)*.86,Math.sin(a)*.86,.95,0,0,a,.14,.1,.9)});segG.push({geo:UBOX,col:0xffa53a,m:m(Math.cos(a)*.93,Math.sin(a)*.93,.95,0,0,a,.04,.05,.8)});}
+  segG.push({geo:torusG(.88,.035),col:0xffa53a,m:m(0,0,1.32)},{geo:torusG(1.01,.03),col:0xffa53a,m:m(0,0,.3)});
+  seg.push({geo:UCYL,col:0x111214,m:m(0,-1.02,.85,Math.PI/2,0,0,.34,1.72,.34)});for(let k=0;k<7;k++)seg.push({geo:torusG(.21,.06),col:k%2?0x1b1c1f:0x0b0b0d,m:m(0,-1.02,.1+k*.25)});   /* black accordion vacuum hose under each segment (user 2026-12-06) */
+  for(let k=0;k<2;k++)seg.push({geo:UBOX,col:0x2c3036,m:m(0,-.86,.35+k*.9,0,0,0,.12,.2,.1)});   /* hose clamps */
+  for(const bz of[.12]){for(let k=0;k<12;k++){const a=(k+.5)/12*Math.PI*2;seg.push({geo:BOLT_G,col:0xc8ccd2,m:m(Math.cos(a)*1.0,Math.sin(a)*1.0,bz,Math.PI/2,0,0,.09,.09,.09)});}}   /* collar bolts */
   /* cannon: collar, housing, bands, heat-sink fins, capacitor pods, flared emitter, coils, recessed pink core + lens */
-  can.push({geo:UCYL,col:0x9aa1aa,m:m(0,0,.25,Math.PI/2,0,0,1.6,.5,1.6)},{geo:UCYL,col:0xd2d7dd,m:m(0,0,1.35,Math.PI/2,0,0,1.9,2.1,1.9)},
-    {geo:torusG(1.0,.11),col:0xd9a21b,m:m(0,0,.6)},{geo:torusG(1.0,.11),col:0xd9a21b,m:m(0,0,1.15)},{geo:torusG(1.0,.08),col:0x7d848d,m:m(0,0,2.35)});
-  for(let i=0;i<14;i++){const a=i/14*Math.PI*2;can.push({geo:UBOX,col:0x9ca3ab,m:m(Math.cos(a)*1.02,Math.sin(a)*1.02,1.85,0,0,a,.32,.07,.9)});}
-  for(const sy of[-1,1]){can.push({geo:UCYL,col:0xd9a21b,m:m(0,sy*1.12,1.2,Math.PI/2,0,0,.42,1.5,.42)},{geo:UCYL,col:0x9aa1aa,m:m(0,sy*1.12,.4,Math.PI/2,0,0,.5,.2,.5)},{geo:UCYL,col:0x9aa1aa,m:m(0,sy*1.12,2.0,Math.PI/2,0,0,.5,.2,.5)});
+  can.push({geo:UCYL,col:0x4a5058,m:m(0,0,.25,Math.PI/2,0,0,1.6,.5,1.6)},{geo:UCYL,col:0xbcc2ca,m:m(0,0,1.35,Math.PI/2,0,0,1.9,2.1,1.9)},
+    {geo:torusG(1.0,.11),col:0xf2b51d,m:m(0,0,.6)},{geo:torusG(1.0,.11),col:0xf2b51d,m:m(0,0,1.15)},{geo:torusG(1.0,.08),col:0x7d848d,m:m(0,0,2.35)});
+  for(let i=0;i<14;i++){const a=i/14*Math.PI*2;can.push({geo:UBOX,col:0x3c4148,m:m(Math.cos(a)*1.02,Math.sin(a)*1.02,1.85,0,0,a,.32,.07,.9)});}
+  for(const sy of[-1,1]){can.push({geo:UCYL,col:0xf2b51d,m:m(0,sy*1.12,1.2,Math.PI/2,0,0,.42,1.5,.42)},{geo:UCYL,col:0x4a5058,m:m(0,sy*1.12,.4,Math.PI/2,0,0,.5,.2,.5)},{geo:UCYL,col:0x4a5058,m:m(0,sy*1.12,2.0,Math.PI/2,0,0,.5,.2,.5)});
     canG.push({geo:UBOX,col:0x39d6ff,m:m(0,sy*1.12+sy*.2,1.2,0,0,0,.08,.04,1.1)});}
   for(const sx of[-1,1])for(let k=0;k<3;k++)canG.push({geo:UBOX,col:0x39d6ff,m:m(sx*.97,0,.8+k*.4,0,0,0,.04,.32,.12)});
-  can.push({geo:cylG(1.18,.95,.55,28),col:0xc0c6cd,m:m(0,0,2.68,Math.PI/2)},{geo:torusG(1.12,.12),col:0xd9a21b,m:m(0,0,2.95)});
+  can.push({geo:cylG(1.18,.95,.55,28),col:0xa9afb7,m:m(0,0,2.68,Math.PI/2)},{geo:torusG(1.12,.12),col:0xf2b51d,m:m(0,0,2.95)});
   for(let i=0;i<4;i++){can.push({geo:torusG(1.05,.05),col:0x7d848d,m:m(0,0,3.0+i*.12)});canG.push({geo:torusG(1.02,.045),col:i%2?0x7fe6ff:0x2aa8ff,m:m(0,0,3.06+i*.12)});}
   can.push({geo:UCYL,col:0x111215,m:m(0,0,3.2,Math.PI/2,0,0,1.3,.35,1.3)});
   canG.push({geo:torusG(.55,.07),col:0xff6ad8,m:m(0,0,3.36)},{geo:torusG(.36,.05),col:0xffb3ee,m:m(0,0,3.37)},{geo:new THREE.CircleGeometry(.5,28),col:0xff3fc0,m:m(0,0,3.34)},{geo:new THREE.CircleGeometry(.16,20),col:0xffffff,m:m(0,0,3.39)});
@@ -2364,17 +2369,19 @@ function makeArmGeos(){   /* segment (steel tube, gold band, dark joint) + glowi
   /* tapered nose (user 2026-11-27, v2 after the reference art): narrows toward the tip in steps: coil barrel with glowing blue coils,
      gold-banded neck, small emitter tip with a glowing blue rim and pink lens */
   const canH=[];
-  can.push({geo:cylG(.8,.96,.55,32),col:0xd2d7dd,m:m(0,0,3.68,Math.PI/2)});                                   /* coil barrel 3.4-3.95 */
+  can.push({geo:cylG(.8,.96,.55,32),col:0xbcc2ca,m:m(0,0,3.68,Math.PI/2)});                                   /* coil barrel 3.4-3.95 */
   for(let k=0;k<4;k++){const z=3.47+k*.13,r=.95-k*.04;can.push({geo:torusG(r,.045),col:0x7d848d,m:m(0,0,z-.05)});canG.push({geo:torusG(r+.01,.035),col:k%2?0x7fe6ff:0x2aa8ff,m:m(0,0,z)});canH.push({geo:torusG(r+.02,.13),col:0x2aa8ff,m:m(0,0,z)});}
-  for(let i=0;i<8;i++){const a=i/8*Math.PI*2;can.push({geo:UBOX,col:0x9ca3ab,m:m(Math.cos(a)*.86,Math.sin(a)*.86,3.68,-Math.sin(a)*.28,Math.cos(a)*.28,a,.08,.06,.56)});}   /* ribs */
-  can.push({geo:torusG(.8,.1),col:0xd9a21b,m:m(0,0,3.97)},{geo:cylG(.6,.78,.42,32),col:0xc0c6cd,m:m(0,0,4.17,Math.PI/2)},{geo:torusG(.62,.08),col:0xd9a21b,m:m(0,0,4.36)});   /* gold band, tapered neck, gold band */
+  for(let i=0;i<8;i++){const a=i/8*Math.PI*2;can.push({geo:UBOX,col:0x3c4148,m:m(Math.cos(a)*.86,Math.sin(a)*.86,3.68,-Math.sin(a)*.28,Math.cos(a)*.28,a,.08,.06,.56)});}   /* ribs */
+  can.push({geo:torusG(.8,.1),col:0xf2b51d,m:m(0,0,3.97)},{geo:cylG(.6,.78,.42,32),col:0xa9afb7,m:m(0,0,4.17,Math.PI/2)},{geo:torusG(.62,.08),col:0xf2b51d,m:m(0,0,4.36)});   /* gold band, tapered neck, gold band */
   canG.push({geo:torusG(.7,.03),col:0xffb02e,m:m(0,0,4.17)});canH.push({geo:torusG(.7,.12),col:0xffb02e,m:m(0,0,4.17)});
-  can.push({geo:cylG(.46,.56,.3,28),col:0x9aa1aa,m:m(0,0,4.52,Math.PI/2)},{geo:new THREE.CircleGeometry(.44,28),col:0x0c0d10,m:m(0,0,4.675)});   /* emitter tip */
+  can.push({geo:cylG(.46,.56,.3,28),col:0x4a5058,m:m(0,0,4.52,Math.PI/2)},{geo:new THREE.CircleGeometry(.44,28),col:0x0c0d10,m:m(0,0,4.675)});   /* emitter tip */
   canG.push({geo:torusG(.45,.045),col:0x7fe6ff,m:m(0,0,4.68)},{geo:torusG(.3,.04),col:0xff6ad8,m:m(0,0,4.685)},{geo:new THREE.CircleGeometry(.26,24),col:0xff3fc0,m:m(0,0,4.68)},{geo:new THREE.CircleGeometry(.09,16),col:0xffffff,m:m(0,0,4.69)});
   for(let i=0;i<6;i++){const a=i/6*Math.PI*2;canG.push({geo:UBOX,col:0xff8ae6,m:m(Math.cos(a)*.37,Math.sin(a)*.37,4.682,0,0,a,.1,.02,.01)});}
   canH.push({geo:torusG(.45,.16),col:0x7fe6ff,m:m(0,0,4.68)},{geo:torusG(.3,.14),col:0xff6ad8,m:m(0,0,4.685)});
   for(let i=0;i<4;i++)canH.push({geo:torusG(1.02,.14),col:i%2?0x7fe6ff:0x2aa8ff,m:m(0,0,3.06+i*.12)});   /* soft glow around the coil rings too */
-  canH.push({geo:torusG(1.0,.2),col:0xd9a21b,m:m(0,0,.6)},{geo:torusG(1.0,.2),col:0xd9a21b,m:m(0,0,1.15)});
+  canH.push({geo:torusG(1.0,.2),col:0xf2b51d,m:m(0,0,.6)},{geo:torusG(1.0,.2),col:0xf2b51d,m:m(0,0,1.15)});
+  for(const sy of[-1,1]){can.push({geo:UBOX,col:0xf2b51d,m:m(.62,sy*.86,1.45,0,0,0,.5,.22,1.5)},{geo:UBOX,col:0xf2b51d,m:m(-.62,sy*.86,1.45,0,0,0,.5,.22,1.5)},{geo:UBOX,col:0x17181b,m:m(0,sy*.9,1.45,0,0,0,.5,.18,1.5)});   /* yellow armour plates with a black spine */
+    canG.push({geo:UBOX,col:0xffa53a,m:m(.62,sy*.98,1.45,0,0,0,.3,.03,1.2)},{geo:UBOX,col:0xffa53a,m:m(-.62,sy*.98,1.45,0,0,0,.3,.03,1.2)});}
   return {seg:mergeColored(seg),segG:mergeColored(segG),can:mergeColored(can),canG:mergeColored(canG),canH:mergeColored(canH)};}
 const BRAIN_FS=.75,BRAIN_O=.04,BRAIN_CUT=-.3,BRAIN_YS=.95,BRAIN_Y=9.0,BRAIN_S=3.4;   /* tall brain dome: lots of brain above the eyes, face low on the front, flat underside */
 function brainShape(x,y,z,k,out=new THREE.Vector3()){   /* slightly top-heavy, less round: narrow base, wide upper lobes, flatter crown, longer front-to-back */
@@ -2814,6 +2821,10 @@ function deadEnd(cx,cz,ry,W){const n=Math.round(W/2);tFrame(cx,0,cz,ry,()=>{for(
 /* every other dead end on the Dusk map edge: south ends of the north-south streets, both ends of the east-west streets */
 function duskDeadEnds(){for(const st of DUSK_NS)deadEnd(st.x,HALF_Z-2.5,Math.PI,st.w+2*DSW);
   for(const st of DUSK_EW){deadEnd(-HALF_X+2.5,st.z,Math.PI/2,st.w+2*DSW);deadEnd(HALF_X-2.5,st.z,-Math.PI/2,st.w+2*DSW);}}
+const BW_A0=.7,BW_A1=1.05;   /* boss platform stair angles (rad from +z): floor->deck flight, deck->middle-tier flight */
+function bossWalkPath(sd){const P=(a,r,y)=>[Math.sin(sd*a)*r,y,BOSS_Z+Math.cos(sd*a)*r],out=[P(BW_A0,16.5,0),P(BW_A0,14.3,0),P(BW_A0,10.6,1.3),P(BW_A0,9.55,1.3)];
+  for(let a=BW_A0+.15;a<2.1;a+=.15)out.push(P(a,9.55,1.3));for(let a=2.1;a>BW_A1;a-=.15)out.push(P(a,9.5,1.3));   /* round the deck and back */
+  out.push(P(BW_A1,10.15,1.3),P(BW_A1,8.75,2.9),P(BW_A1,7.75,2.9),P(BW_A1+.12,7.75,2.9),P(BW_A1+.24,7.75,2.9));return out;}   /* up to the middle tier */
 function buildBossCompound(){const root=new THREE.Group();root.userData.noAir=true;scene.add(root);const WH=20,ST=0x5a5e66;   /* walls 16 -> 20 so the mech can't jump over (user 2026-11-28) */
   /* ---- wall with a guarded gate */
   /* compound walls (user 2026-11-27): front wall ends at Mission Ave (x -150) / Willow St (x 150), side walls run back to a wall behind the
@@ -2874,12 +2885,12 @@ function buildBossCompound(){const root=new THREE.Group();root.userData.noAir=tr
   /* ---- the boss */
   const B=new THREE.Group();B.position.set(0,0,BOSS_Z);B.userData.noAir=true;scene.add(B);
   B.add(withBins(()=>{
-    tCyl('metal',0xaeb4bc,10.6,1.3,0,.65,0,0,0,0,UCYL40);tCyl('metal',0x9aa1aa,8.8,1.6,0,2.1,0,0,0,0,UCYL40);tCyl('glow',0xffb02e,8.9,.22,0,2.25,0,0,0,0,UCYL40);
-    tCyl('metal',0x8e959e,7,1.4,0,3.6,0,0,0,0,UCYL40);for(let i=0;i<12;i++){const a=i/12*Math.PI*2;tBox('glow',0xffb02e,1.1,.3,.1,Math.sin(a)*7.02,3.6,Math.cos(a)*7.02,a);}
+    tCyl('metal',0x50565e,10.6,1.3,0,.65,0,0,0,0,UCYL40);tCyl('metal',0x5d636b,8.8,1.6,0,2.1,0,0,0,0,UCYL40);tCyl('glow',0xffb02e,8.9,.22,0,2.25,0,0,0,0,UCYL40);
+    tCyl('metal',0x4a5058,7,1.4,0,3.6,0,0,0,0,UCYL40);for(let i=0;i<12;i++){const a=i/12*Math.PI*2;tBox('glow',0xffb02e,1.1,.3,.1,Math.sin(a)*7.02,3.6,Math.cos(a)*7.02,a);}
     for(let i=0;i<18;i++){const a=i/18*Math.PI*2;tCyl('metal',0xd9a21b,.07,1.1,Math.sin(a)*8.4,3.45,Math.cos(a)*8.4);}
     tAdd('metal',torusG(8.4,.07,48),0xd9a21b,0,4,0,Math.PI/2);
-    for(let i=0;i<8;i++){const a=i/8*Math.PI*2+.2;tCyl('metal',0xcdd2d8,.32,4.2,Math.sin(a)*3.3,6.3,Math.cos(a)*3.3);for(const by of[5.7,7.7])boltRingY('metal',Math.sin(a)*3.3,by,Math.cos(a)*3.3,.33,8,.07);tCyl('metal',0x9aa1aa,.5,1,Math.sin(a)*3.3,4.8,Math.cos(a)*3.3);}
-    tCyl('metal',0xb4bac2,2.7,4.4,0,6.4,0,0,0,0,UCYL40);
+    for(let i=0;i<8;i++){const a=i/8*Math.PI*2+.2;tCyl('metal',0x6b7179,.42,4.2,Math.sin(a)*3.3,6.3,Math.cos(a)*3.3);tCyl('metal',0xf2b51d,.5,1.1,Math.sin(a)*3.3,5.2,Math.cos(a)*3.3);for(const by of[5.7,7.7])boltRingY('metal',Math.sin(a)*3.3,by,Math.cos(a)*3.3,.33,8,.07);tCyl('metal',0x9aa1aa,.5,1,Math.sin(a)*3.3,4.8,Math.cos(a)*3.3);}
+    tCyl('metal',0x3c4148,2.7,4.4,0,6.4,0,0,0,0,UCYL40);
     for(let i=0;i<6;i++){const a=i/6*Math.PI*2;tCyl('matte',0x1c3a8a,.16,3.6,Math.sin(a)*2.85,6.4,Math.cos(a)*2.85);}}));
   B.add(withBins(()=>{   /* more detail to match the reference: side staircases, cables, pistons, floodlights, glowing rims */
     for(let i=0;i<10;i++){const a=i/10*Math.PI*2+.15,c=new THREE.CatmullRomCurve3([new THREE.Vector3(Math.sin(a)*2.9,7.6,Math.cos(a)*2.9),new THREE.Vector3(Math.sin(a)*4.6,5.2,Math.cos(a)*4.6),new THREE.Vector3(Math.sin(a)*6.2,4.4,Math.cos(a)*6.2)]);
@@ -2891,15 +2902,31 @@ function buildBossCompound(){const root=new THREE.Group();root.userData.noAir=tr
       tCyl('metal',0xd9a21b,.05,1.1,Math.sin(a)*10.2,1.85,Math.cos(a)*10.2);const b2=a+Math.PI/32;tBox('metal',0xd9a21b,2.02,.07,.07,Math.sin(b2)*10.18,2.38,Math.cos(b2)*10.18,b2);tBox('metal',0xd9a21b,2.02,.06,.06,Math.sin(b2)*10.18,1.9,Math.cos(b2)*10.18,b2);}   /* platform railing */
     for(let i=0;i<8;i++){const a=i/8*Math.PI*2+Math.PI/8;tBox('matte',0x15171b,1.6,.9,.12,Math.sin(a)*8.85,2.1,Math.cos(a)*8.85,a);for(let k=0;k<3;k++)tBox('glow',0xff8a1e,1.3,.08,.04,Math.sin(a)*8.93,1.84+k*.26,Math.cos(a)*8.93,a);}   /* glowing vents */
     for(let i=0;i<6;i++){const a=i/6*Math.PI*2+Math.PI/6,c=new THREE.CatmullRomCurve3([new THREE.Vector3(Math.sin(a)*8.2,1.4,Math.cos(a)*8.2),new THREE.Vector3(Math.sin(a)*6.8,4.6,Math.cos(a)*6.8),new THREE.Vector3(Math.sin(a)*4.2,7.4,Math.cos(a)*4.2)]);
-      tAdd('metal',new THREE.TubeGeometry(c,14,.36,10),0xb8bec6,0,0,0);boltRingsTube('metal',c,.37,4,8,.07);tAdd('metal',torusG(.42,.1,16),0xd9a21b,Math.sin(a)*7.6,3,Math.cos(a)*7.6,Math.PI/2);}   /* hydraulic struts */
+      tAdd('metal',new THREE.TubeGeometry(c,14,.44,10),0x6b7179,0,0,0);boltRingsTube('metal',c,.45,4,8,.07);tAdd('metal',torusG(.42,.1,16),0xd9a21b,Math.sin(a)*7.6,3,Math.cos(a)*7.6,Math.PI/2);}   /* hydraulic struts */
     for(const [fx,fz] of[[-15,10],[15,10],[-15,-12],[15,-12]]){tCyl('metal',0xa0a6ae,.18,11,fx,5.5,fz);tBox('metal',0x80868e,1.8,1,.6,fx,11,fz,Math.atan2(-fx,-fz));tBox('glow',0xf4f7ff,1.5,.7,.06,fx-Math.sign(fx)*.3,11,fz-Math.sign(fz)*.3,Math.atan2(-fx,-fz));DUSK_GLOWS.push([fx,11,BOSS_Z+fz,0xf4f7ff,6]);}}));
+  B.add(withBins(()=>{   /* base v2 (user 2026-12-06, after the user's boss render): machinery housings with amber lights, side staircases with yellow rails, amber tier lights */
+    for(let i=0;i<10;i++){const a=i/10*Math.PI*2+Math.PI/10;if(Math.abs(Math.sin(a))>.93)continue;const x=Math.sin(a)*6.1,z=Math.cos(a)*6.1;
+      tBox('metal',0x3c4148,1.9,1.5,1.5,x,5.05,z,a);tBox('metal',0xf2b51d,1.95,.14,1.55,x,5.86,z,a);tBox('glow',0xffa53a,1.1,.12,.05,x+Math.sin(a)*.77,4.9,z+Math.cos(a)*.77,a);
+      for(let k=0;k<3;k++)tBox('matte',0x17181b,1.2,.07,.04,x+Math.sin(a)*.77,5.2+k*.16,z+Math.cos(a)*.77,a);}   /* machine housings on the top tier */
+    for(let i=0;i<24;i++){const a=(i+.5)/24*Math.PI*2;tBox('glow',0xffa53a,.9,.1,.05,Math.sin(a)*10.63,1.08,Math.cos(a)*10.63,a);}   /* amber lights round the bottom tier */
+    for(let i=0;i<20;i++){const a=(i+.5)/20*Math.PI*2;tBox('glow',0xffa53a,.8,.09,.05,Math.sin(a)*7.03,4.12,Math.cos(a)*7.03,a);}
+    /* walkable steps (user 2026-12-06: "steps where the scientist could go up and walk around on"): a flight from the floor to the deck
+       and a flight from the deck to the middle tier on each front corner, placed between the hydraulic struts; BOSS_WALK paths use them */
+    const flight=(a,r0,r1,y0,y1,n,w)=>{for(let k=0;k<n;k++){const t=(k+1)/n,r=r0+(r1-r0)*(k+.5)/n,y=y0+(y1-y0)*t,x=Math.sin(a)*r,z=Math.cos(a)*r,run=Math.abs(r1-r0)/n+.02;
+        tBox('metal',0x4a5058,w,.08,run,x,y-.04,z,a);tBox('metal',0xf2b51d,w,.06,.06,x+Math.sin(a)*(r1>r0?-1:1)*run/2,y-.02,z+Math.cos(a)*(r1>r0?-1:1)*run/2,a);tBox('metal',0x2c3036,w-.1,y-y0>0?y-y0:.1,run,x,(y+y0)/2-.05,z,a);}
+      for(const e of[-1,1]){const ox=Math.cos(a)*e*w/2,oz=-Math.sin(a)*e*w/2,xa=Math.sin(a)*r0+ox,za=Math.cos(a)*r0+oz,xb=Math.sin(a)*r1+ox,zb=Math.cos(a)*r1+oz,L=Math.hypot(r1-r0,y1-y0);
+        tCyl('metal',0xf2b51d,.04,1.1,xa,y0+.55,za);tCyl('metal',0xf2b51d,.04,1.1,xb,y1+.55,zb);
+        const c=new THREE.CatmullRomCurve3([new THREE.Vector3(xa,y0+1.05,za),new THREE.Vector3(xb,y1+1.05,zb)]);tAdd('metal',new THREE.TubeGeometry(c,2,.04,6),0xf2b51d,0,0,0);}};
+    for(const sx of[-1,1]){flight(sx*BW_A0,14.3,10.6,0,1.3,5,2.2);flight(sx*BW_A1,10.15,8.75,1.3,2.9,6,1.8);
+      tBox('metal',0x3c4148,2.4,.12,1.1,Math.sin(sx*BW_A0)*14.9,.06,Math.cos(sx*BW_A0)*14.9,sx*BW_A0);}   /* landing plate at the foot */
+    for(let i=0;i<8;i++){const a=i/8*Math.PI*2+.2+Math.PI/8;const x=Math.sin(a)*2.95,z=Math.cos(a)*2.95;tCyl('metal',0x2c3036,.22,3.2,x,6.2,z);tCyl('metal',0xc8ccd2,.12,1.6,x,8.3,z);}   /* hydraulic rams under the body */}));
   const T=new THREE.Group();T.position.y=8.2;B.add(T);BOSS_RIG.top=T;
   /* steel crown cap on top of the dome where the current tubes plug in: its own part so it can vanish when the boss dies (user 2026-11-27) */
   {const cc=withBins(()=>{tCyl('metal',0xc6ccd3,1.3,.9,0,14.5,0);tCyl('metal',0xd9a21b,1.5,.25,0,14.05,0);for(const cx of[-.9,-.35,.35,.9])tCyl('metal',0xd9a21b,.3,.6,cx,15,-.6);});T.add(cc);BOSS_RIG.crownCap=cc;}
   T.add(withBins(()=>{
-    tCyl('metal',0xb4bac2,5,4.2,0,2.1,0,0,0,0,UCYL40);tCyl('metal',0x7d848d,5.15,.35,0,.2,0,0,0,0,UCYL40);tCyl('metal',0x7d848d,5.15,.35,0,4.05,0,0,0,0,UCYL40);
-    for(let i=0;i<8;i++){const a=i/8*Math.PI*2+Math.PI/8;tBox('metal',0xc9ced4,2.3,2.6,.5,Math.sin(a)*5.05,2.1,Math.cos(a)*5.05,a);   /* steel panels (were gold, looked brown on polished metal; user 2026-11-27) */tBox('glow',0xffb02e,1.2,.2,.06,Math.sin(a)*5.33,3.1,Math.cos(a)*5.33,a);}
-    tAdd('metal',torusG(1.95,.32,40),0xc6ccd3,0,2.1,5.2);tAdd('glow',new THREE.CircleGeometry(1.7,48),0x010612,0,2.1,5.3);   /* blue reactor dial: rings + radial lines (user 2026-11-26) */
+    tCyl('metal',0x4a5058,5,4.2,0,2.1,0,0,0,0,UCYL40);tCyl('metal',0x34383e,5.15,.35,0,.2,0,0,0,0,UCYL40);tCyl('metal',0x34383e,5.15,.35,0,4.05,0,0,0,0,UCYL40);
+    for(let i=0;i<8;i++){const a=i/8*Math.PI*2+Math.PI/8;tBox('metal',i%2?0xe9ad1c:0x3c4148,2.3,2.6,.5,Math.sin(a)*5.05,2.1,Math.cos(a)*5.05,a);   /* steel panels (were gold, looked brown on polished metal; user 2026-11-27) */tBox('glow',0xffb02e,1.2,.2,.06,Math.sin(a)*5.33,3.1,Math.cos(a)*5.33,a);}
+    tAdd('metal',torusG(1.95,.32,40),0x8a9199,0,2.1,5.2);for(let i=0;i<6;i++){const a=i/6*Math.PI*2,r=2.55;tBox('metal',0xf2b51d,r*1.02,.42,.5,Math.cos(a+Math.PI/6)*r*.866,2.1+Math.sin(a+Math.PI/6)*r*.866,5.35,0,0,a+Math.PI/6+Math.PI/2);tBox('metal',0x17181b,r*.5,.12,.52,Math.cos(a+Math.PI/6)*r*.866,2.1+Math.sin(a+Math.PI/6)*r*.866,5.36,0,0,a+Math.PI/6+Math.PI/2);}   /* yellow hex frame round the reactor eye (user 2026-12-06) */tAdd('glow',new THREE.CircleGeometry(1.7,48),0x010612,0,2.1,5.3);   /* blue reactor dial: rings + radial lines (user 2026-11-26) */
     for(const [r,w,cl] of[[1.62,.07,0x1a6cff],[1.42,.035,0x3d9bff],[1.12,.05,0x1a6cff],[.66,.045,0x3d9bff],[.42,.03,0x1a6cff],[.2,.05,0x6fc0ff]])tAdd('glow',torusG(r,w,64),cl,0,2.1,5.34);
     for(let i=0;i<48;i++){const a=i/48*Math.PI*2,lg=i%4===0,r0=lg?.72:1.18,r1=lg?1.58:1.4,rm=(r0+r1)/2;tBox('glow',lg?0x4aa8ff:0x1f74f0,r1-r0,lg?.045:.028,.05,Math.cos(a)*rm,2.1+Math.sin(a)*rm,5.36,0,0,a);}
     for(let i=0;i<4;i++){const a=i/4*Math.PI*2+Math.PI/4;tAdd('glow',new THREE.TorusGeometry(.9,.035,4,24,Math.PI/3.2),0x3d9bff,0,2.1,5.35,0,0,a);tBox('glow',0x6fc0ff,.24,.04,.05,Math.cos(a)*.31,2.1+Math.sin(a)*.31,5.37,0,0,a);}
@@ -2927,7 +2954,7 @@ function buildBossCompound(){const root=new THREE.Group();root.userData.noAir=tr
     const bub=new THREE.Points(bg,new THREE.PointsMaterial({color:0xffd0ea,size:.22,transparent:true,opacity:.8,depthWrite:false}));T.add(bub);BOSS_RIG.bubbles=bub;
     const sh=new THREE.Mesh(new THREE.SphereGeometry(13,40,24),new THREE.MeshBasicMaterial({color:0x5fe0ff,transparent:true,opacity:.05,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
     sh.position.set(0,12,BOSS_Z);sh.userData.noAir=true;scene.add(sh);BOSS_RIG.shield=sh;}
-  { const G=makeArmGeos(),ARM_HALO=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.32,blending:THREE.AdditiveBlending,depthWrite:false}),AM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.22,metalness:.85,envMap:envTex(),envMapIntensity:1.1})   /* stainless steel (user 2026-11-27) */,GM=new THREE.MeshBasicMaterial({vertexColors:true});BOSS_RIG.edgeMat=GM;
+  { const G=makeArmGeos(),ARM_HALO=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.32,blending:THREE.AdditiveBlending,depthWrite:false}),AM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.28,metalness:.55,envMap:envTex(),envMapIntensity:1.2})   /* stainless steel (user 2026-11-27) */,GM=new THREE.MeshBasicMaterial({vertexColors:true});BOSS_RIG.edgeMat=GM;
     for(const s of[-1,1])for(let k=0;k<3;k++){const root=new THREE.Group();root.position.set(s*4.95,.7+k*1.45,(1-k)*.6);root.rotation.y=s*Math.PI/2;T.add(root);
       const segs=[];let par=root;for(let j=0;j<11;j++){const g=new THREE.Group();if(j)g.position.z=1.7*(1-(j-1)*.025);const sc=1-j*.028;const m=new THREE.Mesh(G.seg,AM);m.castShadow=true;m.scale.setScalar(sc);g.add(m);const eg=new THREE.Mesh(G.segG,GM);eg.scale.setScalar(sc);g.add(eg);par.add(g);segs.push(g);par=g;}
       const can=new THREE.Group();can.position.z=1.7;par.add(can);const cm=new THREE.Mesh(G.can,AM);cm.castShadow=true;can.add(cm,new THREE.Mesh(G.canG,GM));{const hm=new THREE.Mesh(G.canH,ARM_HALO);hm.userData.noAir=true;can.add(hm);}   /* additive glow halo around the coloured rings */
@@ -6462,7 +6489,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll
 document.addEventListener('gesturestart',e=>e.preventDefault());
 window.__pb={get player(){return player},get yaw(){return yaw},get pitch(){return pitch},get keys(){return keys},get started(){return started},get over(){return over},hit:a=>damage(player,a,RED,false,true),get paused(){return paused},get scene(){return scene},get pool(){return HEAD_POOL}};   // read-only test hook
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
-function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1206-1846'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
+function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1206-1856'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});checkUpdate();
 }
 </script>
