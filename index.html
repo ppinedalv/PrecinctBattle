@@ -3921,6 +3921,29 @@ function poseMech(rig,m,phase,amp,t){
   if(rig.waist){const k=lerp(1,.04,m);rig.waist.scale.y=k;rig.torso.position.y=.27+rig.WH*k+.65;}
 }
 
+/* weight + banking (user 2026-12-06, from studying Mobile Legends locomotion): the body leans into turns (more at speed), and a spring
+   tips it back when speeding up and forward when braking, overshooting a little before it settles. Sets body pitch = base + spring
+   and adds the bank on top of poseMech's roll, so nothing accumulates frame to frame. */
+function mechWeight(u,rig,yawNow,baseX,dt){if(!(dt>0))return;const m=u.mode||0,sp=Math.hypot(u.vel.x,u.vel.z),fw=u.vel.x*Math.sin(yawNow)+u.vel.z*Math.cos(yawNow);
+  if(u.wYaw===undefined){u.wYaw=yawNow;u.wFw=fw;u.wB=0;u.wP=0;u.wPv=0;}
+  let dy=yawNow-u.wYaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));u.wYaw=yawNow;
+  u.wB=lerp(u.wB,clamp(-dy/dt*.035*clamp(sp/10,0,1),-.13,.13),clamp(dt*5,0,1));   /* lean into the turn: yaw going up = turning left = top tips left */
+  const acc=(fw-u.wFw)/dt;u.wFw=fw;const pT=clamp(-acc*.006,-.09,.09)*(1-.5*m);
+  u.wPv+=((pT-u.wP)*55-u.wPv*7)*dt;u.wP=clamp(u.wP+u.wPv*dt,-.14,.14);   /* under-damped spring: ~20% overshoot, settles in ~0.5 s */
+  rig.body.rotation.z+=u.wB;rig.body.rotation.x=baseX+u.wP;
+  /* waist twist (user 2026-12-06, War Robots style): the upper body stays on the aim while the hips and legs follow a beat later
+     (up to ~26 deg behind), and side-steps turn the hips a little toward the travel direction. Off during the barrel roll. */
+  if(u.roll){rig.torso.rotation.y=0;u.legYaw=yawNow;return;}
+  if(u.legYaw===undefined)u.legYaw=yawNow;
+  let dl=yawNow-u.legYaw;dl=Math.atan2(Math.sin(dl),Math.cos(dl));dl-=dl*clamp(dt*4.5,0,1);dl=clamp(dl,-.45,.45);u.legYaw=yawNow-dl;
+  const tw=(-dl+(rig.strafe||0)*.18*(1-m))*(1-.5*m);rig.body.rotation.y=tw;rig.torso.rotation.y=-tw;}
+/* dust under the planted foot on every walker footfall (user 2026-12-06) */
+const _sd=new THREE.Vector3();
+function stepDust(ent){const Ls=ent.rig.legs;let bi=0,by=1e9;for(let i=0;i<Ls.length;i++){Ls[i].foot.getWorldPosition(_sd);if(_sd.y<by){by=_sd.y;bi=i;}}
+  Ls[bi].foot.getWorldPosition(_sd);const sp=Math.hypot(ent.vel.x,ent.vel.z),n=sp>12?4:3,gy=ent.pos.y+.15;
+  for(let i=0;i<n;i++){const a=Math.random()*6.283,v=rand(.8,2.2)+sp*.08;
+    dustP(_sd.x+rand(-.3,.3),gy,_sd.z+rand(-.3,.3),{color:0x77726b,life:rand(.5,.9),a:rand(.4,.7),b:rand(1.3,2.1),drag:rand(2.5,3.5),rot:rand(-.6,.6),alpha:rand(.22,.36),vx:Math.cos(a)*v,vy:rand(.2,.7),vz:Math.sin(a)*v});}}
+
 // ---------------- units
 const TREAD=(()=>{const c=document.createElement('canvas');c.width=512;c.height=64;const g=c.getContext('2d');g.fillStyle='#17181b';g.fillRect(0,0,512,64);
   for(let x=0;x<512;x+=32){g.fillStyle='#454850';g.fillRect(x+3,4,22,26);g.fillRect(x+19,34,22,26);g.fillStyle='#0d0e10';g.fillRect(x+25,4,3,26);g.fillRect(x+15,34,3,26);}
@@ -4691,7 +4714,7 @@ function playSample(buf,pos,vol=1,rate=1){
 function footstep(ent,pos,vol,rate){
   // one footfall each time the walk cycle passes a multiple of PI (alternating legs)
   const k=Math.floor(ent.phase/Math.PI);if(ent.stepK===undefined)ent.stepK=k;
-  if(k!==ent.stepK){ent.stepK=k;ent.stepI=((ent.stepI||0)+1)%4;
+  if(k!==ent.stepK){ent.stepK=k;ent.stepI=((ent.stepI||0)+1)%4;if(ent.rig&&ent.rig.legs&&ent.rig.legs[0]&&ent.rig.legs[0].foot&&ent.vel)stepDust(ent);
     const b=stepBufs[ent.stepI]||stepBufs[0];if(b)playSample(b,pos,vol,rate);}}
 function playBoom(pos,size){
   if(muted||!actx||!boomBuf)return false;
@@ -5412,7 +5435,7 @@ function updatePlayer(dt,t){
   P.vy=Math.max(P.vy-28*dt,-60);P.vy=Math.min(P.vy,48);const _py=P.pos.y;P.pos.y+=P.vy*dt;
   const gH=groundAt(P.pos.x,P.pos.z,P.r*.55,Math.max(_py,P.pos.y));   /* uses last frame's height too, so a fast fall can't skip through a roof */
   if(P.pos.y<=gH){
-    if(!P.onGround&&P.vy<-9){P.jumpDip=.35;P.landBend=clamp(-P.vy/24,.5,1);if(stepBufs[0])playSample(stepBufs[0],null,1,.7);if(stepBufs[2])playSample(stepBufs[2],null,.8,.6);
+    if(!P.onGround&&P.vy<-9){P.jumpDip=.35;P.landBend=clamp(-P.vy/24,.5,1);dustBurst(P.pos.x,P.pos.y,P.pos.z,.4+.4*P.landBend);camShake=Math.max(camShake,.12+.18*P.landBend);   /* landing impact (user 2026-12-06) */if(stepBufs[0])playSample(stepBufs[0],null,1,.7);if(stepBufs[2])playSample(stepBufs[2],null,.8,.6);
 }
     P.pos.y=gH;P.vy=0;P.onGround=true;}
   else P.onGround=false;
@@ -5429,7 +5452,7 @@ function updatePlayer(dt,t){
   P.aimTilt=lerp(P.aimTilt||0,Math.min(0,pitch)*.55,clamp(dt*8,0,1));   /* upper body tilts up with the aim (user 2026-11-24); aim limit now ~41 deg up (was ~26) */
   P.rig.torso.rotation.x=lerp(0,.12,P.mode)+clamp(Math.hypot(P.vel.x,P.vel.z)*.004,0,.1)*P.mode+P.aimTilt;
   poseMech(P.rig,P.mode,P.phase,clamp(sp/8,0,1),t);
-  P.lean=lerp(P.lean||0,P.running&&sp>8?.14:0,clamp(dt*6,0,1));P.rig.body.rotation.x=P.lean;
+  P.lean=lerp(P.lean||0,P.running&&sp>8?.14:0,clamp(dt*6,0,1));mechWeight(P,P.rig,yaw+faceOff,P.lean,dt);
   if(P.roll)mechRoll(P,dt);
   P.rig.exhaust.material.color.setHex(P.boosting?0x89cff0:0xbfe8ff);P.rig.flame.material.color.setHex(P.boosting?0x9fd6f4:0xffa040);
   if(P.boosting){P.rig.exhaust.scale.setScalar(2.6+Math.random()*.5);P.rig.exhaust.material.opacity=.95;P.rig.flame.scale.setScalar(2+Math.random()*.2);}
@@ -5531,7 +5554,7 @@ function updateRival(R,dt,t){
   let df=R.face-R.rig.root.rotation.y;df=Math.atan2(Math.sin(df),Math.cos(df));R.rig.root.rotation.y+=df*clamp(dt*6,0,1);
   const sp=Math.hypot(R.vel.x,R.vel.z),rf=R.rig.root.rotation.y,rDot=R.vel.x*Math.sin(rf)+R.vel.z*Math.cos(rf);R.phase+=(rDot<-.5?-1:1)*sp*dt*.85;
   {const side=R.vel.x*Math.cos(rf)-R.vel.z*Math.sin(rf),tgt=sp>1.2?clamp(side/sp,-1,1):0;R.rig.strafe=lerp(R.rig.strafe||0,tgt,clamp(dt*8,0,1));}
-  R.rig.root.position.copy(R.pos);R.hy=lerp(3.0,1.6,R.mode);R.rig.torso.rotation.x=lerp(0,.12,R.mode);poseMech(R.rig,R.mode,R.phase,clamp(sp/8,0,1),t);
+  R.rig.root.position.copy(R.pos);R.hy=lerp(3.0,1.6,R.mode);R.rig.torso.rotation.x=lerp(0,.12,R.mode);poseMech(R.rig,R.mode,R.phase,clamp(sp/8,0,1),t);if(!R.roll)mechWeight(R,R.rig,rf,0,dt);
   if(sp>1.5&&R.onGround&&R.mode<.3)footstep(R,R.pos,.7*.5625,.85);else R.stepK=Math.floor(R.phase/Math.PI);
   // --- weapons: long gatling bursts, frequent missiles (sometimes a salvo), lobbed mortar shells
   R.cd-=dt;R.cdMS-=dt;R.cdSH=(R.cdSH??2)-dt;
@@ -5636,7 +5659,7 @@ function updateBases(dt,t){
 let camDistBase=12,faceOff=0,camHold=false;   // camHold: test hook, freezes the camera for screenshots
 function updateCamera(dt){if(camHold)return;
   const P=player;
-  camPivot.set(P.pos.x,P.pos.y+lerp(4.9,3.3,P.mode),P.pos.z);
+  camPivot.set(P.pos.x,P.pos.y+lerp(4.9,3.3,P.mode)+clamp(pitch/.65,0,1)*1.8,P.pos.z);   /* aiming down lifts the view + aim line up to 1.8 m so the reticle sits above the dome, not on it (user 2026-12-06) */
   const dir=_t.set(Math.sin(yaw)*Math.cos(pitch),-Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch));
   let dist=camDistBase;
   const back=_t2.copy(dir).negate();
@@ -5837,7 +5860,7 @@ function updatePilot(R,dt,t){
   R.aimTilt=lerp(R.aimTilt||0,Math.min(0,RIN.pitch)*.55,clamp(dt*8,0,1));
   R.rig.torso.rotation.x=lerp(0,.12,R.mode)+clamp(sp*.004,0,.1)*R.mode+R.aimTilt;
   poseMech(R.rig,R.mode,R.phase,clamp(sp/8,0,1),t);
-  R.lean=lerp(R.lean||0,R.running&&sp>8?.14:0,clamp(dt*6,0,1));R.rig.body.rotation.x=R.lean;
+  R.lean=lerp(R.lean||0,R.running&&sp>8?.14:0,clamp(dt*6,0,1));mechWeight(R,R.rig,yw,R.lean,dt);
   if(R.rig.exhaust){R.rig.exhaust.material.color.setHex(R.boosting?0xffb0a0:0xffb0a0);if(R.boosting){R.rig.exhaust.scale.setScalar(2.6+Math.random()*.5);R.rig.exhaust.material.opacity=.95;R.rig.flame.scale.setScalar(2+Math.random()*.2);}}
   if(R.mode<.3&&sp>1.5&&R.onGround)footstep(R,R.pos,(.35+clamp(sp/11,0,1)*.45)*.5625,1);else R.stepK=Math.floor(R.phase/Math.PI);
   /* weapons: same rates/ammo as the SS-07; damage = this level's mech weapon settings (same for both mechs in VS PLAYER) */
@@ -5873,7 +5896,7 @@ function updatePilot(R,dt,t){
 
 /* ---- HOST: red camera, aim + lock, and the streamed view */
 function updateCamR(dt){const R=rival;
-  camPivotR.set(R.pos.x,R.pos.y+lerp(4.9,3.3,R.mode||0),R.pos.z);
+  camPivotR.set(R.pos.x,R.pos.y+lerp(4.9,3.3,R.mode||0)+clamp(RIN.pitch/.65,0,1)*1.8,R.pos.z);   /* same reticle lift for player 2 */
   const dir=_gv[0].set(Math.sin(RIN.yaw)*Math.cos(RIN.pitch),-Math.sin(RIN.pitch),Math.cos(RIN.yaw)*Math.cos(RIN.pitch));
   let dist=camDistBase;const back=_gv[1].copy(dir).negate();
   for(const b of buildings){const h=rayBox(camPivotR,back,b,dist);if(h>0&&h<dist)dist=Math.max(2.5,h-.5);}
