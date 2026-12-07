@@ -160,7 +160,7 @@ canvas#game{display:block;width:100vw;height:100vh}
       <b>L / E</b><span>Homing missile</span>
       <b>Space</b><span>Jump (Walker mode only): just high enough to reach the nearest rooftop</span>
       <b></b><span>Yellow diamond = target locked; all weapons auto-aim at it</span>
-      <b>Mouse</b><span>Optional: aim, left click gun, right click cannon</span>
+      <b>Mouse</b><span>Optional: trackpad or mouse turns the view (clicks don't fire)</span>
       <b>F</b><span>Transform: Walker (armored) / Hover (fast)</span>
       <b>H</b><span>EMP shockwave (5 charges): freezes nearby enemy tanks, roller drones, laser hover robots, gang vans and ice-cream trucks for 7 s, and makes your mech glow light green (a shield) for the same 7 s: no damage from any enemy weapon, including the red mech and the final boss (it blinks just before it drops). Only 5 blasts per game, no reloads</span>
       <b>Shift</b><span>Tap once: Walker runs · Hover turbo boosts (uses System Energy). Tap again to stop</span>
@@ -228,7 +228,7 @@ addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.a
 /* glow (user 2026-12-06): bloom pass so fire, flashes and bright lights spill light like a real camera. Loaded on demand; if it fails to load the game
    renders exactly as before. Only pixels brighter than the threshold glow (fireballs, muzzle flashes, stacked sparks), so the city itself stays crisp.
    Lag guard: if frames stay over 20 ms at the lowest resolution step, glow switches off for 60 s. */
-const BLOOM={on:true,comp:null,pass:null,off:false,hold:0};
+const BLOOM={on:!DUSK,comp:null,pass:null,off:false,hold:0};   /* no explosion glow on the town map (Dusk Streets): it was the biggest extra cost there (user 2026-12-06) */
 (async()=>{if(!BLOOM.on)return;try{const[{EffectComposer},{RenderPass},{UnrealBloomPass},{OutputPass}]=await Promise.all([import('three/addons/postprocessing/EffectComposer.js'),
     import('three/addons/postprocessing/RenderPass.js'),import('three/addons/postprocessing/UnrealBloomPass.js'),import('three/addons/postprocessing/OutputPass.js')]);
   const c=new EffectComposer(renderer,new THREE.WebGLRenderTarget(innerWidth,innerHeight,{type:THREE.HalfFloatType,samples:4}));   /* 4x MSAA keeps edges as smooth as the plain antialiased render */
@@ -5478,7 +5478,7 @@ addEventListener('keydown',e=>{if(isShiftKey(e)){if(!e.repeat){shiftOn=!shiftOn;
   if(!GUEST&&e.code==='KeyP'&&started&&!over){paused=!paused;$('pause').style.display=paused?'flex':'none';$('musicCtl').style.display=paused?'flex':'none';if(paused)document.exitPointerLock();}
   if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();});
 addEventListener('keyup',e=>{if(isShiftKey(e))return;keys[e.code]=false;if(GUEST)guestKey(e,false);});
-canvas.addEventListener('mousedown',e=>{if(!locked&&started&&!over&&!DEMO){lockPointer();return;}if(e.button===0)mouseL=true;if(e.button===2)mouseR=true;});
+canvas.addEventListener('mousedown',e=>{if(!locked&&started&&!over&&!DEMO){lockPointer();return;}});   /* trackpad/mouse only turns the view (user 2026-12-06): clicks and taps never fire; J = rotary gun, K = cannon */
 addEventListener('mouseup',e=>{if(e.button===0)mouseL=false;if(e.button===2)mouseR=false;});
 addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('mousemove',e=>{if(!locked)return;yaw-=e.movementX*.0022;pitch=clamp(pitch+e.movementY*.0022,-.7118,.65);});
