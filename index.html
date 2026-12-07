@@ -1165,6 +1165,45 @@ function buildInasal(){const S=SMOKE,cx=(S.x0+S.x1)/2,cz=(S.z0+S.z1)/2,d=S.x1-S.
    tCyl('matte',0x8e8e8a,.32,11,px,5.5,pz);for(const y of[4,8])tCyl('metal',0x3a3a3a,.4,.25,px,y,pz);tCyl('matte',0x777772,.6,.5,px,.25,pz);   /* shorter pole, Drive-Thru panel removed (user 2026-12-02) */
    tBox('matte',0x1d7a34,7.4,3.7,.5,px,12.6,pz,ry);const c=inasalSignCanvas();for(const sd of[1,-1])cvPlane(c,7.2,3.5,px+nx*.27*sd,12.6,pz+nz*.27*sd,sd>0?ry:ry+Math.PI);
    DUSK_GLOWS.push([px+nx*.9,12.6,pz+nz*.9,0xfff27a,9],[px-nx*.9,12.6,pz-nz*.9,0xfff27a,9]);}}
+/* manhole covers (user 2026-12-06, from photo samples): smooth round cast-iron lid drawn in code (no image files): raised outer ring,
+   gap groove, basket-weave tread bars, SEWER band with raised letters, pick holes, rust on the rim, grime in the grooves, and a darker
+   asphalt patch fading out around it. Colour + height maps share one layout; every cover is one instance = one draw call for all. */
+function manholeTex(){const N=512,c=document.createElement('canvas'),h=document.createElement('canvas');c.width=c.height=h.width=h.height=N;
+  const g=c.getContext('2d'),q=h.getContext('2d'),C=N/2,R=N/2,rr=k=>k*R,circ=(G,r)=>{G.beginPath();G.arc(C,C,r,0,6.2832);};let sd=7;const rn=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  /* asphalt patch around the frame, fading to transparent */
+  const ha=g.createRadialGradient(C,C,rr(.82),C,C,R);ha.addColorStop(0,'rgba(22,22,24,.85)');ha.addColorStop(1,'rgba(22,22,24,0)');g.fillStyle=ha;g.fillRect(0,0,N,N);
+  q.fillStyle='#000';q.fillRect(0,0,N,N);
+  /* frame ring */
+  circ(g,rr(.85));g.fillStyle='#3b3835';g.fill();circ(q,rr(.85));q.fillStyle='#b0b0b0';q.fill();
+  for(let i=0;i<160;i++){const a=rn()*6.2832,r=rr(.79+rn()*.06),s=rr(.005+rn()*.016);g.fillStyle=`rgba(${92+rn()*30|0},${50+rn()*18|0},${28+rn()*12|0},${.12+rn()*.22})`;g.beginPath();g.arc(C+Math.cos(a)*r,C+Math.sin(a)*r,s,0,6.2832);g.fill();}   /* rust */
+  /* gap groove between frame and lid */
+  circ(g,rr(.785));g.fillStyle='#0d0d0e';g.fill();circ(q,rr(.785));q.fillStyle='#000';q.fill();
+  /* lid */
+  circ(g,rr(.765));g.fillStyle='#46433f';g.fill();circ(q,rr(.765));q.fillStyle='#6a6a6a';q.fill();
+  circ(g,rr(.765));g.lineWidth=rr(.035);g.strokeStyle='#5a5651';g.stroke();circ(q,rr(.745));q.lineWidth=rr(.03);q.strokeStyle='#d8d8d8';q.stroke();   /* raised lid rim */
+  g.save();q.save();circ(g,rr(.72));g.clip();circ(q,rr(.72));q.clip();
+  const cell=rr(.18),bw=cell/5,band=rr(.13);
+  for(let gy=-4;gy<=4;gy++)for(let gx=-4;gx<=4;gx++){const x0=C+gx*cell-cell/2,y0=C+gy*cell-cell/2;if(Math.abs(y0+cell/2-C)<band+cell*.4)continue;const hz=(gx+gy)&1;
+    for(let b=0;b<3;b++){const o=cell*.12+b*bw*1.55;const [x,y,w,hh]=hz?[x0+cell*.1,y0+o,cell*.8,bw]:[x0+o,y0+cell*.1,bw,cell*.8];
+      g.fillStyle='rgba(0,0,0,.45)';g.fillRect(x+2,y+2,w,hh);g.fillStyle='#69645e';g.fillRect(x,y,w,hh);g.fillStyle='rgba(255,255,255,.08)';g.fillRect(x,y,w,1.5);   /* bar + its shadow + worn top edge */
+      q.fillStyle='#f0f0f0';q.fillRect(x,y,w,hh);}}
+  /* SEWER band */
+  g.fillStyle='#4d4945';g.fillRect(C-rr(.72),C-band,rr(1.44),band*2);g.strokeStyle='#5f5a54';g.lineWidth=3;g.strokeRect(C-rr(.72),C-band,rr(1.44),band*2);
+  q.fillStyle='#7a7a7a';q.fillRect(C-rr(.72),C-band,rr(1.44),band*2);
+  g.font=`700 ${band*1.25|0}px Georgia,serif`;q.font=g.font;g.textAlign=q.textAlign='center';g.textBaseline=q.textBaseline='middle';
+  const word='S E W E R';g.fillStyle='rgba(0,0,0,.5)';g.fillText(word,C+2,C+3);g.fillStyle='#7a746c';g.fillText(word,C,C+1);q.fillStyle='#fff';q.fillText(word,C,C+1);
+  g.restore();q.restore();
+  for(const s of[-1,1]){const x=C+s*rr(.6),y=C;g.fillStyle='#050505';g.beginPath();g.arc(x,y,rr(.035),0,6.2832);g.fill();q.fillStyle='#000';q.beginPath();q.arc(x,y,rr(.035),0,6.2832);q.fill();}   /* pick holes */
+  for(const [x,y] of[[0,-.33],[0,.33],[-.3,-.2],[.3,.2]]){g.fillStyle='#0a0a0a';g.beginPath();g.arc(C+rr(x),C+rr(y),rr(.018),0,6.2832);g.fill();}   /* vent holes */
+  /* grime + wear over the lid */
+  for(let i=0;i<900;i++){const a=rn()*6.2832,r=Math.sqrt(rn())*rr(.77),x=C+Math.cos(a)*r,y=C+Math.sin(a)*r,k=rn();g.fillStyle=k<.6?`rgba(20,18,16,${.08+rn()*.15})`:k<.85?`rgba(150,145,138,${.05+rn()*.08})`:`rgba(115,62,32,${.1+rn()*.2})`;g.fillRect(x,y,1+rn()*3,1+rn()*3);}
+  const T=new THREE.CanvasTexture(c);T.colorSpace=THREE.SRGBColorSpace;T.anisotropy=8;const B=new THREE.CanvasTexture(h);B.anisotropy=8;return[T,B];}
+function buildManholes(list){if(!list.length)return;const [T,B]=manholeTex();
+  const geo=new THREE.CircleGeometry(1,64);geo.rotateX(-Math.PI/2);
+  const mat=new THREE.MeshStandardMaterial({map:T,bumpMap:B,bumpScale:2.2,metalness:.55,roughness:.62,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+  const im=new THREE.InstancedMesh(geo,mat,list.length),m=new THREE.Matrix4(),q=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0),sc=new THREE.Vector3(1,1,1),ps=new THREE.Vector3();
+  list.forEach((h,i)=>{q.setFromAxisAngle(Y,(i*2.399)%6.2832);ps.set(h.x,.015,h.z);m.compose(ps,q,sc);im.setMatrixAt(i,m);});   /* each lid turned differently */
+  im.receiveShadow=true;im.renderOrder=1;im.userData.noAir=true;scene.add(im);}
 function buildDuskTown(){const L=duskLayout(),root=new THREE.Group();scene.add(root);root.userData.noAir=true;
   for(const h of L.houses){tHouse(h);const along=h.face===0||h.face===Math.PI;addBlock(h.x,h.z,(along?h.w:h.d)+.6,(along?h.d:h.w)+1.1,.5+h.h1+h.rh*.9);}
   for(const t of L.trees)tTree(t.x,t.z,t.s,t.kind);
@@ -1172,7 +1211,7 @@ function buildDuskTown(){const L=duskLayout(),root=new THREE.Group();scene.add(r
     for(let x=f.x0;x<=f.x1;x+=.55)tBox('matte',drand()<.1?0x7a5a3a:0x6b4b30,.42,1.75+drand()*.15,.1,x,.88,f.z);tBox('matte',0x5a3e27,f.x1-f.x0,.12,.12,(f.x0+f.x1)/2,.5,f.z+.08);tBox('matte',0x5a3e27,f.x1-f.x0,.12,.12,(f.x0+f.x1)/2,1.4,f.z+.08);}
   for(const b of L.dumpsters){tFrame(b.x,0,b.z,b.ry,()=>{tBox('metal',b.col,3,1.5,1.6,0,.95,0);tBox('metal',0x1e2a22,3.1,.12,1.75,0,1.75,.06,0,-.12);tBox('metal',0x2a2c2e,3,.2,1.5,0,.12,0);for(const s of[-1,1])tCyl('matte',0x111,.14,.12,s*1.2,.14,.65,Math.PI/2);});addBlock(b.x,b.z,b.ry?3.2:3.2,1.8,1.9);}
   for(const h of L.hydrants)tHydrant(h.x,h.z);
-  for(const m of L.manholes){tCyl('metal',0x26272a,.85,.06,m.x,.03,m.z);tCyl('metal',0x3a3b3f,.65,.07,m.x,.04,m.z);}
+  buildManholes(L.manholes);
   for(const l of L.lamps)tLamp(l.x,l.z,l.ry);
   for(const s of L.stops)tStopSign(s.x,s.z,s.ry);
   for(const t of L.tlights)tTrafficLight(t.x,t.z,t.hw,t.hz);flushStreetNames();
