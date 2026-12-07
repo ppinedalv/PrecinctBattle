@@ -750,7 +750,11 @@ function duskGroundTex(){const L=duskLayout(),N=BIGTEX?4096:2048,W=Math.max(HALF
   R(-W,-H,W,H,'#4a3f3a');
   R(-W,TOWN_Z0,W,H,'#33482c');   /* lawns */
   { /* grass speckles (user 2026-11-27): dark green flecks + a few lighter blades so lawns look less flat; roads/sidewalks paint over them */
-    const x0=X(-W),y0=Z(TOWN_Z0),w=X(W)-x0,h=Z(H)-y0,n=Math.round(w*h/26),dk=['#1e3118','#233a1c','#284220','#2c4723'],lt=['#3f5a34','#46613a'];
+    const x0=X(-W),y0=Z(TOWN_Z0),w=X(W)-x0,h=Z(H)-y0,n=Math.round(w*h/26),
+      PT=['rgba(86,122,58,','rgba(98,118,52,','rgba(30,52,24,','rgba(70,104,48,'],np=Math.round(w*h/(S*S*90));   /* soft lighter / sun-dried / darker patches first (user 2026-12-06) so lawns are not one flat tone */
+    for(let i=0;i<np;i++){const px=x0+Math.random()*w,py=y0+Math.random()*h,r=S*(3+Math.random()*9),gr=g.createRadialGradient(px,py,0,px,py,r),c=PT[Math.floor(Math.random()*4)];
+      gr.addColorStop(0,c+(.18+Math.random()*.2)+')');gr.addColorStop(1,c+'0)');g.fillStyle=gr;g.fillRect(px-r,py-r,2*r,2*r);}
+    const dk=['#1e3118','#233a1c','#284220','#2c4723'],lt=['#3f5a34','#46613a'];
     for(let i=0;i<n;i++){const r=Math.random(),sz=Math.max(1,S*(.12+Math.random()*.3));g.fillStyle=r<.88?dk[Math.floor(Math.random()*4)]:lt[Math.floor(Math.random()*2)];g.fillRect(x0+Math.random()*w,y0+Math.random()*h,sz,sz*(.6+Math.random()*.8));}}
   /* compound floor: steel plates with seams + hazard lines */
   R(-W,-H,W,TOWN_Z0,'#2e3035');g.strokeStyle='#202226';g.lineWidth=Math.max(1,S*.12);
@@ -811,11 +815,14 @@ function tBox(bin,col,w,h,d,x,y,z,ry=0,rx=0,rz=0){tAdd(bin,UBOX,col,x,y,z,rx,ry,
 function tCyl(bin,col,r,h,x,y,z,rx=0,ry=0,rz=0,geo=UCYL){tAdd(bin,geo,col,x,y,z,rx,ry,rz,r*2,h,r*2);}
 function tFrame(x,y,z,ry,fn){const old=TF;TF=old.clone().multiply(new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),ry),new THREE.Vector3(1,1,1)));fn();TF=old;}
 const _nonIdx=new Map();
-function mergeColored(items){if(!items.length)return null;let n=0;const parts=[];
-  for(const it of items){let b=_nonIdx.get(it.geo);if(!b){b=it.geo.index?it.geo.toNonIndexed():it.geo;_nonIdx.set(it.geo,b);}const g=b.clone();g.applyMatrix4(it.m);n+=g.attributes.position.count;parts.push([g,it.col]);}
+function mergeColored(items){if(!items.length)return null;let n=0;const parts=[],it_leaf=new Set();
+  for(const it of items){let b=_nonIdx.get(it.geo);if(!b){b=it.geo.index?it.geo.toNonIndexed():it.geo;_nonIdx.set(it.geo,b);}const g=b.clone();g.applyMatrix4(it.m);n+=g.attributes.position.count;parts.push([g,it.col]);if(LEAF_SET.has(it.geo))it_leaf.add(g);}
   const pos=new Float32Array(n*3),nor=new Float32Array(n*3),col=new Float32Array(n*3),uv=new Float32Array(n*2);let o=0;const c=new THREE.Color();
   for(const [g,hex] of parts){const k=g.attributes.position.count;pos.set(g.attributes.position.array,o*3);nor.set(g.attributes.normal.array,o*3);if(g.attributes.uv)uv.set(g.attributes.uv.array,o*2);c.setHex(hex);
-    for(let i=0;i<k;i++){col[(o+i)*3]=c.r;col[(o+i)*3+1]=c.g;col[(o+i)*3+2]=c.b;}o+=k;g.dispose();}
+    if(it_leaf.has(g)){const nr=g.attributes.normal,v=.92+Math.random()*.16;   /* foliage: warm light green on top, deep green underneath, each clump a touch different */
+      for(let i=0;i<k;i++){const up=nr.getY(i)*.5+.5,f=(.55+.62*up)*v,w=Math.max(0,up-.55)*.32;
+        col[(o+i)*3]=(c.r*f)*(1-w)+.42*w;col[(o+i)*3+1]=(c.g*f)*(1-w)+.58*w;col[(o+i)*3+2]=(c.b*f)*(1-w)+.16*w;}}
+    else for(let i=0;i<k;i++){col[(o+i)*3]=c.r;col[(o+i)*3+1]=c.g;col[(o+i)*3+2]=c.b;}o+=k;g.dispose();}
   const out=new THREE.BufferGeometry();out.setAttribute('position',new THREE.BufferAttribute(pos,3));out.setAttribute('normal',new THREE.BufferAttribute(nor,3));out.setAttribute('color',new THREE.BufferAttribute(col,3));out.setAttribute('uv',new THREE.BufferAttribute(uv,2));out.computeBoundingSphere();return out;}
 const STOP_TEX=signTex((g,W,H)=>{g.fillStyle='#fff';g.fillRect(0,0,W,H);const oct=r=>{g.beginPath();for(let i=0;i<8;i++){const a=Math.PI/8+i*Math.PI/4;g.lineTo(W/2+Math.cos(a)*r,H/2+Math.sin(a)*r);}g.closePath();};oct(W*.485);   /* thinner white rim (user 2026-11-27, was .46) */g.fillStyle='#b5161b';g.fill();   /* red octagon with a white rim */
   g.fillStyle='#fff';g.font='900 118px Arial Black,Arial';g.textAlign='center';g.textBaseline='middle';g.fillText('STOP',W/2,H/2+6,W*.74);},512,512);
@@ -906,13 +913,20 @@ function updateCars(){const P=player;if(!P.alive||P.pos.y>2.6)return;
   for(const S of CAR_SETS)for(const v of S.list){if(v.smashed)continue;const b=v.block;if(P.pos.y<b.h-.3||P.pos.x<b.x0-r||P.pos.x>b.x1+r||P.pos.z<b.z0-r||P.pos.z>b.z1+r)continue;smashCar(v);}}
 /* trees: leafy clusters in several greens (faceted, wobbly outlines), real branches; pines from jagged stacked cones */
 const LEAF_G=[0,1,2,3].map(sd=>{const g=new THREE.IcosahedronGeometry(1,1),p=g.attributes.position;
-  for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=1+.2*Math.sin(7*x+sd*1.7)*Math.sin(6*y+sd)+.14*Math.sin(9*z+3*x+sd*2.3);p.setXYZ(i,x*k,y*k*.85,z*k);}g.computeVertexNormals();return g;});
+  for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=1+.13*Math.sin(7*x+sd*1.7)*Math.sin(6*y+sd)+.09*Math.sin(9*z+3*x+sd*2.3);p.setXYZ(i,x*k,y*k*.85,z*k);   /* dents softened 35% (user 2026-12-06): rounder clumps */}g.computeVertexNormals();return g;});
 const PINE_G=[0,1].map(sd=>{const g=new THREE.ConeGeometry(1,1,11,1),p=g.attributes.position;
   for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),a=Math.atan2(z,x),k=p.getY(i)<0?1+.22*Math.sin(11*a+sd*2)+.08*Math.sin(5*a+sd):1;p.setX(i,x*k);p.setZ(i,z*k);}g.computeVertexNormals();return g;});
 /* more leaf shapes (user 2026-11-27: "more random shapes in trees"): lumpy dodecahedra, flattened pads and tall drooping clumps */
 for(let sd=4;sd<10;sd++){const g=sd<7?new THREE.DodecahedronGeometry(1,1):new THREE.IcosahedronGeometry(1,1),p=g.attributes.position,fl=sd===5||sd===8?.6:sd===6||sd===9?1.35:1;
-  for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=1+.28*Math.sin(5*x+sd*2.1)*Math.cos(7*z+sd)+.18*Math.sin(11*y+4*z+sd*1.3)+.1*Math.sin(17*x-13*y+sd);p.setXYZ(i,x*k*(1+.15*Math.sin(sd*3.7)),y*k*fl*(y<0?.8:1),z*k);}
+  for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=1+.18*Math.sin(5*x+sd*2.1)*Math.cos(7*z+sd)+.12*Math.sin(11*y+4*z+sd*1.3)+.06*Math.sin(17*x-13*y+sd);p.setXYZ(i,x*k*(1+.15*Math.sin(sd*3.7)),y*k*fl*(y<0?.8:1),z*k);}
   g.computeVertexNormals();LEAF_G.push(g);}
+/* soft foliage (user 2026-12-06, after Mobile Legends trees): the clumps were flat-shaded, so every facet showed as a hard shard with a black
+   underside. Same shapes and triangle count, but normals are now averaged across shared corners so each clump shades like a soft round leaf mass. */
+function softNormals(g){const p=g.attributes.position,n=g.attributes.normal,acc=new Map(),key=i=>Math.round(p.getX(i)*1e4)+','+Math.round(p.getY(i)*1e4)+','+Math.round(p.getZ(i)*1e4);
+  for(let i=0;i<p.count;i++){const k=key(i);let a=acc.get(k);if(!a)acc.set(k,a=[0,0,0]);a[0]+=n.getX(i);a[1]+=n.getY(i);a[2]+=n.getZ(i);}
+  for(let i=0;i<p.count;i++){const a=acc.get(key(i)),l=Math.hypot(a[0],a[1],a[2])||1;n.setXYZ(i,a[0]/l,a[1]/l,a[2]/l);}n.needsUpdate=true;return g;}
+for(const g of LEAF_G)softNormals(g);
+const LEAF_SET=new Set(LEAF_G);
 const LEAF_N=LEAF_G.length;
 const LEAF_SH=[0x27421f,0x2f4f26,0x38602c,0x426d33,0x2a4a2a,0x4d7a3a,0x33572a],PINE_SH=[0x1e3a26,0x24442c,0x2b4f33,0x1a3322];
 function tTree(x,z,s,kind,rng,palm){const TR=0x3e2c1f,TR2=0x4a3626,rnd=rng||drand;
@@ -5659,7 +5673,7 @@ function updateBases(dt,t){
 let camDistBase=12,faceOff=0,camHold=false;   // camHold: test hook, freezes the camera for screenshots
 function updateCamera(dt){if(camHold)return;
   const P=player;
-  camPivot.set(P.pos.x,P.pos.y+lerp(4.9,3.3,P.mode)+clamp(pitch/.65,0,1)*1.8,P.pos.z);   /* aiming down lifts the view + aim line up to 1.8 m so the reticle sits above the dome, not on it (user 2026-12-06) */
+  camPivot.set(P.pos.x,P.pos.y+lerp(4.9,3.3,P.mode)+1.1+clamp(pitch/.65,0,1)*1.4,P.pos.z);   /* view + aim line sit 1.1 m higher (2.5 m aiming fully down) so the reticle floats above the dome, not on it (user 2026-12-06, raised twice) */
   const dir=_t.set(Math.sin(yaw)*Math.cos(pitch),-Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch));
   let dist=camDistBase;
   const back=_t2.copy(dir).negate();
@@ -5896,7 +5910,7 @@ function updatePilot(R,dt,t){
 
 /* ---- HOST: red camera, aim + lock, and the streamed view */
 function updateCamR(dt){const R=rival;
-  camPivotR.set(R.pos.x,R.pos.y+lerp(4.9,3.3,R.mode||0)+clamp(RIN.pitch/.65,0,1)*1.8,R.pos.z);   /* same reticle lift for player 2 */
+  camPivotR.set(R.pos.x,R.pos.y+lerp(4.9,3.3,R.mode||0)+1.1+clamp(RIN.pitch/.65,0,1)*1.4,R.pos.z);   /* same reticle lift for player 2 */
   const dir=_gv[0].set(Math.sin(RIN.yaw)*Math.cos(RIN.pitch),-Math.sin(RIN.pitch),Math.cos(RIN.yaw)*Math.cos(RIN.pitch));
   let dist=camDistBase;const back=_gv[1].copy(dir).negate();
   for(const b of buildings){const h=rayBox(camPivotR,back,b,dist);if(h>0&&h<dist)dist=Math.max(2.5,h-.5);}
