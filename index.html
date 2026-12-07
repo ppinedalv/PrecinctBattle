@@ -225,6 +225,16 @@ scene.background=new THREE.Color(0x070a12);
 scene.fog=new THREE.Fog(0x070a12,70,280);
 const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,0.1,700);
 addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();});
+/* glow (user 2026-12-06): bloom pass so fire, flashes and bright lights spill light like a real camera. Loaded on demand; if it fails to load the game
+   renders exactly as before. Only pixels brighter than the threshold glow (fireballs, muzzle flashes, stacked sparks), so the city itself stays crisp.
+   Lag guard: if frames stay over 20 ms at the lowest resolution step, glow switches off for 60 s. */
+const BLOOM={on:true,comp:null,pass:null,off:false,hold:0};
+(async()=>{if(!BLOOM.on)return;try{const[{EffectComposer},{RenderPass},{UnrealBloomPass},{OutputPass}]=await Promise.all([import('three/addons/postprocessing/EffectComposer.js'),
+    import('three/addons/postprocessing/RenderPass.js'),import('three/addons/postprocessing/UnrealBloomPass.js'),import('three/addons/postprocessing/OutputPass.js')]);
+  const c=new EffectComposer(renderer,new THREE.WebGLRenderTarget(innerWidth,innerHeight,{type:THREE.HalfFloatType,samples:4}));   /* 4x MSAA keeps edges as smooth as the plain antialiased render */
+  c.setPixelRatio(renderer.getPixelRatio());c.setSize(innerWidth,innerHeight);c.addPass(new RenderPass(scene,camera));
+  const b=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.6,.5,.9);c.addPass(b);c.addPass(new OutputPass());BLOOM.comp=c;BLOOM.pass=b;
+  addEventListener('resize',()=>c.setSize(innerWidth,innerHeight));}catch(e){BLOOM.on=false;console.warn('glow off:',e);}})();
 scene.add(DUSK?new THREE.HemisphereLight(0xb4b4b0,0x2e2d30,1.32):new THREE.HemisphereLight(0x6a7ba8,0x14141c,1.1));
 const moon=new THREE.DirectionalLight(0xa8bcff,1.6);
 moon.castShadow=true;moon.shadow.mapSize.set(2048,2048);
@@ -1946,7 +1956,8 @@ const SPARK_LINES=(()=>{const g=new THREE.BufferGeometry();g.setAttribute('posit
   for(let i=0;i<SPARK_N;i++)SPARKS.push({p:new THREE.Vector3(),v:new THREE.Vector3(),life:0,max:1});return m;})();
 let sparkI=0;
 function spawnBall(add,x,y,z,vx,vy,vz,size,life){const b=add?BALLS[(ballA=(ballA+1)%14)]:BALLS[14+(ballN=(ballN+1)%40)];b.s.position.set(x,y,z);b.v.set(vx,vy,vz);b.size=size;b.life=b.max=life;b.spin=rand(-1.5,1.5);b.s.material.rotation=Math.random()*6.28;b.s.visible=true;}
-function fireballBurst(x,y,z){
+const _fbp=new THREE.Vector3();
+function fireballBurst(x,y,z){blastKick(_fbp.set(x,y,z),4.5);
   for(let i=0;i<4;i++)spawnBall(true,x+rand(-.4,.4),y+rand(.3,1),z+rand(-.4,.4),rand(-1,1),rand(1,3),rand(-1,1),rand(2.6,3.6),rand(.35,.55));   /* white-hot flash core */
   const L=7+Math.floor(Math.random()*3);for(let i=0;i<L;i++){const a=i/L*Math.PI*2+rand(-.3,.3),sp=rand(5,9),up=rand(2.5,6);   /* lobes that part away from each other */
     spawnBall(false,x,y+.6,z,Math.cos(a)*sp,up,Math.sin(a)*sp,rand(2,3.2),rand(.75,1.15));spawnBall(true,x,y+.6,z,Math.cos(a)*sp*.85,up*.9,Math.sin(a)*sp*.85,rand(1.3,2),rand(.4,.6));}
@@ -4582,7 +4593,14 @@ function muzzleFlash(pos,dir,who){
   for(let k=0;k<4;k++){_mv.copy(dir).multiplyScalar(rand(16,30));_mv.x+=rand(-6,6);_mv.y+=rand(-3,6);_mv.z+=rand(-6,6);
     puff(pos,k?0xffc860:0xff7a20,rand(.18,.28),.08,rand(.14,.28),_mv.x,_mv.y,_mv.z);}
   if(who&&who.muzzleLight)who.muzzleLight.intensity=rand(9,14);}
-function explosion(pos,size){
+/* blast kick + light flash (user 2026-12-06). Shake: bigger and closer = harder, nothing past ~18 m + 6 m per size unit.
+   Flash: 3 pooled point lights that are always in the scene at zero brightness (adding/removing lights would recompile every material = hitch). */
+const BLAST_L=[0,1,2].map(()=>{const L=new THREE.PointLight(0xffa050,0,12,1.6);L.userData.noAir=true;scene.add(L);return{L,i:0,d:0};});
+function blastKick(pos,size){const d=Math.hypot(pos.x-player.pos.x,pos.y-player.pos.y,pos.z-player.pos.z),f=1-d/(18+size*6);
+  if(f>0)camShake=Math.max(camShake,Math.min(.6,size*.08)*f);
+  let b=BLAST_L[0];for(const q of BLAST_L)if(q.i<b.i)b=q;b.L.position.set(pos.x,pos.y+.8,pos.z);b.i=20*size;b.d=8+size*3;b.L.distance=b.d;b.L.intensity=b.i;}
+function updateBlastLights(dt){for(const q of BLAST_L){if(q.i<=0)continue;q.i*=Math.exp(-dt*9);if(q.i<.5)q.i=0;q.L.intensity=q.i;}}
+function explosion(pos,size){blastKick(pos,size);
   puff(pos,0xfff0c0,size*.6,size*2.4,.3);
   for(let i=0;i<7;i++)puff(_c.copy(pos).add(new THREE.Vector3(rand(-1,1),rand(-.5,1),rand(-1,1)).multiplyScalar(size*.5)),0xff7a20,size*.5,size*1.6,rand(.4,.8),rand(-3,3),rand(1,5),rand(-3,3));
   for(let i=0;i<4;i++)puff(_c.copy(pos).add(new THREE.Vector3(rand(-1,1),rand(0,1),rand(-1,1)).multiplyScalar(size*.6)),0x3a2a22,size*.8,size*2.2,rand(1,1.6),0,rand(2,4),0);
@@ -5626,7 +5644,9 @@ function updateCamera(dt){if(camHold)return;
   camera.position.copy(camPivot).addScaledVector(back,dist);   // camera directly behind the mech (side offset removed) so the reticle sits on the mech's centre line
   if(camera.position.y<.8)camera.position.y=.8;
   camera.lookAt(_c.copy(camPivot).addScaledVector(dir,40));
-  if(camShake>0){camera.position.x+=rand(-1,1)*camShake;camera.position.y+=rand(-1,1)*camShake*.7;camera.position.z+=rand(-1,1)*camShake;camShake=Math.max(0,camShake-dt*.9);}
+  if(camShake>0){const t=performance.now()/1000,k=camShake;   /* smooth shake (user 2026-12-06): layered sine waves at uneven speeds instead of a new random jump every frame */
+    camera.position.x+=(Math.sin(t*31.7)*.6+Math.sin(t*53.1+1.3)*.4)*k;camera.position.y+=(Math.sin(t*37.9+2.1)*.6+Math.sin(t*61.3+.7)*.4)*k*.7;camera.position.z+=(Math.sin(t*29.3+4.2)*.6+Math.sin(t*47.7+3.1)*.4)*k;
+    camera.rotateZ(Math.sin(t*23.3+.9)*k*.025);camShake=Math.max(0,camShake-dt*.9);}
   moon.position.set(P.pos.x+50,110,P.pos.z+35);moon.target.position.copy(P.pos);fill.position.set(camera.position.x,P.pos.y+6,camera.position.z);}
 
 // ---------------- init & loop
@@ -6027,8 +6047,11 @@ function frame(now){
      and drops a step when frames pass 20 ms (was 24), then waits 30 s before climbing again so it never see-saws. */
   RQ.f++;if(RQ.f&1)renderer.shadowMap.needsUpdate=true;
   {RQ.acc+=Math.min(.25,(now-(RQ.lt||now))/1000);RQ.lt=now;RQ.n++;if(RQ.acc>=1.5){const ms=RQ.acc/RQ.n*1000,mx=Math.min(devicePixelRatio,2);let pr=renderer.getPixelRatio();const wk=RQ.w/RQ.n;RQ.w=0;
-     if(ms>20&&pr>1.1){pr=Math.max(1.1,pr-.1);RQ.hold=now+30000;}else if(ms<18&&wk<9&&pr<mx&&now>(RQ.hold||0)){if(++RQ.ok>=3){pr=Math.min(mx,pr+.1);RQ.ok=0;}}if(ms>=18||wk>=9)RQ.ok=0;if(Math.abs(pr-renderer.getPixelRatio())>.001){renderer.setPixelRatio(pr);renderer.setSize(innerWidth,innerHeight);}RQ.acc=0;RQ.n=0;}}
-  renderer.render(scene,camera);RQ.w=(RQ.w||0)+(performance.now()-now);perfTick(now);
+     if(ms>20&&pr>1.1){pr=Math.max(1.1,pr-.1);RQ.hold=now+30000;}else if(ms<18&&wk<9&&pr<mx&&now>(RQ.hold||0)){if(++RQ.ok>=3){pr=Math.min(mx,pr+.1);RQ.ok=0;}}if(ms>=18||wk>=9)RQ.ok=0;if(Math.abs(pr-renderer.getPixelRatio())>.001){renderer.setPixelRatio(pr);renderer.setSize(innerWidth,innerHeight);if(BLOOM.comp)BLOOM.comp.setPixelRatio(pr);}
+     if(BLOOM.comp&&started&&now>(BLOOM.t0||(BLOOM.t0=now+12000))){   /* 12 s grace after the glow is first checked: shaders compile in the first seconds */
+       BLOOM.slow=(!BLOOM.off&&ms>20&&pr<=1.101)?(BLOOM.slow||0)+1:0;   /* 2 slow checks in a row (~3 s) at the lowest resolution */
+       if(BLOOM.slow>=2){BLOOM.off=true;BLOOM.slow=0;BLOOM.hold=now+60000;}else if(BLOOM.off&&now>BLOOM.hold&&ms<16)BLOOM.off=false;}RQ.acc=0;RQ.n=0;}}
+  updateBlastLights(dt);if(BLOOM.comp&&!BLOOM.off)BLOOM.comp.render(dt);else renderer.render(scene,camera);RQ.w=(RQ.w||0)+(performance.now()-now);perfTick(now);
   if(PVP)renderGuestView(now);}
 updateCamera(0);updateMusicUI();netInit();
 requestAnimationFrame(frame);

@@ -204,6 +204,8 @@ sub('</style>\n</head>', CSS + '</style>\n</head>')
 # Three.js from local copies (offline play); no 2-player library
 sub('<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>',
     '<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>')
+# glow (bloom) pass stays desktop-only: heavy for phone GPUs and its files are not in the offline cache (2026-12-06)
+sub('const BLOOM={on:true,', 'const BLOOM={on:false,')
 sub('<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>\n', '')
 # 1 player only: never act as a 2-player guest
 sub("const JOIN_ID=new URLSearchParams(location.search).get('join');", 'const JOIN_ID=null;')
