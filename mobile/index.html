@@ -174,7 +174,7 @@ body.playing #buildTag{display:none}
   <div class="tb" id="tMute" data-key="KeyM" data-tap="1">🔊</div>
   <div class="tb" id="tPause" data-key="KeyP" data-tap="1">II</div>
 </div>
-<div id="buildTag">BUILD 1206-1910</div>
+<div id="buildTag">BUILD 1206-1917</div>
 <div id="rotate"><img src="icons/icon-180.png" alt=""><div>TURN YOUR PHONE SIDEWAYS</div></div>
 
 <div id="hud">
@@ -1628,7 +1628,34 @@ const _bm=new THREE.Matrix4(),_bq=new THREE.Quaternion(),_bv=new THREE.Vector3()
 function updateBlood(dt){if(!BLOOD)return;let any=false;for(const b of BLOODS){if(b.t>=2.6)continue;b.t=Math.min(2.6,b.t+dt);const k=Math.sqrt(b.t/2.6),sz=b.size*(.15+.85*k);
     _bm.compose(_bv.set(b.x,b.y,b.z),_bq.setFromAxisAngle(_by,b.rot),_bs.set(sz*b.sx,1,sz));BLOOD.setMatrixAt(b.i,_bm);any=true;}if(any)BLOOD.instanceMatrix.needsUpdate=true;}
 function bloodUnder(x,y,z,yaw,size){bloodAt(x-Math.sin(yaw)*1.0,y,z-Math.cos(yaw)*1.0,size);}   /* bodies fall onto their backs: torso ends up ~1 unit behind the feet */
-function labHit(p){if(p.dead)return;p.dead=true;p.fall=0;puff(_pc.set(p.x,1,p.z),0x3a2a22,.6,1.4,.5);if(DUSK)bloodUnder(p.x,p.y||0,p.z,p.yaw,rand(1.7,2.4));}
+/* BLAST GIBS (user 2026-12-06): a cannon shell or missile tears people apart: torso, head, legs and arms fly away from the blast,
+   tumble, bounce and settle with their own blood pools; often the head and a leg are gone. Rotary-gun kills are unchanged (fall + blood). */
+const HEAVY_Q=q=>q.type==='shell'||q.type==='missile';
+let GIB_HEAVY=false,GIB_T=0,GIB_POS=null;
+const _gM=new THREE.Matrix4(),_gT=new THREE.Matrix4(),_gS=new THREE.Matrix4(),_gQ=new THREE.Quaternion(),_gE=new THREE.Euler(0,0,0,'YXZ'),_gV=new THREE.Vector3(),_g1=new THREE.Vector3(1,1,1);
+function gibStart(s,bx,bz){const gy=s.y||0,c=Math.cos(s.yaw),sn=Math.sin(s.yaw),noHead=Math.random()<.55,noLeg=Math.random()<.6?(Math.random()<.5?-1:1):0,noArm=Math.random()<.3?(Math.random()<.5?-1:1):0,P=[];
+  const add=(kind,sd,lx,ly,off,rad,miss)=>{const x=s.x+lx*c,z=s.z-lx*sn;let dx=x-bx,dz=z-bz;const d=Math.hypot(dx,dz)||1;dx/=d;dz/=d;const sp=(kind==='torso'?rand(2.5,4.5):rand(4,8));
+    P.push({kind,sd,miss,off,rad,p:new THREE.Vector3(x,gy+ly,z),v:new THREE.Vector3(dx*sp+rand(-1.5,1.5),rand(3.5,7.5)*(kind==='torso'?.7:1),dz*sp+rand(-1.5,1.5)),e:new THREE.Vector3(0,s.yaw,0),w:new THREE.Vector3(rand(-9,9),rand(-6,6),rand(-9,9)),rest:false,bled:false});};
+  add('torso',0,0,1.2,-1.2,.17,false);add('head',0,0,1.78,-1.78,.13,noHead);
+  for(const sd of[-1,1]){add('leg',sd,sd*.1,.92,0,.09,noLeg===sd);add('arm',sd,sd*.29,1.47,0,.07,noArm===sd);}
+  s.gib={P,t:0};for(let k=0;k<10;k++)puff(_pc.set(s.x+rand(-.5,.5),gy+rand(.6,1.7),s.z+rand(-.5,.5)),Math.random()<.7?0x7a0606:0x3a0404,rand(.2,.45),rand(.8,1.6),.5,rand(-4,4),rand(1,5),rand(-4,4));}
+function gibPieces(G,gy,dt){let all=true;for(const q of G.P){if(q.miss)continue;
+    if(!q.rest){q.v.y-=17*dt;q.p.addScaledVector(q.v,dt);q.e.addScaledVector(q.w,dt);
+      if(q.p.y<=gy+q.rad){q.p.y=gy+q.rad;if(q.v.y<-2.2){q.v.y*=-.28;q.v.x*=.5;q.v.z*=.5;q.w.multiplyScalar(.45);}else{q.rest=true;q.v.set(0,0,0);}
+        if(!q.bled){q.bled=true;bloodAt(q.p.x,gy,q.p.z,q.kind==='torso'?rand(1.6,2.2):rand(.6,1));}}all=false;}
+    else{const k=Math.min(1,dt*7);   /* settle lying flat */
+      const fx=Math.round(q.e.x/Math.PI-.5)*Math.PI+Math.PI/2;q.e.x+=(fx-q.e.x)*k;q.e.z+=(Math.round(q.e.z/Math.PI)*Math.PI-q.e.z)*k;if(Math.abs(fx-q.e.x)>.01)all=false;}}
+  return all;}
+function gibMat(q){_gE.set(q.e.x,q.e.y,q.e.z,'YXZ');_gQ.setFromEuler(_gE);_gM.compose(q.p,_gQ,_g1);if(q.off){_gT.makeTranslation(0,q.off,0);_gM.multiply(_gT);}return _gM;}
+/* instanced people (lab crew + pedestrians): write every part from the gib pieces; returns true once everything has settled */
+function gibUpdate(s,i,dt,M){const G=s.gib;G.t+=dt;const done=gibPieces(G,s.y||0,dt)&&G.t>1.2;
+  for(const q of G.P){const j=i*2+(q.sd>0?1:0);
+    if(q.kind==='torso'){const m=q.miss?_Z0:gibMat(q);M.torso.setMatrixAt(i,m);if(M.patch)M.patch.setMatrixAt(i,m);}
+    else if(q.kind==='head')M.head.setMatrixAt(i,q.miss?_Z0:gibMat(q));
+    else if(q.kind==='leg'){if(q.miss){M.legs.setMatrixAt(j,_Z0);M.shins.setMatrixAt(j,_Z0);continue;}const m=gibMat(q);M.legs.setMatrixAt(j,m);_gS.compose(_gV.set(0,-.46,0),_gQ.setFromEuler(_gE.set(.25,0,0)),_g1);_gS.premultiply(m);M.shins.setMatrixAt(j,_gS);}
+    else{if(q.miss){M.arms.setMatrixAt(j,_Z0);M.fores.setMatrixAt(j,_Z0);M.hands.setMatrixAt(j,_Z0);continue;}const m=gibMat(q).clone();M.arms.setMatrixAt(j,m);elbowSet(M.fores,M.hands,j,m,-.2);}}
+  return done;}
+function labHit(p,bp){if(p.dead)return;p.dead=true;p.fall=0;if(bp){gibStart(p,bp.x,bp.z);return;}puff(_pc.set(p.x,1,p.z),0x3a2a22,.6,1.4,.5);if(DUSK)bloodUnder(p.x,p.y||0,p.z,p.yaw,rand(1.7,2.4));}
 function updateLabCrew(dt){if(DUSK_DYN.lab)updateLabCrewD(DUSK_DYN.lab,dt);for(const D of CITY_LABS)updateLabCrewD(D,dt);}
 function updateLabCrewD(D,dt){const {crew,torso,head,legs,shins,arms,fores,hands}=D,P=player;
   crew.forEach((s,i)=>{let lie=0,y0=0,sw=0,bob=0,spread=0;
@@ -1639,13 +1666,14 @@ function updateLabCrewD(D,dt){const {crew,torso,head,legs,shins,arms,fores,hands
         if(S.t>=1){S.t=0;S.seg+=S.dir;if(S.seg+S.dir<0||S.seg+S.dir>=P2.length){S.dir=-S.dir;if(S.seg>0&&!S.noHide){S.hidden=true;S.wait=rand(4,10);}else S.wait=rand(1,5);}}   /* in through the side door, later back down */
         const A=P2[S.seg],B=P2[S.seg+S.dir]||A,k=S.t;s.x=A[0]+(B[0]-A[0])*k;s.y=A[1]+(B[1]-A[1])*k;s.z=A[2]+(B[2]-A[2])*k;
         if(B!==A&&(Math.abs(B[0]-A[0])+Math.abs(B[2]-A[2]))>.01)s.yaw=Math.atan2(B[0]-A[0],B[2]-A[2]);s.ph+=dt*s.sp*4;sw=Math.sin(s.ph)*.6;bob=Math.abs(Math.cos(s.ph))*.05;}
-      if(!S.hidden){const P=player;if(P.alive&&Math.abs(P.pos.y-s.y)<2&&Math.hypot(P.pos.x-s.x,P.pos.z-s.z)<1.9)labHit(s);else{_pc.set(s.x,s.y+1.1,s.z);for(const q of projs)if(q.team===BLUE&&segHit(q.prev,q.pos,_pc,.85)){labHit(s);break;}}}}
+      if(!S.hidden){const P=player;if(P.alive&&Math.abs(P.pos.y-s.y)<2&&Math.hypot(P.pos.x-s.x,P.pos.z-s.z)<1.9)labHit(s);else{_pc.set(s.x,s.y+1.1,s.z);for(const q of projs)if(q.team===BLUE&&segHit(q.prev,q.pos,_pc,.85)){labHit(s,HEAVY_Q(q)?q.prev:null);break;}}}}
     else if(!s.dead){if(s.hide>0){s.hide-=dt;if(s.hide<=0){s.z=DC_FRONT+1.3;labTarget(s);}else{for(const m of[torso,head])m.setMatrixAt(i,_Z0);for(const m of[legs,shins,arms,fores,hands]){m.setMatrixAt(i*2,_Z0);m.setMatrixAt(i*2+1,_Z0);}return;}}
       const dp=P.alive?Math.hypot(P.pos.x-s.x,P.pos.z-s.z):1e9;if(dp<20&&Math.random()<dt*.45)screamAt(s.x,s.z);if(dp<16&&!s.door&&Math.random()<.05){s.tx=s.x+(s.x-P.pos.x)*2;s.tz=s.z+(s.z-P.pos.z)*2;if(!labOk(s.tx,s.tz)){s.tx=LAB_DOORS[Math.floor(Math.random()*4)];s.tz=DC_FRONT+1.3;s.door=true;}}
       const dx=s.tx-s.x,dz=s.tz-s.z,d=Math.hypot(dx,dz),sp=s.sp*(dp<20?1.5:1);
       if(d<.6){if(s.door){s.hide=rand(2,7);s.x=s.tx;s.z=s.tz-.6;}else labTarget(s);}else{s.x+=dx/d*sp*dt;s.z+=dz/d*sp*dt;s.yaw=Math.atan2(dx,dz);}
       s.ph+=dt*sp*3.4;sw=Math.sin(s.ph)*.75;bob=Math.abs(Math.cos(s.ph))*.06;
-      if(P.alive&&P.pos.y<2&&dp<1.9)labHit(s);else{_pc.set(s.x,1.1,s.z);for(const q of projs)if(q.team===BLUE&&segHit(q.prev,q.pos,_pc,.85)){labHit(s);break;}}}
+      if(P.alive&&P.pos.y<2&&dp<1.9)labHit(s);else{_pc.set(s.x,1.1,s.z);for(const q of projs)if(q.team===BLUE&&segHit(q.prev,q.pos,_pc,.85)){labHit(s,HEAVY_Q(q)?q.prev:null);break;}}}
+    if(s.dead&&s.gib){if(s.still)return;if(gibUpdate(s,i,dt,{torso,head,legs,shins,arms,fores,hands}))s.still=true;return;}
     if(s.dead){if(s.still)return;s.fall=Math.min(1,s.fall+dt*2.4);const k=s.fall*s.fall;lie=-Math.PI/2*k;y0=.16*k;spread=k;if(s.fall>=1)s.still=true;}
     _pe.set(lie+(s.dead?0:.18),s.yaw,0);_pq.setFromEuler(_pe);_pR.compose(_pp.set(s.x,s.y+y0+bob,s.z),_pq,_p1);torso.setMatrixAt(i,_pR);head.setMatrixAt(i,_pR);
     for(const sd of[-1,1]){const j=i*2+(sd>0?1:0);
@@ -1654,8 +1682,8 @@ function updateLabCrewD(D,dt){const {crew,torso,head,legs,shins,arms,fores,hands
       {const a=s.dead?0:(-.4-sd*sw*.9);_pL.compose(_pp.set(sd*.29,1.47,0),_pq.setFromEuler(_pe.set(a,0,sd*(.12+.9*spread))),_p1);_pO.multiplyMatrices(_pR,_pL);arms.setMatrixAt(j,_pO);
         elbowSet(fores,hands,j,_pO,s.dead?-.12*spread:(s.indoor&&s.wait>0)?-.25:-((s.indoor?.4:1.1)+.45*Math.max(0,-a-.4)));}}});
   for(const m of[torso,head,legs,shins,arms,fores,hands])m.instanceMatrix.needsUpdate=true;}
-function pedDie(p){if(p.dead)return;p.dead=true;p.fall=0;puff(_pc.set(p.x,1,p.z),0x3a2a22,.6,1.4,.5);if(DUSK)bloodUnder(p.x,0,p.z,p.yaw,rand(1.6,2.3));}
-function pedBlast(pos,r){const L=DUSK_DYN.lab;if(L)for(const s of L.crew)if(!s.indoor&&!s.dead&&s.hide<=0&&!(s.stair&&s.stair.hidden)&&Math.hypot(s.x-pos.x,s.z-pos.z)<r+.6&&pos.y<4)labHit(s);for(const D of DUSK_DYN.pedGroups||[])for(const p of D.peds)if(!p.dead&&Math.hypot(p.x-pos.x,p.z-pos.z)<r+.6&&pos.y<4)pedDie(p);}
+function pedDie(p,bp){if(p.dead)return;p.dead=true;p.fall=0;if(bp){gibStart(p,bp.x,bp.z);return;}puff(_pc.set(p.x,1,p.z),0x3a2a22,.6,1.4,.5);if(DUSK)bloodUnder(p.x,0,p.z,p.yaw,rand(1.6,2.3));}
+function pedBlast(pos,r,heavy){const bp=heavy?pos:null;const L=DUSK_DYN.lab;if(L)for(const s of L.crew)if(!s.indoor&&!s.dead&&s.hide<=0&&!(s.stair&&s.stair.hidden)&&Math.hypot(s.x-pos.x,s.z-pos.z)<r+.6&&pos.y<4)labHit(s,bp);for(const D of DUSK_DYN.pedGroups||[])for(const p of D.peds)if(!p.dead&&Math.hypot(p.x-pos.x,p.z-pos.z)<r+.6&&pos.y<4)pedDie(p,bp);}
 function updatePeds(dt){for(const D of DUSK_DYN.pedGroups||[])updatePedGroup(D,dt);}
 const _pK=new THREE.Matrix4(),_pK2=new THREE.Matrix4();
 function updatePedGroup(D,dt){const {peds,torso,head,legs,shins,arms,fores,hands}=D;
@@ -1667,7 +1695,8 @@ function updatePedGroup(D,dt){const {peds,torso,head,legs,shins,arms,fores,hands
       x=P.ax+(P.bx-P.ax)*p.t;z=P.az+(P.bz-P.az)*p.t;const ux=(P.bx-P.ax)/len*p.dir,uz=(P.bz-P.az)/len*p.dir;p.x=x-uz*p.off;p.z=z+ux*p.off;p.yaw=Math.atan2(ux,uz);
       p.ph+=dt*sp*4.2;sw=Math.sin(p.ph)*(.45+p.run*.12);bob=Math.abs(Math.cos(p.ph))*.04;
       if(player.alive&&player.pos.y<2&&Math.hypot(player.pos.x-p.x,player.pos.z-p.z)<1.9)pedDie(p);   /* stepped on */
-      else{_pc.set(p.x,1.1,p.z);for(const q of projs)if(q.team===BLUE&&segHit(q.prev,q.pos,_pc,.85)){pedDie(p);break;}}}   /* shot */
+      else{_pc.set(p.x,1.1,p.z);for(const q of projs)if(q.team===BLUE&&segHit(q.prev,q.pos,_pc,.85)){pedDie(p,HEAVY_Q(q)?q.prev:null);break;}}}   /* shot */
+    if(p.dead&&p.gib){if(p.still)return;if(gibUpdate(p,i,dt,{torso,head,legs,shins,arms,fores,hands,patch:D.patch}))p.still=true;return;}
     if(p.dead){if(p.fall>=1&&p.still)return;p.fall=Math.min(1,p.fall+dt*2.4);const k=p.fall*p.fall;lie=-Math.PI/2*k;y0=.16*k;spread=k;if(p.fall>=1)p.still=true;}
     _pe.set(lie,p.yaw,0);_pq.setFromEuler(_pe);_pR.compose(_pp.set(p.x,y0+bob,p.z),_pq,_p1);
     torso.setMatrixAt(i,_pR);head.setMatrixAt(i,_pR);if(D.patch)D.patch.setMatrixAt(i,_pR);
@@ -1882,12 +1911,31 @@ function thugGeos(role,vi){if(role==='biker')return bikerGeos(vi);if(role==='bou
   if(role==='molotov'){g.arm=mergeColored(upperItems(SHIRT));g.fore=mergeColored([...foreItems(SHIRT),{geo:USPH,col:HAND,m:_ps(0,-.35,.02,.075,.1,.065)},...molotovItems(-.62).map(it=>({geo:it.geo,col:it.col,m:new THREE.Matrix4().makeTranslation(0,0,.05).multiply(it.m)}))]);}
   return (_THG[k]=g);}
 const CORPSES=[];
-function thugDown(e,team){if(e.G&&e.G.corpse){for(const ch of e.mesh.children)ch.visible=false;const cm=new THREE.Mesh(e.G.corpse,THUG_MAT);cm.castShadow=true;e.mesh.add(cm);if(e.role==='biker')e.mesh.add(new THREE.Mesh(tatGeo(false),tatMat()));   /* the eagle chest tattoo stays on the body */e.mesh.rotation.y+=rand(-.4,.4);}if(e.role==='bouncer'){e.mesh.rotation.y=-Math.PI/2+rand(-.35,.35);e.mesh.position.x+=.5;e.pos.x+=.5;}   /* bouncers fall backward onto the walk toward the sidewalk, not into the club wall (user 2026-11-29) */CORPSES.push({g:e.mesh,t:0,y:e.mesh.position.y});bloodUnder(e.mesh.position.x,e.mesh.position.y,e.mesh.position.z,e.mesh.rotation.y,rand(1.8,2.6));if(e.flame)e.flame.visible=false;for(const l of e.legs){l.rotation.x=0;l.children[0].rotation.x=.15;}if(e.arm)e.arm.rotation.x=0;if(e.fore)e.fore.rotation.x=-.15;
+/* gang members: body (head is part of it), legs and gun arm become loose pieces flying from the blast */
+const THUG_GIBS=[];
+function thugGib(e){const g=e.mesh,bx=GIB_POS?GIB_POS.x:g.position.x+rand(-1,1),bz=GIB_POS?GIB_POS.z:g.position.z+rand(-1,1),gy=g.position.y,noLeg=Math.random()<.6?Math.floor(Math.random()*2):-1;
+  g.updateMatrixWorld(true);const parts=[];
+  const fling=(o,rad,heavyBody)=>{const w=o.getWorldPosition(new THREE.Vector3());let dx=w.x-bx,dz=w.z-bz;const d=Math.hypot(dx,dz)||1,sp=heavyBody?rand(2.5,4.5):rand(4,8);
+    parts.push({o,rad,gy,v:new THREE.Vector3(dx/d*sp+rand(-1.5,1.5),rand(3.5,7.5)*(heavyBody?.7:1),dz/d*sp+rand(-1.5,1.5)),w:new THREE.Vector3(rand(-9,9),rand(-6,6),rand(-9,9)),rest:false,bled:false,body:heavyBody});};
+  e.legs.forEach((l,k)=>{if(k===noLeg){l.visible=false;return;}scene.attach(l);fling(l,.09,false);});
+  if(e.arm){if(Math.random()<.3)e.arm.visible=false;else{scene.attach(e.arm);fling(e.arm,.07,false);}}
+  const piv=new THREE.Object3D();piv.position.set(g.position.x,gy+1.2,g.position.z);scene.add(piv);piv.attach(g);fling(piv,.2,true);
+  for(let k=0;k<10;k++)puff(_pc.set(g.position.x+rand(-.5,.5),gy+rand(.6,1.7),g.position.z+rand(-.5,.5)),Math.random()<.7?0x7a0606:0x3a0404,rand(.2,.45),rand(.8,1.6),.5,rand(-4,4),rand(1,5),rand(-4,4));
+  THUG_GIBS.push({parts,t:0,piv});while(THUG_GIBS.length>20){const o=THUG_GIBS.shift();for(const q of o.parts)scene.remove(q.o);}}
+function updateThugGibs(dt){for(const G of THUG_GIBS){if(G.done)continue;G.t+=dt;let all=true;
+  for(const q of G.parts){const o=q.o;if(!q.rest){q.v.y-=17*dt;o.position.addScaledVector(q.v,dt);o.rotation.x+=q.w.x*dt;o.rotation.y+=q.w.y*dt;o.rotation.z+=q.w.z*dt;all=false;
+      if(o.position.y<=q.gy+q.rad){o.position.y=q.gy+q.rad;if(q.v.y<-2.2){q.v.y*=-.28;q.v.x*=.5;q.v.z*=.5;q.w.multiplyScalar(.45);}else q.rest=true;
+        if(!q.bled){q.bled=true;bloodAt(o.position.x,q.gy,o.position.z,q.body?rand(1.6,2.2):rand(.6,1));}}}
+    else{const k=Math.min(1,dt*7),fx=Math.round(o.rotation.x/Math.PI-.5)*Math.PI+Math.PI/2;o.rotation.x+=(fx-o.rotation.x)*k;o.rotation.z+=(Math.round(o.rotation.z/Math.PI)*Math.PI-o.rotation.z)*k;if(Math.abs(fx-o.rotation.x)>.01)all=false;}}
+  if(all&&G.t>1.2)G.done=true;}}
+function thugDown(e,team){if(GIB_HEAVY&&performance.now()-GIB_T<5&&!e.gibbed){e.gibbed=true;thugGib(e);if(e.flame)e.flame.visible=false;
+    if(e.role==='biker'){const r=Math.random();dropCrate(e.pos,r<.3?'bullets':r<.55?'cannon':r<.8?'missile':'repair');}else if(e.role==='bouncer'||e.role==='lady')dropCrate(e.pos);else if((team===BLUE||PVP)&&Math.random()<.4)dropCrate(e.pos);return;}   /* blast kill: torn apart, same crate drops */
+  if(e.G&&e.G.corpse){for(const ch of e.mesh.children)ch.visible=false;const cm=new THREE.Mesh(e.G.corpse,THUG_MAT);cm.castShadow=true;e.mesh.add(cm);if(e.role==='biker')e.mesh.add(new THREE.Mesh(tatGeo(false),tatMat()));   /* the eagle chest tattoo stays on the body */e.mesh.rotation.y+=rand(-.4,.4);}if(e.role==='bouncer'){e.mesh.rotation.y=-Math.PI/2+rand(-.35,.35);e.mesh.position.x+=.5;e.pos.x+=.5;}   /* bouncers fall backward onto the walk toward the sidewalk, not into the club wall (user 2026-11-29) */CORPSES.push({g:e.mesh,t:0,y:e.mesh.position.y});bloodUnder(e.mesh.position.x,e.mesh.position.y,e.mesh.position.z,e.mesh.rotation.y,rand(1.8,2.6));if(e.flame)e.flame.visible=false;for(const l of e.legs){l.rotation.x=0;l.children[0].rotation.x=.15;}if(e.arm)e.arm.rotation.x=0;if(e.fore)e.fore.rotation.x=-.15;
   if(e.role==='biker'){const r=Math.random();dropCrate(e.pos,r<.3?'bullets':r<.55?'cannon':r<.8?'missile':'repair');}   /* biker: one drop, mostly ammo (bullets 30%, cannon 25%, missiles 25%, repair 20%; user 2026-11-28) */
   else if(e.role==='bouncer'||e.role==='lady')dropCrate(e.pos);   /* club people: always a power-up (user 2026-11-29) */
   else if((team===BLUE||PVP)&&Math.random()<.4)dropCrate(e.pos);
   while(CORPSES.length>45){const c=CORPSES.shift();scene.remove(c.g);}}
-function updateCorpses(dt){updateBlood(dt);for(const c of CORPSES){if(c.t>=1)continue;c.t=Math.min(1,c.t+dt*2.4);const k=c.t*c.t;c.g.rotation.x=-Math.PI/2*k;c.g.position.y=c.y+.16*k;}}
+function updateCorpses(dt){updateBlood(dt);updateThugGibs(dt);for(const c of CORPSES){if(c.t>=1)continue;c.t=Math.min(1,c.t+dt*2.4);const k=c.t*c.t;c.g.rotation.x=-Math.PI/2*k;c.g.position.y=c.y+.16*k;}}
 
 const BOTTLE_G=new THREE.LatheGeometry([[0,0],[.08,0],[.09,.02],[.09,.27],[.08,.31],[.05,.35],[.035,.38],[.034,.47],[.04,.475],[.032,.485],[0,.485]].map(([r,y])=>new THREE.Vector2(r,y)),14);
 function molotovItems(y0){const m=(x,y,z,rz,sx,sy,sz)=>new THREE.Matrix4().compose(new THREE.Vector3(x,y0+y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(0,0,rz)),new THREE.Vector3(sx,sy,sz));   /* green wine bottle + beige rag stuffed in the neck */
@@ -5348,14 +5396,14 @@ function updateProjs(dt){
     if(p.life<=0){scene.remove(p.mesh);projs.splice(i,1);continue;}
     if(p.tracer){p.trav+=SPEED.bullet*dt;p.mesh.scale.z=Math.min(p.small?.3:1,p.trav/TRACER_LEN);}
     p.mesh.position.copy(p.pos);_t.copy(p.pos).add(p.vel);p.mesh.lookAt(_t);}}
-function splashDamage(pos,r,dmg,team,byPlayer,heavy){if(DUSK&&team===BLUE)pedBlast(pos,r);for(const e of ents){if(!e.alive||e.team===team)continue;center(e,_t2);const d=_t2.distanceTo(pos)-e.r;if(d<r&&losClear(_sp.copy(pos),_t2,e.r))damage(e,dmg*(d<=0?1:1-d/r*.6),team,byPlayer,heavy);}}
+function splashDamage(pos,r,dmg,team,byPlayer,heavy){GIB_POS=heavy?pos:null;if(DUSK&&team===BLUE)pedBlast(pos,r,heavy);for(const e of ents){if(!e.alive||e.team===team)continue;center(e,_t2);const d=_t2.distanceTo(pos)-e.r;if(d<r&&losClear(_sp.copy(pos),_t2,e.r))damage(e,dmg*(d<=0?1:1-d/r*.6),team,byPlayer,heavy);}}
 
 // ---------------- damage
 const stats={kills:0,start:0};
 let flashT=0;
 const GUN_HITS_PER=e=>e.boss?14:e.kind==='base'?10:e.kind==='bossarm'?6:4;   /* rotary gun vs hit-count structures (user 2026-11-26): cannons + HQ turrets 4 bullets = 1 heavy hit, HQ 10 bullets (was 20 for all: far too slow) */
 const DUSK_HIT=[.5,.56,.62,.69,.76,.83,.9,.95,.98,1];   /* Dusk Streets: every enemy hit on the player (guns, bikers, riders, Molotovs, fire, vans, ice trucks, boss lasers/lightning) scaled down on lower levels; level 10 unchanged (user 2026-11-29) */
-function damage(e,amt,team,byPlayer,heavy,gun){
+function damage(e,amt,team,byPlayer,heavy,gun){GIB_HEAVY=!!heavy&&!gun;GIB_T=performance.now();
   if(!e.alive)return;
   // red and blue deal the same damage at every difficulty (redDmg multiplier removed 2026-11-21 at user request)
   amt*=DIFF.dmgMul;   // levels 9-10 hit harder (both teams equally)
@@ -6499,7 +6547,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll
 document.addEventListener('gesturestart',e=>e.preventDefault());
 window.__pb={get player(){return player},get yaw(){return yaw},get pitch(){return pitch},get keys(){return keys},get started(){return started},get over(){return over},hit:a=>damage(player,a,RED,false,true),get paused(){return paused},get scene(){return scene},get pool(){return HEAD_POOL}};   // read-only test hook
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
-function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1206-1910'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
+function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1206-1917'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});checkUpdate();
 }
 </script>
