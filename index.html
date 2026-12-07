@@ -544,9 +544,9 @@ function buildSpots(){const F=SPOTS;
     litSign('HOSPITAL','#e3141c','#ffffff',2.1,.42,cx+.35,.85,116.27,0,0);addBlock(cx,116,3.4,.5,1.3);}
   /* CHAPEL: white walls, steep roof, steeple with cross, stained glass */
   {const cz=(F.chapel.z0+F.chapel.z1)/2,x0=26,x1=44,w=11,h=6,tx=x0-1.6,TW=4.6,tf=tx-TW/2;addBlock((x0+x1)/2,cz,x1-x0,w,h+5);
-    tBox('matte',0xe8e4da,x1-x0,h,w,(x0+x1)/2,h/2,cz);tAdd('matte',UPRISM,0x3a3438,(x0+x1)/2,h,cz,0,0,0,x1-x0+.8,5,w+1);
+    tBox('matte',0xe8e4da,x1-x0,h,w,(x0+x1)/2,h/2,cz);tAdd('roof',CHAPEL_ROOF_G,0x5a5258,(x0+x1)/2,h,cz,0,0,0,x1-x0+.8,5,w+1);tAdd('matte',GABLE_G,0xe8e4da,(x0+x1)/2,h,cz,0,0,0,x1-x0-.02,5*(w-.02)/(w+1),w-.02);   /* shingled roof like the houses + white gable ends (user 2026-12-06, was a plain dark prism) */
     /* front bell tower pushed out from the facade (user 2026-11-26): pilasters, cornices, louvered belfry, steps, double doors, rose window */
-    tBox('matte',0xe8e4da,TW,11,TW,tx,5.5,cz);addBlock(tx,cz,TW,TW,11);tAdd('matte',UCONE,0x3a3438,tx,13.6,cz,0,Math.PI/4,0,4.9,5.2,4.9);
+    tBox('matte',0xe8e4da,TW,11,TW,tx,5.5,cz);addBlock(tx,cz,TW,TW,11);tAdd('roof',UCONE,0x5a5258,tx,13.6,cz,0,Math.PI/4,0,4.9,5.2,4.9);   /* shingled steeple */
     for(const dz of[-1,1]){tBox('matte',0xd2ccbf,.5,11,.5,tf+.1,5.5,cz+dz*(TW/2-.15));tBox('matte',0xd2ccbf,.5,11,.5,tx+TW/2-.1,5.5,cz+dz*(TW/2-.15));}
     for(const y of[.25,6.1,10.9])tBox('matte',0xd2ccbf,TW+.5,y>10?.5:.32,TW+.5,tx,y,cz);
     for(const [fx,fz,ry] of[[tf-.02,cz,-Math.PI/2],[tx,cz-TW/2-.02,Math.PI],[tx,cz+TW/2+.02,0]]){const ox=Math.sin(ry),oz=Math.cos(ry);
@@ -559,8 +559,9 @@ function buildSpots(){const F=SPOTS;
     const STG=stainedGlassTex(),ROSE=roseWindowTex(),SM=new THREE.MeshBasicMaterial({map:STG,transparent:true,alphaTest:.3,side:THREE.DoubleSide}),RM=new THREE.MeshBasicMaterial({map:ROSE,transparent:true,alphaTest:.3});
     const rose=new THREE.Mesh(new THREE.CircleGeometry(.95,32),RM);rose.position.set(tf-.04,7.9-3.4+.1,cz);rose.rotation.y=-Math.PI/2;
     rose.position.y=4.95;scene.add(rose);tAdd('matte',torusG(.98,.12,28),0xd2ccbf,tf-.06,4.95,cz,0,Math.PI/2,0);
-    for(let i=0;i<4;i++)for(const sd of[-1,1]){const wx=x0+5+i*3.2,wz=cz+sd*(w/2+.04),pl=new THREE.Mesh(new THREE.PlaneGeometry(1.5,3.3),SM);pl.position.set(wx,3.15,wz);pl.rotation.y=sd>0?0:Math.PI;
-      pl.material=SM;pl.userData.noAir=true;scene.add(pl);tBox('matte',0xd2ccbf,1.8,.2,.18,wx,1.4,wz);tBox('matte',0xd2ccbf,.16,2.5,.12,wx-.82,2.65,wz);tBox('matte',0xd2ccbf,.16,2.5,.12,wx+.82,2.65,wz);DUSK_GLOWS.push([wx,3.2,wz+sd*.5,0xff9a4a,2.2]);}
+    const SGW=[],SGP=new THREE.PlaneGeometry(1.5,3.3);   /* all 8 stained-glass windows in one mesh (lag fix 2026-12-06: was 8 draws) */
+    for(let i=0;i<4;i++)for(const sd of[-1,1]){const wx=x0+5+i*3.2,wz=cz+sd*(w/2+.04);SGW.push({geo:SGP,col:0xffffff,m:new THREE.Matrix4().compose(new THREE.Vector3(wx,3.15,wz),new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),sd>0?0:Math.PI),new THREE.Vector3(1,1,1))});
+      if(i===3&&sd===1){const pl=new THREE.Mesh(mergeColored(SGW),SM);pl.userData.noAir=true;scene.add(pl);}tBox('matte',0xd2ccbf,1.8,.2,.18,wx,1.4,wz);tBox('matte',0xd2ccbf,.16,2.5,.12,wx-.82,2.65,wz);tBox('matte',0xd2ccbf,.16,2.5,.12,wx+.82,2.65,wz);DUSK_GLOWS.push([wx,3.2,wz+sd*.5,0xff9a4a,2.2]);}
     DUSK_GLOWS.push([tf-.5,4.95,cz,0xffb85a,3.5]);   /* front picket fence removed (user 2026-11-29) */
     /* flower beds along both side walls with alternating bushes between the windows + a parking lot each side (user 2026-11-29) */
     {let fs=2611;const fr=()=>(fs=(fs*16807)%2147483647)/2147483647,FL=[0xff5a7a,0xffd23a,0xfaf6ee,0xb45cff,0xff8a2a,0xff3a5a],BX0=x0+.5,BX1=x1-.5;
@@ -840,6 +841,7 @@ const ROOF_G=(()=>{const A=[-.5,0,-.5],B=[.5,0,-.5],C=[.5,1,0],D=[-.5,1,0],E=[-.
   const tri=(a,b,c,ua,ub,uc)=>{P.push(...a,...b,...c);U.push(...ua,...ub,...uc);};
   tri(A,C,B,[0,0],[1,1],[1,0]);tri(A,D,C,[0,0],[0,1],[1,1]);tri(E,F,C,[0,0],[1,0],[1,1]);tri(E,C,D,[0,0],[1,1],[0,1]);tri(A,B,F,[0,0],[0,0],[0,0]);tri(A,F,E,[0,0],[0,0],[0,0]);
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.computeVertexNormals();return g;})();
+const CHAPEL_ROOF_G=(()=>{const g=ROOF_G.clone(),uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*2.2,uv.getY(i)*1.3);return g;})();   /* chapel roof is ~2x a house roof long: repeat the shingles instead of stretching them */
 const GABLE_G=(()=>{const P=[-.5,0,-.5,-.5,0,.5,-.5,1,0, .5,0,-.5,.5,1,0,.5,0,.5];const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(new Array(12).fill(0),2));g.computeVertexNormals();return g;})();
 const DMAT={roof:new THREE.MeshStandardMaterial({vertexColors:true,map:SHINGLE_TEX,roughness:.9,metalness:0}),stop:new THREE.MeshStandardMaterial({map:STOP_TEX,roughness:.5,metalness:.1}),matte:new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85,metalness:.05}),metal:new THREE.MeshStandardMaterial({vertexColors:true,roughness:.35,metalness:.6}),glow:new THREE.MeshBasicMaterial({vertexColors:true})};
 function flushBins(parent,shadow=true,tile=0){const out=[];for(const k of['matte','metal','glow','stop','roof','leaf','decal']){const items=TB[k];TB[k]=[];if(!items.length)continue;
@@ -965,7 +967,7 @@ function tVehicle(kind,col){vehBuild(kind,(part,geo,c,m)=>{TB[part==='decal'?'de
 const CAR_MAT={glass:new THREE.MeshStandardMaterial({color:0x050607,roughness:.12,metalness:.35,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),   /* black tinted windows like the vans (user 2026-11-27); offset so the paint never shows through */
   paint:new THREE.MeshStandardMaterial({vertexColors:true,roughness:.3,metalness:.55}),trim:new THREE.MeshStandardMaterial({vertexColors:true,roughness:.45,metalness:.3})};
 const CAR_SETS=[],_Z0=new THREE.Matrix4().makeScale(0,0,0);
-function buildCars(){const L=duskLayout(),c=new THREE.Color(),T=60;   /* one instanced set per car kind per 60-unit map tile, so off-screen cars are skipped (lag fix 2026-11-26) */
+function buildCars(){const L=duskLayout(),c=new THREE.Color(),T=120;   /* tiles 60 -> 120 (lag fix 2026-12-06: ~4x fewer car draw calls) */   /* one instanced set per car kind per 60-unit map tile, so off-screen cars are skipped (lag fix 2026-11-26) */
   for(let k=0;k<3;k++){const all=L.cars.filter(v=>v.kind===k);if(!all.length)continue;const geo={};
     setTimeout(()=>{if(CAR_MAT.paint.envMap)return;CAR_MAT.paint.envMap=envTex();CAR_MAT.paint.envMapIntensity=.4;CAR_MAT.paint.roughness=.3;CAR_MAT.paint.needsUpdate=true;},0);   /* glossy clear-coat reflections (user 2026-12-06) */
     for(const st of['ok','crush']){const it={paint:[],trim:[],glass:[],decal:[]};let s2=1234+k;const rr=()=>(s2=(s2*16807)%2147483647)/2147483647;vehBuild(k,(part,g,col,m)=>it[part].push({geo:g,col,m}),st==='crush',rr);geo[st+'paint']=st==='crush'?crumple(mergeColored(it.paint),VDIM[k].L,k):mergeColored(it.paint);geo[st+'trim']=mergeColored(it.trim);geo[st+'decal']=mergeColored(it.decal);if(st==='ok')geo.okglass=mergeColored(it.glass);}
@@ -976,9 +978,9 @@ function buildCars(){const L=duskLayout(),c=new THREE.Color(),T=60;   /* one ins
       list.forEach((v,i)=>{v.set=set;v.i=i;v.mat=new THREE.Matrix4().compose(new THREE.Vector3(v.x,v.y||0,v.z),new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),v.ry),new THREE.Vector3(1,1,1));
         set.m.okpaint.setMatrixAt(i,v.mat);set.m.oktrim.setMatrixAt(i,v.mat);set.m.okdecal.setMatrixAt(i,v.mat);set.m.okglass.setMatrixAt(i,v.mat);c.setHex(v.col);set.m.okpaint.setColorAt(i,c);
         const along=Math.abs(Math.sin(v.ry))<.5,D=VDIM[k];addBlock(v.x,v.z,along?D.W+.2:D.L+.2,along?D.L+.2:D.W+.2,k===2?2.1:1.7);v.block=buildings[buildings.length-1];});
-      set.m.okpaint.computeBoundingSphere();set.m.oktrim.computeBoundingSphere();set.m.okglass.computeBoundingSphere();set.m.okdecal.computeBoundingSphere();set.m.crushpaint.count=set.m.crushtrim.count=set.m.crushdecal.count=0;set.nc=0;CAR_SETS.push(set);}}}
+      set.m.okpaint.computeBoundingSphere();set.m.oktrim.computeBoundingSphere();set.m.okglass.computeBoundingSphere();set.m.okdecal.computeBoundingSphere();set.m.crushpaint.count=set.m.crushtrim.count=set.m.crushdecal.count=0;set.m.crushpaint.visible=set.m.crushtrim.visible=set.m.crushdecal.visible=false;   /* no draw calls until a car is wrecked */set.nc=0;CAR_SETS.push(set);}}}
 function smashCar(v){v.smashed=true;const S=v.set,tilt=new THREE.Matrix4().makeRotationY((Math.random()-.5)*.25);
-  S.m.okpaint.setMatrixAt(v.i,_Z0);S.m.oktrim.setMatrixAt(v.i,_Z0);S.m.okglass.setMatrixAt(v.i,_Z0);S.m.okdecal.setMatrixAt(v.i,_Z0);const m=v.mat.clone().multiply(tilt),j=S.nc++;S.m.crushpaint.setMatrixAt(j,m);S.m.crushtrim.setMatrixAt(j,m);S.m.crushdecal.setMatrixAt(j,m);S.m.crushpaint.setColorAt(j,new THREE.Color(v.col));S.m.crushpaint.instanceColor.needsUpdate=true;S.m.crushpaint.count=S.m.crushtrim.count=S.m.crushdecal.count=S.nc;S.m.crushpaint.computeBoundingSphere();S.m.crushtrim.computeBoundingSphere();S.m.crushdecal.computeBoundingSphere();
+  S.m.okpaint.setMatrixAt(v.i,_Z0);S.m.oktrim.setMatrixAt(v.i,_Z0);S.m.okglass.setMatrixAt(v.i,_Z0);S.m.okdecal.setMatrixAt(v.i,_Z0);const m=v.mat.clone().multiply(tilt),j=S.nc++;S.m.crushpaint.setMatrixAt(j,m);S.m.crushtrim.setMatrixAt(j,m);S.m.crushdecal.setMatrixAt(j,m);S.m.crushpaint.setColorAt(j,new THREE.Color(v.col));S.m.crushpaint.instanceColor.needsUpdate=true;S.m.crushpaint.count=S.m.crushtrim.count=S.m.crushdecal.count=S.nc;S.m.crushpaint.visible=S.m.crushtrim.visible=S.m.crushdecal.visible=true;S.m.crushpaint.computeBoundingSphere();S.m.crushtrim.computeBoundingSphere();S.m.crushdecal.computeBoundingSphere();
   for(const k in S.m)S.m[k].instanceMatrix.needsUpdate=true;v.block.h=.55;   /* the mech can walk over the wreck */
   for(let i=0;i<14;i++)puff(_c.set(v.x+rand(-1,1),rand(.6,1.4),v.z+rand(-1,1)),Math.random()<.5?0xeaf6ff:0x9fdcff,rand(.12,.25),.1,rand(.4,.8),rand(-6,6),rand(2,6),rand(-6,6));
   dustBurst(v.x,0,v.z,.6);sfx('hit',_c.set(v.x,1,v.z),2);playBoom(_c,2.5)||sfx('boom',_c,.3);camShake=Math.max(camShake,.25);}
@@ -2298,7 +2300,15 @@ function makeArmGeos(){   /* segment (steel tube, gold band, dark joint) + glowi
   canH.push({geo:torusG(1.0,.2),col:0xf2b51d,m:m(0,0,.6)},{geo:torusG(1.0,.2),col:0xf2b51d,m:m(0,0,1.15)});
   for(const sy of[-1,1]){can.push({geo:UBOX,col:0xf2b51d,m:m(.62,sy*.86,1.45,0,0,0,.5,.22,1.5)},{geo:UBOX,col:0xf2b51d,m:m(-.62,sy*.86,1.45,0,0,0,.5,.22,1.5)},{geo:UBOX,col:0x17181b,m:m(0,sy*.9,1.45,0,0,0,.5,.18,1.5)});   /* yellow armour plates with a black spine */
     canG.push({geo:UBOX,col:0xffa53a,m:m(.62,sy*.98,1.45,0,0,0,.3,.03,1.2)},{geo:UBOX,col:0xffa53a,m:m(-.62,sy*.98,1.45,0,0,0,.3,.03,1.2)});}
-  return {seg:mergeColored(seg),segG:mergeColored(segG),can:mergeColored(can),canG:mergeColored(canG),canH:mergeColored(canH)};}
+  const withGlow=(a,b)=>{const A=mergeColored(a),B=mergeColored(b),g=new THREE.BufferGeometry(),na=A.attributes.position.count,nb=B.attributes.position.count;   /* one mesh per segment: glow strips ride along with a glow flag (lag fix 2026-12-06: was 2 draws per segment) */
+    for(const k of['position','normal','color','uv']){const sz=A.attributes[k].itemSize,arr=new Float32Array((na+nb)*sz);arr.set(A.attributes[k].array,0);arr.set(B.attributes[k].array,na*sz);g.setAttribute(k,new THREE.BufferAttribute(arr,sz));}
+    const gl=new Float32Array(na+nb);gl.fill(1,na);g.setAttribute('glow',new THREE.BufferAttribute(gl,1));g.computeBoundingSphere();A.dispose();B.dispose();return g;};
+  return {seg:withGlow(seg,segG),can:withGlow(can,canG),canH:mergeColored(canH)};}
+const ARM_GLOWK={value:1};   /* edge glow pulse, driven through BOSS_RIG.edgeMat.color.setScalar like the old glow material */
+function armGlowMat(m){m.onBeforeCompile=sh=>{sh.uniforms.uGlowK=ARM_GLOWK;
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float glow;varying float vGlow;').replace('#include <begin_vertex>','#include <begin_vertex>\nvGlow=glow;');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vGlow;uniform float uGlowK;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vColor.rgb*vGlow*uGlowK*1.15;diffuseColor.rgb*=1.-vGlow*.85;');};
+  m.customProgramCacheKey=()=>'armglow';return m;}
 const BRAIN_FS=.75,BRAIN_O=.04,BRAIN_CUT=-.3,BRAIN_YS=.95,BRAIN_Y=9.0,BRAIN_S=3.4;   /* tall brain dome: lots of brain above the eyes, face low on the front, flat underside */
 function brainShape(x,y,z,k,out=new THREE.Vector3()){   /* slightly top-heavy, less round: narrow base, wide upper lobes, flatter crown, longer front-to-back */
   const u=clamp((y-BRAIN_CUT)/(1-BRAIN_CUT),0,1),r=Math.sqrt(Math.max(0,1-Math.pow(u,2.2))),sc=r/Math.max(Math.sqrt(Math.max(0,1-y*y)),.001);   /* mound like the reference: widest at the base, narrowing to a rounded top */
@@ -2864,16 +2874,16 @@ function buildBossCompound(){const root=new THREE.Group();root.userData.noAir=tr
     T.add(brain,liquid,cap,glass);
     {const cm=new THREE.MeshStandardMaterial({color:0xaeb4bc,metalness:.8,roughness:.35,envMap:envTex()}),cr=new THREE.Mesh(new THREE.CylinderGeometry(3.5,2.9,2.1,40),cm);cr.position.y=6.83;T.add(cr);   /* metal cradle the brain sits in */
       const rg=new THREE.Mesh(new THREE.TorusGeometry(3.52,.12,10,64),new THREE.MeshBasicMaterial({color:0xff4fd2}));rg.rotation.x=Math.PI/2;rg.position.y=7.86;T.add(rg);
-      for(let i=0;i<12;i++){const a=i/12*Math.PI*2,b=new THREE.Mesh(new THREE.BoxGeometry(.5,1.7,.25),new THREE.MeshStandardMaterial({color:0xd9a21b,metalness:.7,roughness:.4}));b.position.set(Math.sin(a)*3.25,6.85,Math.cos(a)*3.25);b.rotation.set(-.27*Math.cos(0),a,0);b.rotation.order='YXZ';b.rotation.x=.27;T.add(b);}}BOSS_RIG.brain=brain;BOSS_RIG.brainMat=bm;BOSS_RIG.glass=glass;BOSS_RIG.liquid=liquid;
+      T.add(withBins(()=>{for(let i=0;i<12;i++){const a=i/12*Math.PI*2;tFrame(Math.sin(a)*3.25,6.85,Math.cos(a)*3.25,a,()=>tBox('metal',0xd9a21b,.5,1.7,.25,0,0,0,0,.27));}}));}   /* 12 cradle bars in one mesh (lag fix 2026-12-06: was 12 draws) */BOSS_RIG.brain=brain;BOSS_RIG.brainMat=bm;BOSS_RIG.glass=glass;BOSS_RIG.liquid=liquid;
     const n=60,pos=new Float32Array(n*3);for(let i=0;i<n;i++){pos[i*3]=rand(-3,3);pos[i*3+1]=rand(5.5,13.5);pos[i*3+2]=rand(-3,3);}
     const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.BufferAttribute(pos,3));
     const bub=new THREE.Points(bg,new THREE.PointsMaterial({color:0xffd0ea,size:.22,transparent:true,opacity:.8,depthWrite:false}));T.add(bub);BOSS_RIG.bubbles=bub;
     const sh=new THREE.Mesh(new THREE.SphereGeometry(13,40,24),new THREE.MeshBasicMaterial({color:0x5fe0ff,transparent:true,opacity:.05,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
     sh.position.set(0,12,BOSS_Z);sh.userData.noAir=true;scene.add(sh);BOSS_RIG.shield=sh;}
-  { const G=makeArmGeos(),ARM_HALO=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.32,blending:THREE.AdditiveBlending,depthWrite:false}),AM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.28,metalness:.55,envMap:envTex(),envMapIntensity:1.2})   /* stainless steel (user 2026-11-27) */,GM=new THREE.MeshBasicMaterial({vertexColors:true});BOSS_RIG.edgeMat=GM;
+  { const G=makeArmGeos(),ARM_HALO=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.32,blending:THREE.AdditiveBlending,depthWrite:false}),AM=armGlowMat(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.28,metalness:.55,envMap:envTex(),envMapIntensity:1.2}))   /* stainless steel (user 2026-11-27) */,GM=null;BOSS_RIG.edgeMat={color:{setScalar:v=>{ARM_GLOWK.value=v;}}};
     for(const s of[-1,1])for(let k=0;k<3;k++){const root=new THREE.Group();root.position.set(s*4.95,.7+k*1.45,(1-k)*.6);root.rotation.y=s*Math.PI/2;T.add(root);
-      const segs=[];let par=root;for(let j=0;j<11;j++){const g=new THREE.Group();if(j)g.position.z=1.7*(1-(j-1)*.025);const sc=1-j*.028;const m=new THREE.Mesh(G.seg,AM);m.castShadow=true;m.scale.setScalar(sc);g.add(m);const eg=new THREE.Mesh(G.segG,GM);eg.scale.setScalar(sc);g.add(eg);par.add(g);segs.push(g);par=g;}
-      const can=new THREE.Group();can.position.z=1.7;par.add(can);const cm=new THREE.Mesh(G.can,AM);cm.castShadow=true;can.add(cm,new THREE.Mesh(G.canG,GM));{const hm=new THREE.Mesh(G.canH,ARM_HALO);hm.userData.noAir=true;can.add(hm);}   /* additive glow halo around the coloured rings */
+      const segs=[];let par=root;for(let j=0;j<11;j++){const g=new THREE.Group();if(j)g.position.z=1.7*(1-(j-1)*.025);const sc=1-j*.028;const m=new THREE.Mesh(G.seg,AM);m.castShadow=true;m.scale.setScalar(sc);g.add(m);par.add(g);segs.push(g);par=g;}
+      const can=new THREE.Group();can.position.z=1.7;par.add(can);const cm=new THREE.Mesh(G.can,AM);cm.castShadow=true;can.add(cm);{const hm=new THREE.Mesh(G.canH,ARM_HALO);hm.userData.noAir=true;can.add(hm);}   /* additive glow halo around the coloured rings */
       const muzzle=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,color:0xff4fd2,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));muzzle.position.z=4.75;muzzle.scale.set(2,2,1);can.add(muzzle);
       const arm={s,k,segs,can,muzzle,cd:rand(1,3),aimT:0,ph:Math.random()*6,aim:new THREE.Vector3(),dead:false};
       arm.ent={kind:'bossarm',team:RED,pos:new THREE.Vector3(s*15,12,BOSS_Z),hp:100,maxHp:100,hits:0,hitsMax:7,r:2.4,hy:0,alive:true,air:true,arm};ents.push(arm.ent);   /* each arm is its own target (user 2026-11-26) */
