@@ -3048,7 +3048,7 @@ function updateBoss(b,dt,t){const R=BOSS_RIG,lvl=DIFF.level;
     if(a.chg>0){const p=1-a.chg/ARM_CHG,hot=a.chg<=ARM_HOT,sc=2.2+p*3.8+Math.sin(t*(12+p*28))*.6*p;a.muzzle.scale.set(sc,sc,1);a.muzzle.material.opacity=1;a.muzzle.material.color.setHex(hot?0xfff0fa:0xff4fd2);}
     else{if(a.muzzle.scale.x!==2){a.muzzle.scale.set(2,2,1);a.muzzle.material.color.setHex(0xff4fd2);}a.muzzle.material.opacity=.55+.45*Math.sin(t*6+a.ph)+(a.aimT>.4?1:0);}}
   const bp=R.bubbles.geometry.attributes.position;for(let i=0;i<bp.count;i++){let y=bp.getY(i)+dt*rand(.8,1.8);if(y>13.6)y=5.6;bp.setY(i,y);}bp.needsUpdate=true;
-  updateLightningOrb(b,tg,dt,t,[6,7,8,9,10,13,16,20,52,64][lvl-1]);   /* levels 9-10 lightning doubled (user 2026-11-27: 26/32 -> 52/64, x1.4 per bolt) */}   /* lightning keeps its old strength; only the arm lasers were boosted (user 2026-11-27) */
+  updateLightningOrb(b,tg,dt,t,[20,24,28,32,35,39,43,48,80,82][lvl-1])   /* lightning made much stronger, climbing every level (user 2026-12-08: was 6,7,8,9,10,13,16,20,52,64): one strike drains about 10,14,19,25,32,40,50,62,95,120 hull from the walker over the 2.2 s crackle = 2.5% of the hull on level 1 rising to 12% on level 10 (hull 400 -> 1000) */;   /* levels 9-10 lightning doubled (user 2026-11-27: 26/32 -> 52/64, x1.4 per bolt) */}   /* lightning keeps its old strength; only the arm lasers were boosted (user 2026-11-27) */
 function bossArmDown(e){const a=e.arm;a.dead=true;a.tag.sp.visible=false;a.muzzle.visible=false;const p=e.pos.clone();
   for(let i=0;i<6;i++)setTimeout(()=>{explosion(_bt.copy(p).add(new THREE.Vector3(rand(-1.5,1.5),rand(-1,1.5),rand(-1.5,1.5))),rand(2.5,4.5));},i*130);
   setTimeout(()=>{explosion(p,6);camShake=Math.max(camShake,.6);a.can.visible=false;for(let j=8;j<a.segs.length;j++)a.segs[j].visible=false;},700);
@@ -3102,7 +3102,7 @@ function updateLightningOrb(b,tg,dt,t,dmg){const R=BOSS_RIG;   /* bolts fire out
   if(tg.onGround===false){_bt.set(tg.pos.x+rand(-2,2),groundAt(tg.pos.x,tg.pos.z,.5,tg.pos.y),tg.pos.z+rand(-2,2));   /* mech in the air from a jump = safe: the bolt misses into the ground below it, no damage (user 2026-11-27) */
     dialShot();lightningStrike(from,_bt);O.flash=1;thunderSnd(_bt);puff(_bt,0xcfe6ff,2.4,6,.3);puff(_bt,0x2f6cff,1.8,5,.45);O.cd=Math.max(1.6,[4.2,4,3.8,3.6,3.3,3,2.7,2.4,2.1,1.8][DIFF.level-1]*rand(.85,1.15));return;}
   dialShot();lightningStrike(from,_bt);O.flash=1;setTimeout(()=>{if(LORB&&tg.alive&&tg.onGround!==false){center(tg,_bt);lightningStrike(BOSS_RIG.top.localToWorld(_bt2.set(0,2.1,5.42)).clone(),BOSS_RIG.top.localToWorld(new THREE.Vector3(0,2.1,8.6)),.44,.75);lightningStrike(BOSS_RIG.top.localToWorld(new THREE.Vector3(0,2.1,8.6)),_bt,.44,1,5);   /* every bolt lasts twice as long (user 2026-11-27) */}},90);   /* quick re-strike flicker */
-  damage(tg,dmg*1.4,RED,false,true);thunderSnd(_bt);if(tg.isPlayer&&!(player.shieldT>0)){elecCrackle();player.zapT=2.0;player.zapStr=mkZapStrands();}   /* mech hit by the lightning: electric crackle */puff(_bt,0xcfe6ff,2.4,6,.3);puff(_bt,0x2f6cff,1.8,5,.45);puff(from,0x2f6cff,2,5,.3);
+  if(tg.isPlayer&&!(player.shieldT>0)){zapDrainStart(dmg*1.4);thunderSnd(_bt);elecCrackle();player.zapT=ZAP_DRAIN;player.zapStr=mkZapStrands();}else{damage(tg,dmg*1.4,RED,false,true);thunderSnd(_bt);}   /* mech hit by the lightning: electric crackle */puff(_bt,0xcfe6ff,2.4,6,.3);puff(_bt,0x2f6cff,1.8,5,.45);puff(from,0x2f6cff,2,5,.3);
   for(let k=0;k<6;k++)puff(_bt,0x6fa8ff,.25,.1,rand(.2,.45),rand(-8,8),rand(2,8),rand(-8,8));if(tg.isPlayer)camShake=Math.max(camShake,.7);
   O.cd=Math.max(1.6,[4.2,4,3.8,3.6,3.3,3,2.7,2.4,2.1,1.8][DIFF.level-1]*rand(.85,1.15));}
 function updateLightningBolts(dt){for(let i=LBOLTS.length-1;i>=0;i--){const L=LBOLTS[i];L.life-=dt;
@@ -3422,7 +3422,14 @@ function zapStrandPts(P,Z){const yaw=P.rig.root.rotation.y,cy=Math.cos(yaw),sy=M
     lx+=rand(-.13,.13);ly+=rand(-.13,.13);lz+=rand(-.13,.13);   /* sharp little kinks */
     pts.push(new THREE.Vector3(P.pos.x+lx*cy+lz*sy,P.pos.y+Math.max(.1,ly),P.pos.z-lx*sy+lz*cy));}
   return pts;}const _za=new THREE.Vector3(),_zb=new THREE.Vector3();
-function updateMechZap(dt){const P=player;if(!(P.zapT>0)||!P.alive){if(ZAP_GLOW)ZAP_GLOW.visible=false;if(!P.alive)P.zapT=0;return;}
+/* lightning on the mech drains the hull slowly through the whole crackle (user 2026-12-08), instead of one instant hit: the same total
+   damage comes off a little every frame for ZAP_DRAIN s (the crackle's length). Only the first frame flashes the screen red; a second
+   strike adds to what is left; the EMP shield (H) or losing the mech stops the drain. */
+const ZAP_DRAIN=2.2;
+function zapDrainStart(total){const P=player;P.zDrain=(P.zDrain||0)+total;P.zRate=P.zDrain/ZAP_DRAIN;P.zFirst=true;}
+function updateZapDrain(dt){const P=player;if(!(P.zDrain>0))return;if(!P.alive||P.shieldT>0){P.zDrain=0;return;}
+  const step=Math.min(P.zDrain,P.zRate*dt);P.zDrain-=step;const f=flashT;damage(P,step,RED,false,true);if(P.zFirst)P.zFirst=false;else flashT=f;}
+function updateMechZap(dt){updateZapDrain(dt);const P=player;if(!(P.zapT>0)||!P.alive){if(ZAP_GLOW)ZAP_GLOW.visible=false;if(!P.alive)P.zapT=0;return;}
   P.zapT-=dt;const k=Math.min(1,P.zapT/.6),R=2.3,Y0=P.pos.y+.6,H=4.4;
   if(!ZAP_GLOW){ZAP_GLOW=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,color:0x3f86ff,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));ZAP_GLOW.userData.noAir=true;scene.add(ZAP_GLOW);}
   ZAP_GLOW.visible=true;ZAP_GLOW.position.set(P.pos.x,P.pos.y+2.6,P.pos.z);ZAP_GLOW.scale.setScalar(7+rand(-1,1.5));ZAP_GLOW.material.opacity=k*(.45+.35*Math.random());
