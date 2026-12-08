@@ -174,7 +174,7 @@ body.playing #buildTag{display:none}
   <div class="tb" id="tMute" data-key="KeyM" data-tap="1">🔊</div>
   <div class="tb" id="tPause" data-key="KeyP" data-tap="1">II</div>
 </div>
-<div id="buildTag">BUILD 1207-1024</div>
+<div id="buildTag">BUILD 1208-1049</div>
 <div id="rotate"><img src="icons/icon-180.png" alt=""><div>TURN YOUR PHONE SIDEWAYS</div></div>
 
 <div id="hud">
@@ -5185,14 +5185,16 @@ const SCRUB_SRC="class S extends AudioWorkletProcessor{constructor(){super();thi
 let SCRUB_OK=false,audBad=0,audCut=0,audCutLog=[],audHealing=false;const SCRUB_Q=[],AUD_TRK=[];
 /* Mixing adds NaN to everything, so the master scrubber alone gives silence. When it reports bad samples, probe every filter/delay the game
    made and disconnect the ones stuck on NaN: only that one sound is lost, the rest of the mix comes back within ~0.1 s. */
-function audTrack(ctx){for(const m of['createBiquadFilter','createIIRFilter','createDelay']){const f=ctx[m];if(!f)continue;
+function audTrack(ctx){for(const m of['createBiquadFilter','createIIRFilter','createDelay','createDynamicsCompressor']){const f=ctx[m];if(!f)continue;
     ctx[m]=function(...a){const n=f.apply(ctx,a);AUD_TRK.push({n,t:performance.now(),w:null});return n;};}
   if(typeof WeakRef!=='undefined')setInterval(()=>{const now=performance.now();let j=0;for(const e of AUD_TRK){if(e.n&&now-e.t>10000){e.w=new WeakRef(e.n);e.n=null;}if(e.n||e.w.deref())AUD_TRK[j++]=e;}AUD_TRK.length=j;},3000);}   /* strong ref for 10 s, then weak (long-lived loops are still held by the game) */
+/* limiters too (user 2026-12-08: all audio went silent on level 5 while rapid-firing every weapon): a limiter fed one NaN outputs NaN forever,
+   and the shared ones (rotary gun, electric pops, motorcycle) were never probed. A stuck shared limiter is cut and rebuilt on its next sound. */
 function audHeal(ctx){if(audHealing)return;audHealing=true;const list=[],buf=new Float32Array(256);
   for(const e of AUD_TRK){const n=e.n||(e.w&&e.w.deref());if(n)list.push(n);}
   const probes=list.map(n=>{try{const a=ctx.createAnalyser();a.fftSize=256;n.connect(a);return a;}catch(x){return null;}});
   setTimeout(()=>{probes.forEach((a,i)=>{if(!a)return;a.getFloatTimeDomainData(buf);let bad=false;for(let k=0;k<buf.length;k++){const v=buf[k];if(!(v===v&&v<1e4&&v>-1e4)){bad=true;break;}}
-      try{list[i].disconnect(a);}catch(x){}if(bad){const n=list[i];try{n.disconnect();}catch(x){}audCut++;if(audCutLog.length<20)audCutLog.push(n.constructor.name+(n.type?':'+n.type:'')+(n.frequency?'@'+Math.round(n.frequency.value):''));}});audHealing=false;},120);}
+      try{list[i].disconnect(a);}catch(x){}if(bad){const n=list[i];try{n.disconnect();}catch(x){}if(n===gunLim)gunLim=null;if(n===POP_LIM)POP_LIM=null;if(n===MOTO_LIM)MOTO_LIM=null;audCut++;if(audCutLog.length<20)audCutLog.push(n.constructor.name+(n.type?':'+n.type:'')+(n.frequency?'@'+Math.round(n.frequency.value):''));}});audHealing=false;},120);}
 function scrubWire(ctx,g,target,master){try{const w=new AudioWorkletNode(ctx,'pb-scrub');w.port.onmessage=e=>{audBad+=e.data;if(master)audHeal(ctx);};g.disconnect();g.connect(w);w.connect(target);}catch(e){}}
 function scrubIn(ctx,target,master){const g=ctx.createGain();g.connect(target);if(SCRUB_OK)scrubWire(ctx,g,target,master);else SCRUB_Q.push([g,target,master]);return g;}   /* returns the node to connect into */
 function scrubLoad(ctx){if(!ctx.audioWorklet)return;const go=u=>ctx.audioWorklet.addModule(u);const blob=URL.createObjectURL(new Blob([SCRUB_SRC],{type:'application/javascript'}));
@@ -6571,7 +6573,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll
 document.addEventListener('gesturestart',e=>e.preventDefault());
 window.__pb={get player(){return player},get yaw(){return yaw},get pitch(){return pitch},get keys(){return keys},get started(){return started},get over(){return over},hit:a=>damage(player,a,RED,false,true),get paused(){return paused},get scene(){return scene},get pool(){return HEAD_POOL}};   // read-only test hook
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
-function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1207-1024'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
+function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1208-1049'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});checkUpdate();
 }
 </script>
