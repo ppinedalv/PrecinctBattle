@@ -174,7 +174,7 @@ body.playing #buildTag{display:none}
   <div class="tb" id="tMute" data-key="KeyM" data-tap="1">🔊</div>
   <div class="tb" id="tPause" data-key="KeyP" data-tap="1">II</div>
 </div>
-<div id="buildTag">BUILD 1208-1058</div>
+<div id="buildTag">BUILD 1208-1100</div>
 <div id="rotate"><img src="icons/icon-180.png" alt=""><div>TURN YOUR PHONE SIDEWAYS</div></div>
 
 <div id="hud">
@@ -3045,7 +3045,7 @@ function bossBeam(from,to){   /* soft, blurry-edged laser (user 2026-11-26): thi
   {const w=1+(DIFF.level-1)*.09;   /* beam gets thicker every level, so the stronger lasers read as stronger (user 2026-11-27) */core.scale.set(.1*w,.1*w,L);halo.scale.set(4.2,4.2,1);haze.scale.set(11,11,1);}core.add(halo);core.add(haze);core.position.copy(from);core.lookAt(to);scene.add(core);
   laserBeams.push({m:core,life:.32,max:.32,soft:hm,softOp:.95});puff(from,0xffb3ee,2,3.6,.16);puff(from,0xff3fc0,1.5,2.8,.22);for(let k=0;k<7;k++)dustP(to.x+rand(-.6,.6),to.y+rand(-.4,.6),to.z+rand(-.6,.6),{color:k<2?0x050505:0x141312,life:rand(1.1,1.9),a:rand(.9,1.6),b:rand(3,5.5),drag:.9,rot:rand(-.8,.8),alpha:rand(.55,.8),vx:rand(-2.5,2.5),vy:rand(1,3.2),vz:rand(-2.5,2.5)});   /* black smoke impact (user 2026-11-27, was a pink puff) */
   for(let k=0;k<4;k++)dustP(to.x,to.y,to.z,{tex:DEBRIS_TEX,color:0x0c0b0a,life:rand(.5,.9),a:rand(.12,.22),b:rand(.12,.22),drag:.3,rot:rand(-6,6),alpha:.9,vx:rand(-6,6),vy:rand(2,7),vz:rand(-6,6),grav:18,floor:0});}
-const _bt=new THREE.Vector3(),_bt2=new THREE.Vector3(),ARM_CHG=2,ARM_HOT=.5;
+const _bt=new THREE.Vector3(),_bt2=new THREE.Vector3(),ARM_CHG=1,ARM_HOT=.3;
 function bossReach(){return WEAPON_RANGE+(BOSS?BOSS.r:8.5)+4.5;}   /* mech shots fly 75 and hit the boss's body (r 8.5) with a 4.5 missile blast, so the boss reaches the same 75 from its body edge + blast */
 function bossTarget(){let best=null,bd=1e9;for(const e of ents){if(!e.alive||e.team!==BLUE||e.kind==='base'||e.kind==='cannon'||e.kind==='hqturret')continue;
   const d=Math.hypot(e.pos.x,e.pos.z-BOSS_Z);if(d>bossReach())continue;   /* boss lasers + lightning reach exactly as far as the mech can hit the boss (user 2026-11-29; was 105) */const sc=d-(e.isPlayer?25:0);if(sc<bd){bd=sc;best=e;}}return best;}
@@ -3072,20 +3072,18 @@ function updateBoss(b,dt,t){const R=BOSS_RIG,lvl=DIFF.level;
     if(a.dead){if(a.chg){a.chg=0;a.muzzle.scale.set(2,2,1);a.muzzle.material.color.setHex(0xff4fd2);}if(Math.random()<.3){a.segs[Math.min(7,a.segs.length-1)].localToWorld(_bt.set(0,0,1.6));puff(_bt,Math.random()<.3?0xff8a2a:0x2c2c30,.8,2.6,1,0,2.5,0);}continue;}
     if(a.ent.frozen>0){if(a.chg){a.chg=0;a.muzzle.scale.set(2,2,1);a.muzzle.material.color.setHex(0xff4fd2);}a.muzzle.material.opacity=.15+.1*Math.random();if(Math.random()<dt*6){a.can.localToWorld(_bt.set(rand(-1,1),rand(-1,1),rand(0,2)));puff(_bt,0x7fe8ff,.25,.6,.2);}continue;}   /* frozen: muzzle dark, cold blue sparks */
     a.cd-=dt;a.aimT=Math.max(0,a.aimT-dt);
-    /* 2 s warning glow before every arm laser (user 2026-12-08: "so I know when to dodge"): the cannon locks onto the spot where the target is
-       and holds it (it does NOT follow the mech after locking, user 2026-12-08); the tip glow swells, turns white-hot for the last 0.5 s, then fires
-       at that spot. Move away during the glow and it misses. */
+    /* warning glow before every arm laser (user 2026-12-08): the arm locks onto the player's mech whenever it is in reach (other targets only
+       when it isn't), FOLLOWS it while the tip glow swells (white-hot for the last 0.3 s), and after 1 s fires straight at the mech. */
     if(a.chg>0){const T=a.chgTg;
       if(!T||!T.alive){a.chg=0;a.cd=.5;}
-      else{a.chg-=dt;
-        if(a.chg<=0){a.chg=0;a.can.lookAt(a.aim);a.can.updateMatrixWorld(true);a.can.localToWorld(_bt2.set(0,0,4.75));center(T,_bt);
-          const hit=_bt.distanceTo(a.aim)<T.r+.8&&losClear(_bt2,_bt,T.r);
-          if(hit){bossBeam(_bt2,_bt);damage(T,dmg,RED,false,true);}
-          else{const d=_bt.copy(a.aim).sub(_bt2);const k=d.y<-.01?Math.min(2.5,_bt2.y/-d.y):1.5;bossBeam(_bt2,_bt.copy(_bt2).addScaledVector(d,k));}   /* missed: beam carries on past the spot and burns the ground */
-          laserZap(_bt2);a.aimT=.6;a.cd=rate*rand(.4,1.9);}}}
+      else{a.chg-=dt;center(T,a.aim);   /* follows the mech */
+        if(a.chg<=0){a.chg=0;a.can.lookAt(a.aim);a.can.updateMatrixWorld(true);a.can.localToWorld(_bt2.set(0,0,4.75));
+          if(losClear(_bt2,a.aim,T.r)){bossBeam(_bt2,a.aim);laserZap(_bt2);damage(T,dmg,RED,false,true);a.aimT=.6;a.cd=rate*rand(.4,1.9);}
+          else a.cd=rand(.3,1);}}}   /* mech ducked behind a wall: no shot, the arm locks on again soon */
     else if(tg&&a.cd<=0&&R.arms.filter(x=>x.chg>0).length>=3)a.cd=rand(.2,1);   /* at most 3 arms glowing at once, so the warnings stay readable */
-    else if(tg&&a.cd<=0){center(tg,_bt);a.can.localToWorld(_bt2.set(0,0,4.75));
-      if(losClear(_bt2,_bt,tg.r)){a.chg=ARM_CHG;a.chgTg=tg;a.aim.copy(_bt);}else a.cd=rand(.3,1.2);}
+    else if(tg&&a.cd<=0){const P=player,pT=P.alive&&Math.hypot(P.pos.x,P.pos.z-BOSS_Z)<=bossReach()?P:null;a.can.localToWorld(_bt2.set(0,0,4.75));
+      const T=pT&&losClear(_bt2,center(pT,_bt),pT.r)?pT:tg;center(T,_bt);   /* the mech first */
+      if(losClear(_bt2,_bt,T.r)){a.chg=ARM_CHG;a.chgTg=T;a.aim.copy(_bt);}else a.cd=rand(.3,1.2);}
     else if(a.cd<=0)a.cd=rand(.2,2.2);   /* random firing per tentacle (user 2026-12-08): an arm with nothing to shoot re-rolls its own delay, so the arms never wait in sync and all fire at once */
     if(a.chg>0||a.aimT>0)a.can.lookAt(a.aim);else{a.can.getWorldPosition(_bt);_bt2.set(0,0,1).applyQuaternion(R.top.getWorldQuaternion(new THREE.Quaternion()));
       a.can.lookAt(_bt.addScaledVector(_bt2,30).add(new THREE.Vector3(a.s*6,(a.k-1)*4+Math.sin(t+a.ph)*2,0)));}
@@ -6590,7 +6588,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll
 document.addEventListener('gesturestart',e=>e.preventDefault());
 window.__pb={get player(){return player},get yaw(){return yaw},get pitch(){return pitch},get keys(){return keys},get started(){return started},get over(){return over},hit:a=>damage(player,a,RED,false,true),get paused(){return paused},get scene(){return scene},get pool(){return HEAD_POOL}};   // read-only test hook
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
-function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1208-1058'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
+function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1208-1100'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});checkUpdate();
 }
 </script>
