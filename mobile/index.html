@@ -174,7 +174,7 @@ body.playing #buildTag{display:none}
   <div class="tb" id="tMute" data-key="KeyM" data-tap="1">🔊</div>
   <div class="tb" id="tPause" data-key="KeyP" data-tap="1">II</div>
 </div>
-<div id="buildTag">BUILD 1208-1200</div>
+<div id="buildTag">BUILD 1208-1203</div>
 <div id="rotate"><img src="icons/icon-180.png" alt=""><div>TURN YOUR PHONE SIDEWAYS</div></div>
 
 <div id="hud">
@@ -3963,6 +3963,7 @@ function mechMats(team){if(matCache['m'+team])return matCache['m'+team];
     stealth:M(0x2a2e35,{metalness:1,roughness:.16,envMap:envTex(),envMapIntensity:1.5}),
     stealthBlade:M(0x3a3f47,{metalness:.95,roughness:.22,envMap:envTex(),envMapIntensity:1.6,emissive:0x0c0d10}),
     nacelle:M(0x1b1d22,{map:PANEL2,metalness:.6,roughness:.5,side:THREE.DoubleSide}),
+    tlLens:E(0xb3121c),tlHot:E(0xffd6cc),tlLed:E(0xff4a3a),tlAmb:E(0xff9a1a),   /* rear tail-light cluster (user 2026-12-08) */
     red:E(0xff2a2a),blue:E(0x2a6bff),white:E(0xfff4dc),tag:stencil(team===BLUE?'SS-07':'RX-13'),num:stencil(team===BLUE?'07':'13'),patrol:stencil(team===BLUE?'PATROL':'RAIDER')};}
 
 // ---------------- mech (original design, detailed)
@@ -4156,8 +4157,22 @@ function buildMech(team){
     
     part(boxGeo(.7,.14,.04),m.hazard,s*.86,.13,-1.7,torso);
     part(rbox(.56,.22,.1,.03),m.rubber,s*.86,-.3,-1.7,torso);
-    for(let k=0;k<3;k++)part(boxGeo(.14,.12,.04),m.red,s*.86+(k-1)*.17,-.3,-1.76,torso);
-    glowAt(0xff2a2a,s*.86,-.3,-1.82,.9,torso);
+    /* tail-light cluster (user 2026-12-08: "they look like red glowing boxes"): chrome bezel, gloss-black recess, three round lamps
+       (chrome reflector cup, deep red lens, hot white-red core, ring of six LED dots), outermost lamp amber as a turn signal,
+       dark dividers, thin LED strip along the bottom. Merged per material so the pair costs a handful of draws. */
+    {const B={chrome:[],blackGloss:[],tlLens:[],tlHot:[],tlLed:[],tlAmb:[],dark:[]},q=new THREE.Quaternion(),e=new THREE.Euler(),v=new THREE.Vector3(),one=new THREE.Vector3(1,1,1);
+     const ad=(k,geo,x,y,z,rx=0)=>B[k].push({geo,col:0xffffff,m:new THREE.Matrix4().compose(v.set(x,y,z),q.setFromEuler(e.set(rx,0,0)),one)});
+     const cx=s*.86,cy=-.28,Z=-1.75;
+     for(const y of[-.17,-.425])ad('chrome',boxGeo(.62,.025,.035),cx,y,Z-.012);for(const x of[-.3,.3])ad('chrome',boxGeo(.025,.28,.035),cx+x,-.2975,Z-.012);
+     ad('blackGloss',boxGeo(.575,.235,.01),cx,-.2975,Z-.006);
+     for(let k=0;k<3;k++){const x=cx+(k-1)*.17,amb=(k-1)*s>0;
+       ad('chrome',cylG(.064,.05,.03,20),x,cy,Z-.016,HPI);ad(amb?'tlAmb':'tlLens',cylG(.054,.054,.012,20),x,cy,Z-.034,HPI);
+       ad('tlHot',cylG(.021,.021,.01,12),x,cy,Z-.043,HPI);
+       for(let j=0;j<6;j++){const a=j*Math.PI/3;ad(amb?'tlHot':'tlLed',boxGeo(.011,.011,.006),x+Math.cos(a)*.037,cy+Math.sin(a)*.037,Z-.043);}
+       if(k<2)ad('dark',boxGeo(.012,.2,.02),x+.085,-.29,Z-.02);}
+     ad('tlLed',boxGeo(.5,.016,.01),cx,-.385,Z-.02);
+     for(const k in B)if(B[k].length){const me=new THREE.Mesh(mergeColored(B[k]),m[k]);torso.add(me);}}
+    glowAt(0xff2a2a,s*.86,-.3,-1.86,.62,torso);
     for(let k=0;k<4;k++)part(boxGeo(.04,.07,.75),m.rubber,s*1.23,.05+k*.17,-.95,torso);
     part(boxGeo(.025,.85,.03),m.pin,s*1.235,.2,-.36,torso,.08);part(boxGeo(.025,.03,1.1),m.pin,s*1.235,.6,-.92,torso);
     part(cylG(.09,.09,.55,8),m.blackGloss,s*.42,-.62,-1.35,torso,HPI);}
@@ -6750,7 +6765,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll
 document.addEventListener('gesturestart',e=>e.preventDefault());
 window.__pb={get player(){return player},get yaw(){return yaw},get pitch(){return pitch},get keys(){return keys},get started(){return started},get over(){return over},hit:a=>damage(player,a,RED,false,true),get paused(){return paused},get scene(){return scene},get pool(){return HEAD_POOL}};   // read-only test hook
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
-function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1208-1200'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
+function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1208-1203'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});checkUpdate();
 }
 </script>
