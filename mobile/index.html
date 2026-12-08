@@ -174,7 +174,7 @@ body.playing #buildTag{display:none}
   <div class="tb" id="tMute" data-key="KeyM" data-tap="1">🔊</div>
   <div class="tb" id="tPause" data-key="KeyP" data-tap="1">II</div>
 </div>
-<div id="buildTag">BUILD 1208-1107</div>
+<div id="buildTag">BUILD 1208-1110</div>
 <div id="rotate"><img src="icons/icon-180.png" alt=""><div>TURN YOUR PHONE SIDEWAYS</div></div>
 
 <div id="hud">
@@ -3046,6 +3046,47 @@ function bossBeam(from,to){   /* soft, blurry-edged laser (user 2026-11-26): thi
   {const w=1+(DIFF.level-1)*.09;   /* beam gets thicker every level, so the stronger lasers read as stronger (user 2026-11-27) */core.scale.set(.1*w,.1*w,L);halo.scale.set(4.2,4.2,1);haze.scale.set(11,11,1);}core.add(halo);core.add(haze);core.position.copy(from);core.lookAt(to);scene.add(core);
   laserBeams.push({m:core,life:.32,max:.32,soft:hm,softOp:.95});puff(from,0xffb3ee,2,3.6,.16);puff(from,0xff3fc0,1.5,2.8,.22);for(let k=0;k<7;k++)dustP(to.x+rand(-.6,.6),to.y+rand(-.4,.6),to.z+rand(-.6,.6),{color:k<2?0x050505:0x141312,life:rand(1.1,1.9),a:rand(.9,1.6),b:rand(3,5.5),drag:.9,rot:rand(-.8,.8),alpha:rand(.55,.8),vx:rand(-2.5,2.5),vy:rand(1,3.2),vz:rand(-2.5,2.5)});   /* black smoke impact (user 2026-11-27, was a pink puff) */
   for(let k=0;k<4;k++)dustP(to.x,to.y,to.z,{tex:DEBRIS_TEX,color:0x0c0b0a,life:rand(.5,.9),a:rand(.12,.22),b:rand(.12,.22),drag:.3,rot:rand(-6,6),alpha:.9,vx:rand(-6,6),vy:rand(2,7),vz:rand(-6,6),grav:18,floor:0});}
+/* boss arm laser bolt (user 2026-12-08: "laser extends from the tip and reaches the mech fast like a really fast missile, more detailed"):
+   original design, made in code. The beam grows out of the cannon tip at 240/s (~4x a missile) and homes on the target, then stays
+   connected for 0.22 s, flickers and fades. Layers: white-hot core, magenta energy sleeve (shader: packets rushing toward the target +
+   a twin helix), soft outer haze, a bright head with a lens-flare streak and a spark trail, a pulsing muzzle flare. Damage lands on arrival. */
+const BOLT_GEO=new THREE.CylinderGeometry(1,1,1,16,1,true).rotateX(Math.PI/2).translate(0,0,.5),BOLT_SPEED=240,BOLT_HOLD=.22,bossBolts=[];let BOLT_MAT=null;
+function boltMats(){if(BOLT_MAT)return BOLT_MAT;const add={blending:THREE.AdditiveBlending,depthWrite:false,transparent:true};
+  BOLT_MAT={flow:new THREE.ShaderMaterial({uniforms:{col:{value:new THREE.Color(0xff2fc0)},op:{value:1},t:{value:0},len:{value:10}},...add,side:THREE.DoubleSide,
+    vertexShader:'varying vec3 vN;varying vec3 vV;varying vec2 vU;void main(){vN=normalize(normalMatrix*normal);vec4 mv=modelViewMatrix*vec4(position,1.);vV=normalize(-mv.xyz);vU=uv;gl_Position=projectionMatrix*mv;}',
+    fragmentShader:'uniform vec3 col;uniform float op,t,len;varying vec3 vN;varying vec3 vV;varying vec2 vU;void main(){float f=pow(abs(dot(normalize(vN),normalize(vV))),1.5);float z=vU.y*len;'+
+      'float pk=pow(.5+.5*sin(z*1.3-t*75.),6.);float hx=pow(.5+.5*sin(vU.x*12.566+z*.9-t*48.),10.)+pow(.5+.5*sin(-vU.x*12.566+z*.9-t*48.+3.14),10.);'+
+      'float tip=smoothstep(0.,.05,vU.y);vec3 c=col*(.75+1.1*pk)+vec3(1.,.85,.97)*hx*.7;gl_FragColor=vec4(c,(f*(.5+.7*pk)+hx*.55*f)*op*tip);}'}),
+    core:new THREE.MeshBasicMaterial({color:0xfff4fc,...add}),
+    hot:new THREE.SpriteMaterial({map:GLOW,color:0xffffff,...add}),halo:new THREE.SpriteMaterial({map:GLOW,color:0xff3fc8,...add}),
+    flare:new THREE.SpriteMaterial({map:GLOW,color:0xffa8ec,...add}),muz:new THREE.SpriteMaterial({map:GLOW,color:0xff5fd4,...add})};return BOLT_MAT;}
+function bossBolt(a,T,dmg,from){const M=boltMats(),w=1+(DIFF.level-1)*.09,g=new THREE.Group();
+  const core=new THREE.Mesh(BOLT_GEO,M.core.clone()),flow=new THREE.Mesh(BOLT_GEO,M.flow.clone()),haze=new THREE.Mesh(BOLT_GEO,softBeamMat(0xff2fb8,.3));
+  core.scale.set(.09*w,.09*w,.01);flow.scale.set(.42*w,.42*w,.01);haze.scale.set(1.15*w,1.15*w,.01);
+  const head=new THREE.Group(),sp=(m,sx,sy)=>{const o=new THREE.Sprite(m.clone());o.scale.set(sx,sy,1);return o;};
+  const hot=sp(M.hot,1.5*w,1.5*w),halo=sp(M.halo,4.6*w,4.6*w),flare=sp(M.flare,9*w,.42*w);head.add(halo,hot,flare);
+  const muz=sp(M.muz,3.4*w,3.4*w);for(const o of[core,flow,haze,hot,halo,flare,muz])o.userData.noAir=true;
+  g.add(haze,flow,core,head,muz);scene.add(g);
+  bossBolts.push({a,T,dmg,g,core,flow,haze,head,hot,halo,flare,muz,d:0,hit:false,life:BOLT_HOLD,from:from.clone(),to:center(T,new THREE.Vector3())});
+  puff(from,0xffd6f4,1.2,3,.12);puff(from,0xff3fc0,1.4,3.4,.2);}
+function boltImpact(to,big){puff(to,0xffffff,1.2,3.6,.12);puff(to,0xff3fc8,2,5.5,.3);puff(to,0xffb3ee,1,2.6,.18);
+  for(let k=0;k<8;k++)puff(to,k%2?0xff6fd8:0xffe0f6,.12,.3,rand(.25,.45),rand(-7,7),rand(1,7),rand(-7,7));   /* sparks */
+  for(let k=0;k<7;k++)dustP(to.x+rand(-.6,.6),to.y+rand(-.4,.6),to.z+rand(-.6,.6),{color:k<2?0x050505:0x141312,life:rand(1.1,1.9),a:rand(.9,1.6),b:rand(3,5.5),drag:.9,rot:rand(-.8,.8),alpha:rand(.55,.8),vx:rand(-2.5,2.5),vy:rand(1,3.2),vz:rand(-2.5,2.5)});
+  for(let k=0;k<4;k++)dustP(to.x,to.y,to.z,{tex:DEBRIS_TEX,color:0x0c0b0a,life:rand(.5,.9),a:rand(.12,.22),b:rand(.12,.22),drag:.3,rot:rand(-6,6),alpha:.9,vx:rand(-6,6),vy:rand(2,7),vz:rand(-6,6),grav:18,floor:0});
+  if(big)camShake=Math.max(camShake,.3);}
+const _bb=new THREE.Vector3(),_bb2=new THREE.Vector3();
+function updateBossBolts(dt,t){for(let i=bossBolts.length-1;i>=0;i--){const B=bossBolts[i],a=B.a;
+    if(!a.dead)a.can.localToWorld(B.from.set(0,0,4.75));if(B.T.alive)center(B.T,B.to);
+    if(!a.dead){a.aim.copy(B.to);a.aimT=Math.max(a.aimT,.15);}   /* the cannon keeps pointing along its beam */
+    const D=Math.max(.01,B.from.distanceTo(B.to));
+    if(!B.hit){B.d+=BOLT_SPEED*dt;if(B.d>=D){B.hit=true;B.d=D;
+        if(B.T.alive&&losClear(B.from,B.to,B.T.r))damage(B.T,B.dmg,RED,false,true);boltImpact(B.to,B.T===player);}}
+    else{B.d=D;B.life-=dt;if(B.life<=0){scene.remove(B.g);for(const o of[B.core,B.flow,B.haze,B.hot,B.halo,B.flare,B.muz])o.material.dispose();bossBolts.splice(i,1);continue;}}
+    const L=Math.min(B.d,D),k=B.hit?(B.life/BOLT_HOLD)*(.7+.3*Math.random()):1;
+    B.g.position.copy(B.from);B.g.lookAt(B.to);B.core.scale.z=B.flow.scale.z=B.haze.scale.z=L;B.head.position.z=L;
+    const U=B.flow.material.uniforms;U.t.value=t;U.len.value=L;U.op.value=k;B.haze.material.uniforms.op.value=.3*k;B.core.material.opacity=k;
+    const fl=.8+.2*Math.sin(t*95);B.hot.material.opacity=k*fl;B.halo.material.opacity=.9*k*fl;B.flare.material.opacity=.8*k;B.muz.material.opacity=(.65+.35*Math.sin(t*80))*k;
+    if(!B.hit&&Math.random()<.7){B.head.getWorldPosition(_bb);puff(_bb,Math.random()<.5?0xff6fd8:0xffd6f4,.15,.5,.14);}}}   /* spark trail behind the head */
 const _bt=new THREE.Vector3(),_bt2=new THREE.Vector3(),ARM_CHG=1,ARM_HOT=.3;
 function bossReach(){return WEAPON_RANGE+(BOSS?BOSS.r:8.5)+4.5;}   /* mech shots fly 75 and hit the boss's body (r 8.5) with a 4.5 missile blast, so the boss reaches the same 75 from its body edge + blast */
 function bossTarget(){let best=null,bd=1e9;for(const e of ents){if(!e.alive||e.team!==BLUE||e.kind==='base'||e.kind==='cannon'||e.kind==='hqturret')continue;
@@ -3079,7 +3120,7 @@ function updateBoss(b,dt,t){const R=BOSS_RIG,lvl=DIFF.level;
       if(!T||!T.alive){a.chg=0;a.cd=.5;}
       else{a.chg-=dt;center(T,a.aim);   /* follows the mech */
         if(a.chg<=0){a.chg=0;a.can.lookAt(a.aim);a.can.updateMatrixWorld(true);a.can.localToWorld(_bt2.set(0,0,4.75));
-          if(losClear(_bt2,a.aim,T.r)){bossBeam(_bt2,a.aim);laserZap(_bt2);damage(T,dmg,RED,false,true);a.aimT=.6;a.cd=rate*rand(.4,1.9);}
+          if(losClear(_bt2,a.aim,T.r)){bossBolt(a,T,dmg,_bt2);laserZap(_bt2);a.aimT=.6;a.cd=rate*rand(.4,1.9);}
           else a.cd=rand(.3,1);}}}   /* mech ducked behind a wall: no shot, the arm locks on again soon */
     else if(tg&&a.cd<=0&&R.arms.filter(x=>x.chg>0).length>=3)a.cd=rand(.2,1);   /* at most 3 arms glowing at once, so the warnings stay readable */
     else if(tg&&a.cd<=0){const P=player,pT=P.alive&&Math.hypot(P.pos.x,P.pos.z-BOSS_Z)<=bossReach()?P:null;a.can.localToWorld(_bt2.set(0,0,4.75));
@@ -4671,7 +4712,7 @@ function laserBeam(from,to){
   laserBeams.push({m:core,life:.2,max:.2});puff(from,0x7dffa0,.5,1.2,.1);puff(to,0x5dff8a,1.4,3.4,.25);puff(to,0x9dffb4,.6,1.6,.12);}
 const _hb=V(),_hb2=V();
 const _hbo=V();
-function updateHoverBots(dt,t){
+function updateHoverBots(dt,t){if(bossBolts.length)updateBossBolts(dt,t);
   for(let i=laserBeams.length-1;i>=0;i--){const b=laserBeams[i];b.life-=dt;
     if(b.life<=0){scene.remove(b.m);b.m.material.dispose();b.m.children[0].material.dispose();laserBeams.splice(i,1);continue;}
     const k=b.life/b.max;b.m.material.opacity=k;b.m.children[0].material.opacity=.6*k;if(b.soft)b.soft.uniforms.op.value=b.softOp*k;}
@@ -6615,7 +6656,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll
 document.addEventListener('gesturestart',e=>e.preventDefault());
 window.__pb={get player(){return player},get yaw(){return yaw},get pitch(){return pitch},get keys(){return keys},get started(){return started},get over(){return over},hit:a=>damage(player,a,RED,false,true),get paused(){return paused},get scene(){return scene},get pool(){return HEAD_POOL}};   // read-only test hook
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
-function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1208-1107'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
+function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1208-1110'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});checkUpdate();
 }
 </script>
