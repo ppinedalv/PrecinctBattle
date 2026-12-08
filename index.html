@@ -4188,6 +4188,16 @@ function buildMech(team){
       part(torG(r*.82,.03,32),m.chrome,rx,0,0,parent,0,HPI);
       part(cylG(r*.38,r*.38,.04,20),m.blade,rx+e*.01,0,0,parent,0,0,HPI);
       part(cylG(r*.14,r*.14,.05,12),m.chrome,rx+e*.02,0,0,parent,0,0,HPI);}};
+  /* leg detail pass (user 2026-12-08, from a reference photo of layered two-tone robot legs): thick curved armour shells with bevelled edges,
+     light-steel knee guard, link-plate knee joint, vented ankle grilles, side heel discs, layered heel and toe plates. Original design.
+     The hydraulic hoses on the outer sides are kept and the shells stay clear of them. Extra parts are merged per material per leg
+     segment (mergeColored), so each segment adds only a few draws. Shell angles: a=-PI/2 front (+z), 0 outer (+x), PI/2 back (-z). */
+  const shellG=(r,t,h,a0,a1,bev=.018)=>{const k=['lsh',r,t,h,a0.toFixed(3),a1.toFixed(3),bev].join('|');let g=geoCache.get(k);if(g)return g;
+    const S=new THREE.Shape();S.absarc(0,0,r,a0,a1,false);S.absarc(0,0,r-t,a1,a0,true);
+    g=new THREE.ExtrudeGeometry(S,{depth:h,bevelEnabled:true,bevelThickness:bev,bevelSize:bev,bevelSegments:2,curveSegments:14}).rotateX(-HPI).translate(0,-h/2,0);geoCache.set(k,g);return g;};
+  const LB=()=>({acc:[],silver:[],dark:[],blackGloss:[],chrome:[]}),_lq=new THREE.Quaternion(),_le=new THREE.Euler(),_lv=new THREE.Vector3(),_ls=new THREE.Vector3(1,1,1);
+  const lp=(B,mat,geo,x,y,z,rx=0,ry=0,rz=0)=>{B[mat].push({geo,col:0xffffff,m:new THREE.Matrix4().compose(_lv.set(x,y,z),_lq.setFromEuler(_le.set(rx,ry,rz)),_ls)});};
+  const lflush=(B,parent)=>{for(const k in B)if(B[k].length){const me=new THREE.Mesh(mergeColored(B[k]),m[k]);me.castShadow=true;me.receiveShadow=true;parent.add(me);}};
   for(const s of[-1,1]){
     const hip=new THREE.Group();hip.position.set(s*.9,-.1,0);body.add(hip);
     actuator(hip,0,.32,.52,s);
@@ -4208,7 +4218,7 @@ function buildMech(team){
     actuator(knee,s*.08,.34,.62,s);
     {const sp=new THREE.Mesh(new THREE.CircleGeometry(.27,32),M(0xffffff,{map:SPIRAL,metalness:.85,roughness:.3,envMap:envTex(),envMapIntensity:.8}));sp.position.set(s*.395,0,0);sp.rotation.y=s*HPI;knee.add(sp);}
     part(cylG(.05,.05,.03,10),m.glow,s*.42,0,0,knee,0,0,HPI);
-    part(taperGeo(.56,.5,.3,.78,.9),m.acc,0,.08,.34,knee,.2);
+    part(taperGeo(.56,.5,.3,.78,.9),m.silver,0,.08,.34,knee,.2);   /* knee guard in light steel (user 2026-12-08 leg detail pass, was blue) */
     bolts(knee,[[.18,.3,.47,'x'],[-.18,.3,.47,'x']].map(b=>[b[0],b[1],b[2],'z']));
     // shin
     part(taperGeo(.5,1.42,.56,1.12,1.12),m.dark,0,-.74,0,knee);
@@ -4247,6 +4257,37 @@ function buildMech(team){
     part(rbox(.5,.16,.3,.03),m.dark,0,-.08,-.72,foot);                                     // compact heel
     part(torG(.42,.05),m.glow,0,-.28,.15,foot,HPI);
     const pad=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,color:team===BLUE?0x7fdcff:0xff8a6a,blending:THREE.AdditiveBlending,depthWrite:false,opacity:0}));pad.position.y=-.5;pad.scale.set(1.9,1.9,1);foot.add(pad);
+    {const sa=(a0,a1)=>s>0?[a0,a1]:[Math.PI-a1,Math.PI-a0];   /* mirror shell angles for the left leg */
+     // thigh: curved blue shell wrapping the inner front
+     {const B=LB(),[a0,a1]=sa(-Math.PI,-HPI-.4);lp(B,'acc',shellG(.44,.07,.9,a0,a1),0,-.62,.02);
+      const [b0,b1]=sa(-Math.PI+.12,-HPI-.55);lp(B,'silver',shellG(.475,.03,.5,b0,b1),0,-.86,.02);   /* light-steel band on its lower half */
+      lflush(B,hip);}
+     // knee + shin
+     {const B=LB();
+      lp(B,'silver',taperGeo(.46,.16,.2,.8,.8),0,.3,.42,.45);   /* second layer on the knee guard */
+      for(const e of[-1,1])lp(B,'dark',boxGeo(.035,.08,.16),e*.24,.08,.47,.2);   /* guard side ribs */
+      // link-plate knee joint on the inner side, pins at both ends
+      lp(B,'dark',rbox(.06,.66,.17,.025),-s*.36,-.05,0);for(const y of[.24,-.32]){lp(B,'chrome',cylG(.065,.065,.09,14),-s*.37,y,0,0,0,HPI);lp(B,'blackGloss',cylG(.03,.03,.1,8),-s*.38,y,0,0,0,HPI);}
+      // front: curved light-steel shin plate with two seams
+      {const [a0,a1]=[-HPI-.52,-HPI+.52];lp(B,'silver',shellG(.435,.045,.74,a0,a1),0,-.8,0);for(const y of[-.62,-.98])lp(B,'dark',boxGeo(.36,.025,.03),0,y,.43);}
+      // back corners: thick blue curved calf shells either side of the pistons (outer one stays under the hoses)
+      {const [o0,o1]=sa(.15,.85),[i0,i1]=sa(Math.PI-.85,Math.PI-.15);lp(B,'acc',shellG(.44,.065,.86,o0,o1),0,-.76,-.02);lp(B,'acc',shellG(.44,.065,.86,i0,i1),0,-.76,-.02);
+       lp(B,'silver',shellG(.455,.025,.22,o0+.08,o1-.08),0,-1.08,-.02);lp(B,'silver',shellG(.455,.025,.22,i0+.08,i1-.08),0,-1.08,-.02);}   /* steel cuffs at the bottom */
+      lflush(B,knee);}
+     // foot
+     {const B=LB(),zx=(a0,a1)=>s>0?[a0,a1]:[Math.PI-a1,Math.PI-a0];
+      // rounded shoulders over the ankle housing (shell axis along z): full quarter inside, short one outside so the hose stays clear
+      {const [a0,a1]=zx(HPI,Math.PI),[b0,b1]=zx(0,.7);lp(B,'acc',shellG(.32,.08,.66,a0,a1),s*.12,.45,-.2,HPI);lp(B,'acc',shellG(.32,.08,.66,b0,b1),s*.28,.45,-.2,HPI);}
+      // vented grilles: two on the back of the ankle (seen from the chase camera), two on the front beside the piston
+      for(const [z,dz] of[[-.575,-1],[.175,1]])for(const e of[-1,1]){const x=e*(dz<0?.18:.26),w=dz<0?.28:.2;
+        lp(B,'silver',rbox(w,.34,.04,.012),x,.45,z);for(let k=0;k<4;k++)lp(B,'dark',boxGeo(w-.07,.035,.03),x,.55-k*.07,z+dz*.02);}
+      // side heel discs (dark drum, steel ring, gloss hub)
+      for(const e of[-1,1]){const x=e*.55;lp(B,'dark',cylG(.21,.21,.09,24),x,.1,-.45,0,0,HPI);lp(B,'silver',cylG(.15,.15,.1,24),x+e*.008,.1,-.45,0,0,HPI);lp(B,'blackGloss',cylG(.06,.06,.12,12),x+e*.015,.1,-.45,0,0,HPI);}
+      // layered heel: steel plate angled down + dark stripe + blue cap
+      lp(B,'silver',taperGeo(.56,.2,.2,.85,.85),0,.06,-.66,.2);lp(B,'dark',boxGeo(.58,.04,.04),0,-.03,-.74);lp(B,'acc',rbox(.52,.12,.18,.03),0,.22,-.72);
+      // toe: steel bumper strip across the front of the sole, with two dark bolts
+      lp(B,'silver',rbox(.86,.1,.06,.02),0,-.16,1.29);for(const e of[-1,1])lp(B,'dark',cylG(.025,.025,.03,8),e*.3,-.16,1.32,HPI);
+      lflush(B,foot);}}
     legs.push({hip,knee,foot,pad,s});}
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:GLOW,color:team===BLUE?0x3aa8ff:0xff5040,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));
   ground.rotation.x=-HPI;ground.position.y=.06;ground.scale.set(4.5,5.5,1);root.add(ground);

@@ -1,8 +1,8 @@
 // Precinct Battle offline cache. VERSION is rewritten by tools/build_mobile.py on every build.
 <<<<<<< HEAD
-const VERSION='4683dfca97';
+const VERSION='5d5f59e3ef';
 =======
-const VERSION='4683dfca97';
+const VERSION='5d5f59e3ef';
 >>>>>>> parent of 878c12d (All lasers fire as short, very fast streak bolts (user reference clip, original look made in code): thin streak with a white-hot head and a coloured tail fading out behind, homing on the target, muzzle flash at launch, bright flash + spark shower + smoke on arrival. Boss tentacle arms: after the 1 s lock-on glow each fires a 3-bolt burst (0.07 s apart, red-orange, 300/s, a third of the damage per bolt, total unchanged, checked against walls from the arm tip on arrival). Green hover-bot lasers are green streaks (damage timing unchanged). Shared materials per colour, 5 draws per streak; the old instant beams (bossBeam, laserBeam mesh, travelling continuous bolt) removed. Headless: Dusk level 5 boss 21/21 bolts hit the mech, City hover bots firing green streaks, no errors. iPhone build rebuilt)
 const CACHE='pb-'+VERSION;
 const FILES=['./','index.html','manifest.json','vendor/three.module.js','vendor/addons/geometries/RoundedBoxGeometry.js',
