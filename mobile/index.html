@@ -174,7 +174,7 @@ body.playing #buildTag{display:none}
   <div class="tb" id="tMute" data-key="KeyM" data-tap="1">🔊</div>
   <div class="tb" id="tPause" data-key="KeyP" data-tap="1">II</div>
 </div>
-<div id="buildTag">BUILD 1208-1114</div>
+<div id="buildTag">BUILD 1208-1118</div>
 <div id="rotate"><img src="icons/icon-180.png" alt=""><div>TURN YOUR PHONE SIDEWAYS</div></div>
 
 <div id="hud">
@@ -3109,7 +3109,7 @@ function updateBoss(b,dt,t){const R=BOSS_RIG,lvl=DIFF.level;
     else if(a.cd<=0)a.cd=rand(.2,2.2);   /* random firing per tentacle (user 2026-12-08): an arm with nothing to shoot re-rolls its own delay, so the arms never wait in sync and all fire at once */
     if(a.burst>0){const T=a.burstTg;if(!T||!T.alive)a.burst=0;else{center(T,a.aim);a.aimT=Math.max(a.aimT,.3);a.burstT-=dt;   /* 3 streak bolts, 0.07 s apart, a third of the damage each */
         if(a.burstT<=0){a.burstT=.07;a.burst--;a.can.lookAt(a.aim);a.can.updateMatrixWorld(true);a.can.localToWorld(_bt2.set(0,0,4.75));const bd=a.burstDmg,w=1+(lvl-1)*.06;
-          laserStreak(_bt2,T,null,{col:0xff3a1a,w:2.1*w,len:10,speed:300,onHit:(p,E)=>{if(E&&E.alive&&(a.dead||losClear(a.can.localToWorld(_bt2.set(0,0,4.75)),p,E.r)))damage(E,bd,RED,false,true);}});laserZap(_bt2);}}}
+          laserStreak(_bt2,T,null,{col:0xff3a1a,w:2.1*w,len:10,speed:300,onHit:(p,E)=>{if(E&&E.alive&&(a.dead||losClear(a.can.localToWorld(_bt2.set(0,0,4.75)),p,E.r)))damage(E,bd,RED,false,true);}});laserZap(_bt2,a.burst===2?1:.5);}}}
     if(a.chg>0||a.aimT>0)a.can.lookAt(a.aim);else{a.can.getWorldPosition(_bt);_bt2.set(0,0,1).applyQuaternion(R.top.getWorldQuaternion(new THREE.Quaternion()));
       a.can.lookAt(_bt.addScaledVector(_bt2,30).add(new THREE.Vector3(a.s*6,(a.k-1)*4+Math.sin(t+a.ph)*2,0)));}
     if(a.chg>0){const p=1-a.chg/ARM_CHG,hot=a.chg<=ARM_HOT,sc=2.2+p*3.8+Math.sin(t*(12+p*28))*.6*p;a.muzzle.scale.set(sc,sc,1);a.muzzle.material.opacity=1;a.muzzle.material.color.setHex(hot?0xfff0fa:0xff4fd2);}
@@ -4658,10 +4658,27 @@ function hqButtonSound(pos){if(PVP)fwdSnd('hqb',pos,1,1);if(muted||!actx)return;
     g.gain.setValueAtTime(amp,tk);g.gain.exponentialRampToValueAtTime(.001,tk+len);o.connect(g).connect(out);o.start(tk);o.stop(tk+len+.01);};
   knock(t,.9,900,.03);thump(t,.8,95,.14);thump(t,.35,190,.05);   /* press: deep clack */
   knock(t+.16,.45,650,.025);thump(t+.16,.4,80,.1);}   /* release: softer, deeper */
-function laserZap(pos){if(PVP)fwdSnd('zap',pos,1,1);if(muted||!actx)return;const dist=pos.distanceTo(player.pos),v=clamp(1-dist/240,0,1);if(v<.05)return;   // louder + heard farther (user 2026-11-22); not limited by the shared sfx cap
-  const t=actx.currentTime,o=actx.createOscillator(),f=actx.createBiquadFilter(),gn=actx.createGain();o.type='sawtooth';
-  o.frequency.setValueAtTime(2200,t);o.frequency.exponentialRampToValueAtTime(320,t+.14);f.type='lowpass';f.frequency.value=3000;
-  gn.gain.setValueAtTime(.24*v,t);gn.gain.exponentialRampToValueAtTime(.001,t+.18);o.connect(f).connect(gn).connect(actx.destination);o.start(t);o.stop(t+.19);}
+/* laser cannon sound (user 2026-12-08: "lasers sound small and tiny, make them more powerful", modelled on the character of a reference
+   clip, made entirely in code, no third-party audio): bright noise crack, then a distorted tonal dive from ~9 kHz to ~55 Hz in half a
+   second through a closing filter, an octave-down body, and a sub-bass boom 70 -> 36 Hz with a low rumble tail. pw 1 = full cannon
+   (first bolt of a boss burst), lower = shorter and lighter (burst follow-ups, hover bots) so many lasers don't turn to mud. */
+let LZ_LIM=null,LZ_CURVE=null;
+function laserZap(pos,pw=.6){if(PVP)fwdSnd('zap',pos,pw,1);if(muted||!actx||!noise)return;const dist=pos.distanceTo(player.pos),v=clamp(1-dist/240,0,1);if(v<.05)return;   // heard far (user 2026-11-22); not limited by the shared sfx cap
+  if(!LZ_LIM){LZ_LIM=actx.createDynamicsCompressor();LZ_LIM.threshold.value=-8;LZ_LIM.knee.value=4;LZ_LIM.ratio.value=12;LZ_LIM.attack.value=.002;LZ_LIM.release.value=.2;LZ_LIM.connect(actx.destination);}
+  if(!LZ_CURVE){LZ_CURVE=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/512-1;LZ_CURVE[i]=Math.tanh(x*3.2);}}
+  const t=actx.currentTime+.005,D=.16+.44*pw,T=.5+1.6*pw,out=actx.createGain();out.gain.value=v*(.42+.5*pw);out.connect(LZ_LIM);
+  {const n=actx.createBufferSource();n.buffer=noise;const hp=actx.createBiquadFilter();hp.type='highpass';hp.frequency.value=4500;const g=actx.createGain();   /* crack */
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.9,t+.002);g.gain.exponentialRampToValueAtTime(.001,t+.035);n.connect(hp).connect(g).connect(out);n.start(t,Math.random()*.8,.05);n.stop(t+.05);}
+  {const f0=5000+4000*pw,f1=55+45*(1-pw),lp=actx.createBiquadFilter(),ws=actx.createWaveShaper(),g=actx.createGain();ws.curve=LZ_CURVE;   /* the dive */
+    lp.type='lowpass';lp.Q.value=4;lp.frequency.setValueAtTime(14000,t);lp.frequency.exponentialRampToValueAtTime(380,t+D);
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.55,t+.006);g.gain.setValueAtTime(.55,t+D*.55);g.gain.exponentialRampToValueAtTime(.001,t+D*1.35);
+    for(const [type,det] of[['sawtooth',0],['square',8]]){const o=actx.createOscillator();o.type=type;o.detune.value=det;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+D);o.connect(ws);o.start(t);o.stop(t+D*1.4);}
+    const ob=actx.createOscillator(),bg=actx.createGain();ob.type='sine';ob.frequency.setValueAtTime(f0/2,t);ob.frequency.exponentialRampToValueAtTime(f1/2+20,t+D);bg.gain.value=.6;ob.connect(bg).connect(ws);ob.start(t);ob.stop(t+D*1.4);   /* body, an octave down */
+    ws.connect(lp).connect(g).connect(out);}
+  {const o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.setValueAtTime(72,t+D*.5);o.frequency.exponentialRampToValueAtTime(36,t+T);   /* sub boom */
+    g.gain.setValueAtTime(.0001,t);g.gain.setValueAtTime(.0001,t+D*.45);g.gain.exponentialRampToValueAtTime(.95*pw+.2,t+D*.75);g.gain.exponentialRampToValueAtTime(.001,t+T);o.connect(g).connect(out);o.start(t);o.stop(t+T+.05);}
+  {const n=actx.createBufferSource();n.buffer=noise;n.loop=true;n.playbackRate.value=.6;const lp=actx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=340;const g=actx.createGain();   /* rumble tail */
+    g.gain.setValueAtTime(.0001,t+D*.4);g.gain.exponentialRampToValueAtTime(.7*pw+.1,t+D*.8);g.gain.exponentialRampToValueAtTime(.001,t+T*.9);n.connect(lp).connect(g).connect(out);n.start(t);n.stop(t+T);}}
 
 function deployHoverBot(team){
   const T=TUNNELS[team],H=buildHoverBot(team),foe=hbFoe(team);
@@ -4726,12 +4743,12 @@ function updateHoverBots(dt,t){if(STREAKS.length)updateStreaks(dt);
       u.lz=(u.lz||0)-dt;u.dmgT=(u.dmgT||0)+dt;
       if(u.lz<=0){u.lz=.09;u.tk=((u.tk||0)+1)%u.tips.length;u.mesh.updateMatrixWorld(true);
         laserBeam(u.tips[u.tk].getWorldPosition(V()),V().set(foe.pos.x+rand(-1.5,1.5),13.5+rand(-1.5,1.5),foe.pos.z+rand(-1.5,1.5)));
-        if(u.tk===0)laserZap(u.pos);}
+        if(u.tk===0)laserZap(u.pos,.38);}
       if(u.dmgT>=1){u.dmgT-=1;damage(foe,1,u.team,false,true);}}
     else if(near&&hbLos&&u.phase==='fly'&&u.cd<=0&&Math.abs(df)<.4){u.cd=HBOT_VOLLEY;   // burst of 4 green lasers every 2 s (user 2026-11-22) at the enemy HQ orb only
       const orb=V().set(foe.pos.x,13.5,foe.pos.z);u.mesh.updateMatrixWorld(true);
       u.tips.forEach((tip,k)=>setTimeout(()=>{if(over||!u.alive||!foe.alive)return;const from=tip.getWorldPosition(V()),to=V().set(orb.x+rand(-2,2),orb.y+rand(-2,2),orb.z+rand(-2,2));
-        laserBeam(from,to);laserZap(from);if(k%HBOT_HIT_EVERY===0)damage(foe,1,u.team,false,true);},k*90));}}}
+        laserBeam(from,to);laserZap(from,.45);if(k%HBOT_HIT_EVERY===0)damage(foe,1,u.team,false,true);},k*90));}}}
 
 function buildTunnel(T){
   const TC=TEAMCOL[T.team],conc=M(0x3a3e48,{map:PANEL,roughness:.8,metalness:.25}),dark=M(0x16171b,{roughness:.9,metalness:.1});
@@ -6221,7 +6238,7 @@ function fwdSnd(name,pos,vol,rate){if(!name||!NET.conn)return;const p=pos||playe
   if(p.distanceTo(rival.pos)>175)return;netSend({t:'s',k:name,p:[Math.round(p.x*10)/10,Math.round(p.y*10)/10,Math.round(p.z*10)/10],v:vol,r:rate});}
 function guestSound(d){if(!actx||typeof d.k!=='string'||!Array.isArray(d.p))return;const pos=V().set(+d.p[0]||0,+d.p[1]||0,+d.p[2]||0),v=clamp(+d.v||1,0,3),r=clamp(+d.r||1,.25,4);
   if(d.k.startsWith('x:')){const k=d.k.slice(2);if(SND[k])sfx(k,pos,v,true);return;}
-  if(d.k==='gat'){gatlingShot();return;}if(d.k==='zap'){laserZap(pos);return;}if(d.k==='hqb'){hqButtonSound(pos);return;}if(d.k==='emp'){empSound();return;}
+  if(d.k==='gat'){gatlingShot();return;}if(d.k==='zap'){laserZap(pos,clamp(+d.v||.6,.2,1));return;}if(d.k==='hqb'){hqButtonSound(pos);return;}if(d.k==='emp'){empSound();return;}
   if(d.k==='chime'){repairChime();return;}if(d.k==='pick'){sfx('hit',null,1.5,true);return;}
   const b=nameBuf(d.k);if(b)playSample(b,pos,v,r);}
 function netSnd(k){netSend({t:'s',k,p:[rival.pos.x,rival.pos.y,rival.pos.z],v:1,r:1});}
@@ -6635,7 +6652,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll
 document.addEventListener('gesturestart',e=>e.preventDefault());
 window.__pb={get player(){return player},get yaw(){return yaw},get pitch(){return pitch},get keys(){return keys},get started(){return started},get over(){return over},hit:a=>damage(player,a,RED,false,true),get paused(){return paused},get scene(){return scene},get pool(){return HEAD_POOL}};   // read-only test hook
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
-function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1208-1114'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
+function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1208-1118'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});checkUpdate();
 }
 </script>
