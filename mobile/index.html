@@ -174,7 +174,7 @@ body.playing #buildTag{display:none}
   <div class="tb" id="tMute" data-key="KeyM" data-tap="1">🔊</div>
   <div class="tb" id="tPause" data-key="KeyP" data-tap="1">II</div>
 </div>
-<div id="buildTag">BUILD 1208-1208</div>
+<div id="buildTag">BUILD 1208-1215</div>
 <div id="rotate"><img src="icons/icon-180.png" alt=""><div>TURN YOUR PHONE SIDEWAYS</div></div>
 
 <div id="hud">
@@ -3720,9 +3720,12 @@ function dtRam(t,P){const c=Math.cos(t.yaw),s=Math.sin(t.yaw),dx=P.pos.x-t.pos.x
   center(P,_th).lerp(_th2.set(t.pos.x+fx*4.3,1.8,t.pos.z+fz*4.3),.5);dtCrashSound(_th);explosion(_th,2.2);for(let k=0;k<14;k++)puff(_th2.set(_th.x+rand(-1,1),_th.y+rand(-.5,1),_th.z+rand(-1,1)),Math.random()<.5?0xffd27a:0xff8a2a,.15,.05,.35,rand(-7,7),rand(2,7),rand(-7,7));
   dustBurst(P.pos.x,0,P.pos.z,1.1);camShake=Math.max(camShake,.85);feed('Rammed by the diesel war truck!','r');t.hitCD=1.6;t.slowT=1.0;
   if(P.alive&&P.mode>.5)P.roll={t:0,D:1.15,ax:new THREE.Vector3(kz/kl,0,-kx/kl)};}   /* HOVER mode only: rolls over 2 times (was 3; 1.15 s keeps the same spin speed) in the shove direction while it shakes; walker mode keeps the original shake only (user 2026-12-05) */
+/* RIDE THE TRUCK (user 2026-12-08): the mech can land on the diesel war truck's roof without a ram/crash; while standing on it the truck carries it (moves + turns with it) */
+function dtOnTop(t,x,z,r){const c=Math.cos(t.yaw),s=Math.sin(t.yaw),dx=x-t.pos.x,dz=z-t.pos.z,lx=dx*c-dz*s,lz=dx*s+dz*c;return Math.abs(lx)<DT_HX+r&&lz>-DT_HZ-r&&lz<DT_HZ+r;}
 function updateDieselTrucks(dt){if(!DUSK)return;const P=player;
   for(let i=dtRespawn.length-1;i>=0;i--){dtRespawn[i]-=dt;if(dtRespawn[i]<=0){dtRespawn.splice(i,1);if(BOSS&&BOSS.alive)spawnDieselTruck();}}
   for(let n=DTRUCKS.length-1;n>=0;n--){const t=DTRUCKS[n];
+    const ride=t.alive&&P.alive&&P.onGround&&Math.abs(P.pos.y-DT_TOP)<.08&&dtOnTop(t,P.pos.x,P.pos.z,P.r*.55),ox0=t.pos.x,oz0=t.pos.z,oy0=t.yaw;
     if(!t.alive){DTRUCKS.splice(n,1);dtRespawn.push(30);for(let k=0;k<5;k++)setTimeout(()=>explosion(_bt.set(t.pos.x+rand(-3,3),rand(1,4),t.pos.z+rand(-3,3)),rand(3.5,6)),k*150);camShake=Math.max(camShake,.6);feed('Diesel war truck destroyed!','b');continue;}
     if(t.frozen>0){t.frozen-=dt;t.sp=0;if(Math.random()<dt*9)puff(_bt.set(t.pos.x+rand(-2,2),rand(.6,4),t.pos.z+rand(-2,2)),Math.random()<.5?0x7fe8ff:0xdff8ff,rand(.2,.35),.6,.25);}
     else{let want=t.seg.turn?DT_TURN:DT_SP;if(t.slowT>0){t.slowT-=dt;want*=.4;}
@@ -3732,6 +3735,7 @@ function updateDieselTrucks(dt){if(!DUSK)return;const P=player;
       const s=t.seg,u=Math.min(1,t.u),a=(1-u)*(1-u),b=2*(1-u)*u,c=u*u;t.pos.x=a*s.p0[0]+b*s.p1[0]+c*s.p2[0];t.pos.z=a*s.p0[1]+b*s.p1[1]+c*s.p2[1];
       const tx=2*(1-u)*(s.p1[0]-s.p0[0])+2*u*(s.p2[0]-s.p1[0]),tz=2*(1-u)*(s.p1[1]-s.p0[1])+2*u*(s.p2[1]-s.p1[1]);
       if(Math.hypot(tx,tz)>1e-4){const ny=Math.atan2(tx,tz);let dy=Math.atan2(Math.sin(ny-t.yaw),Math.cos(ny-t.yaw));t.steer+=(clamp(dy/Math.max(dt,1e-3)*.5,-.55,.55)-t.steer)*Math.min(1,dt*8);t.yaw=ny;}}
+    if(ride){const d=t.yaw-oy0,cd=Math.cos(d),sd=Math.sin(d),rx=P.pos.x-ox0,rz=P.pos.z-oz0;P.pos.x=t.pos.x+rx*cd+rz*sd;P.pos.z=t.pos.z-rx*sd+rz*cd;}   /* carried: same spot on the roof, turns with the truck */
     t.revCD-=dt;t.hitCD-=dt;
     t.vel.set(Math.sin(t.yaw)*t.sp,0,Math.cos(t.yaw)*t.sp);
     const m=t.mesh,U=m.userData;m.position.set(t.pos.x,0,t.pos.z);m.rotation.y=t.yaw;U.body.rotation.z=-t.steer*.06*clamp(t.sp/DT_SP,0,1);U.body.position.y=Math.abs(Math.sin(gt*11))*.025;
@@ -5072,6 +5076,7 @@ function blocked(x,z,r){
   for(const b of buildings)if(x>b.x0-r&&x<b.x1+r&&z>b.z0-r&&z<b.z1+r)return true;
   return false;}
 function groundAt(x,z,r,y){let g=rampHeight(x,z);
+  if(DUSK&&DT_TOP<=y+.6&&DT_TOP>g)for(const t of DTRUCKS)if(t.alive&&dtOnTop(t,x,z,r)){g=DT_TOP;break;}   /* diesel war truck roof is a platform (user 2026-12-08) */
   for(const b of buildings)if(b.h<=y+.6&&b.h>g&&x>b.x0-r&&x<b.x1+r&&z>b.z0-r&&z<b.z1+r)g=b.h;return g;}
 function pushOut(p,r){
   for(const b of buildings){
@@ -6765,7 +6770,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll
 document.addEventListener('gesturestart',e=>e.preventDefault());
 window.__pb={get player(){return player},get yaw(){return yaw},get pitch(){return pitch},get keys(){return keys},get started(){return started},get over(){return over},hit:a=>damage(player,a,RED,false,true),get paused(){return paused},get scene(){return scene},get pool(){return HEAD_POOL}};   // read-only test hook
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
-function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1208-1208'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
+function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1208-1215'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});checkUpdate();
 }
 </script>
