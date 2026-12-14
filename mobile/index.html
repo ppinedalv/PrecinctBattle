@@ -174,7 +174,7 @@ body.playing #buildTag{display:none}
   <div class="tb" id="tMute" data-key="KeyM" data-tap="1">🔊</div>
   <div class="tb" id="tPause" data-key="KeyP" data-tap="1">II</div>
 </div>
-<div id="buildTag">BUILD 1208-1215</div>
+<div id="buildTag">BUILD 1213-2039</div>
 <div id="rotate"><img src="icons/icon-180.png" alt=""><div>TURN YOUR PHONE SIDEWAYS</div></div>
 
 <div id="hud">
@@ -273,7 +273,7 @@ let seed=1337;const srand=()=>(seed=(seed*16807)%2147483647)/2147483647;
 const BLUE=0,RED=1;
 const TEAMCOL=[0x2fa8ff,0xff4a3d];
 const FIELD=(()=>{const q=new URLSearchParams(location.search).get('field');if(q==='dusk'||q==='city')return q;try{return localStorage.getItem('pb_field')==='dusk'?'dusk':'city';}catch(e){return 'city';}})();
-const WEAPON_RANGE=75;   /* EVERY weapon in the game reaches 75 (user 2026-11-29: same distance to be fair): mechs, boss lasers + lightning, tanks, drones, sky ships, rollers, turrets, cannons, hover bots, vans, ice-cream trucks, gunmen, bikers, riders. Only short-range: Molotov throwers (26) and the mechanics' flaming tires (48). Every bullet/shell/missile dies at 75. */
+const WEAPON_RANGE=75;   /* EVERY weapon in the game reaches 75 (user 2026-11-29: same distance to be fair): mechs, boss lasers + lightning, tanks, drones, sky ships, rollers, turrets, cannons, hover bots, vans, ice-cream trucks, gunmen, bikers, riders. Only short-range: Molotov throwers (18.2, was 26: -30% user 2026-12-13) and the mechanics' flaming tires (48). Every bullet/shell/missile dies at 75. */
 const MECH_RANGE=WEAPON_RANGE,ENEMY_RANGE=WEAPON_RANGE;
 const DUSK=FIELD==='dusk';   /* optional DUSK STREETS battlefield with the final boss (user 2026-11-26); picked on the start screen */
 const HALF_X=DUSK?200:100,HALF_Z=DUSK?206:210;   /* dusk: north edge 200 -> 206 so a wall fits behind the data center (user 2026-11-27) */   /* city: back walls pushed out 200 -> 210 so the data centers fit behind the HQs (user 2026-11-27) */   /* dusk field: twice the ground area */
@@ -2323,13 +2323,13 @@ function updateThugs(dt,t){const P=player;
   for(let i=THUGS.length-1;i>=0;i--){const u=THUGS[i];if(!u.alive){THUGS.splice(i,1);continue;}
     if(u.frozen>0){u.frozen-=dt;continue;}
     if(P.alive&&P.pos.y<2&&Math.abs(u.pos.y-P.pos.y)<2&&Math.hypot(P.pos.x-u.pos.x,P.pos.z-u.pos.z)<2.2){kill(u,BLUE,true);continue;}   /* stepped on / walked through (user 2026-11-27: 2.2, was 1.9) */
-    const dx=P.pos.x-u.pos.x,dz=P.pos.z-u.pos.z,d=Math.hypot(dx,dz),range=u.role==='molotov'?26:u.role==='mechanic'?48:WEAPON_RANGE;   /* gunmen, bikers, guards: 75 (user 2026-11-29); Molotov + mechanics stay short */
+    const dx=P.pos.x-u.pos.x,dz=P.pos.z-u.pos.z,d=Math.hypot(dx,dz),range=u.role==='molotov'?18.2:u.role==='mechanic'?48:WEAPON_RANGE;   /* gunmen, bikers, guards: 75 (user 2026-11-29); Molotov + mechanics stay short */
     u.think-=dt;if(u.think<=0){u.think=.3;u.los=P.alive&&d<range&&losClear(_th.set(u.pos.x,u.pos.y+1.6,u.pos.z),center(P,_th2),P.r);}
     let moving=false;
     if(u.role==='mechanic'){mechUpdate(u,P,dt,dx,dz,d);continue;}
     if(u.role==='bouncer'||u.role==='lady'){moving=clubMove(u,P,dt);u.los=false;}
     else if(u.role==='biker'){if(u.club?clubBikerMove(u,P,dt):bikerMove(u,P,dt))continue;moving=u.vel.lengthSq()>.2;if(!u.aggro)u.los=false;}
-    else if(u.role!=='guard'&&P.alive&&!(u.los&&(u.role!=='molotov'||d>7))){const sp=d>45?5.2:3.3;moveGround(u,P.pos,u.role==='molotov'?22:30,sp,dt);moving=u.vel.lengthSq()>.2;}
+    else if(u.role!=='guard'&&P.alive&&!(u.los&&(u.role!=='molotov'||d>7))){const sp=d>45?5.2:3.3;moveGround(u,P.pos,u.role==='molotov'?15.4:30,sp,dt);moving=u.vel.lengthSq()>.2;}
     else u.vel.set(0,0,0);
     const face=u.face0!==undefined?(moving?Math.atan2(u.vel.x,u.vel.z):P.alive&&d<40?Math.atan2(dx,dz):u.face0):moving&&!u.los?Math.atan2(u.vel.x,u.vel.z):u.los||u.role!=='biker'?Math.atan2(dx,dz):u.heading;let df=face-u.heading;df=Math.atan2(Math.sin(df),Math.cos(df));u.heading+=clamp(df,-6*dt,6*dt);
     u.ph+=dt*(moving?u.vel.length()*2.6:0);const sw=moving?Math.sin(u.ph)*.6:0;u.legs[0].rotation.x=sw;u.legs[1].rotation.x=-sw;{const ka=moving?(u.vel.length()>4?1.2:.75):0,c=Math.cos(u.ph);u.legs[0].children[0].rotation.x=moving?.08+ka*Math.max(0,-c):0;u.legs[1].children[0].rotation.x=moving?.08+ka*Math.max(0,c):0;}   /* knees */
@@ -3451,8 +3451,9 @@ function updateIceMusic(dt){if(!actx)return;const T=DUSK_DYN.trucks||[];let d=1e
 function updateIceTrucks(dt){const D=DUSK_DYN;if(!D.trucks)return;const lvl=DIFF.level;
   for(let i=D.trucks.length-1;i>=0;i--){const v=D.trucks[i];if(!v.alive){D.trucks.splice(i,1);D.truckRespawn=(D.truckRespawn||[]).concat(25);continue;}
     if(v.frozen>0){iceVeh(v,dt,2.95,1.1,1.4,4.6,crushIceTruck);continue;}   /* EMP (H): truck stops dead, no rockets, still solid + crushable (user 2026-11-28) */
-    v.think-=dt;if(v.think<=0){v.think=.4;v.target=null;let bd=1e9;for(const e of ents){if(!e.alive||e.team!==BLUE||e.kind==='base'||e.kind==='cannon'||e.kind==='hqturret')continue;
-      const dd=Math.hypot(e.pos.x-v.pos.x,e.pos.z-v.pos.z);if(dd>ENEMY_RANGE)continue;const d=dd-(e.isPlayer?15:0);if(d<bd&&losClear(_bt.set(v.pos.x,2.4,v.pos.z),center(e,_bt2),e.r)){bd=d;v.target=e;}}}
+    v.think-=dt;if(v.think<=0){v.think=.4;v.target=null;const e=player;   /* driver aims ONLY at the player mech (user 2026-12-13) */
+      if(e.alive&&Math.hypot(e.pos.x-v.pos.x,e.pos.z-v.pos.z)<=ENEMY_RANGE&&losClear(_bt.set(v.pos.x,2.4,v.pos.z),center(e,_bt2),e.r))v.target=e;}
+    if(player.onGround)v.aimY=player.pos.y;   /* ground height under the mech: rockets fly flat at standing-mech height, so a jump clears them */
     const sp=v.target?4.5:9.5;
     {const P=player,hx=2.95,hz=1.1,pr=P.r*.7;if(P.alive&&P.onGround&&P.pos.y<1.5){const dz=P.pos.z-v.pos.z,ahead=(P.pos.x-(v.pos.x+v.dir*sp*dt))*v.dir;
        if(Math.abs(dz)<hz+pr&&ahead>-hx&&ahead<hx+pr)v.stopT=.8;const dx=P.pos.x-v.pos.x,ox=hx+pr-Math.abs(dx),oz=hz+pr-Math.abs(dz);if(ox>0&&oz>0){if(ox<oz)P.pos.x+=Math.sign(dx||1)*ox;else P.pos.z+=Math.sign(dz||1)*oz;}}}
@@ -3461,9 +3462,9 @@ function updateIceTrucks(dt){const D=DUSK_DYN;if(!D.trucks)return;const lvl=DIFF
     v.mesh.position.copy(v.pos);v.mesh.position.y=Math.abs(Math.sin(performance.now()/110))*.03;
     {const P=player;if(P.alive&&!P.onGround&&P.vy<=0&&P.pos.y>1.4&&P.pos.y<4.6&&Math.abs(P.pos.x-v.pos.x)<2.95+P.r*.5&&Math.abs(P.pos.z-v.pos.z)<1.1+P.r*.5){crushIceTruck(v);continue;}}   /* landing on it crushes it */
     const U=v.mesh.userData,tg=v.target&&v.target.alive&&Math.hypot(v.target.pos.x-v.pos.x,v.target.pos.z-v.pos.z)<=ENEMY_RANGE?v.target:null;   /* out of 75: hold fire */
-    if(tg){center(tg,_bt);v.mesh.updateMatrixWorld(true);const lx=v.mesh.worldToLocal(_bt2.copy(_bt)).x;U.piv.rotation.y=lx>=0?0:Math.PI;U.piv.updateMatrixWorld(true);U.baz.lookAt(_bt);
-      v.cd-=dt;if(v.cd<=0){v.cd=lerp(4.6,2,(lvl-1)/9)*rand(.85,1.2);U.baz.updateMatrixWorld(true);const mz=U.baz.localToWorld(new THREE.Vector3(0,0,1.2)),dir=_bt.clone().sub(mz).normalize();
-        fire('missile',RED,mz,dir,18+lvl*2.5,{splash:4.5,boom:10,target:tg,maxRange:ENEMY_RANGE});const back=U.baz.localToWorld(new THREE.Vector3(0,0,-.8));puff(back,0xb8b8b8,.9,2.4,.6);puff(mz,0xffa040,.5,1.4,.12);
+    if(tg){_bt.set(tg.pos.x,(v.aimY||0)+tg.hy,tg.pos.z);v.mesh.updateMatrixWorld(true);const lx=v.mesh.worldToLocal(_bt2.copy(_bt)).x;U.piv.rotation.y=lx>=0?0:Math.PI;U.piv.updateMatrixWorld(true);U.baz.lookAt(_bt);
+      v.cd-=dt;if(v.cd<=0){v.cd=lerp(4.6,2,(lvl-1)/9)*rand(.85,1.2);U.baz.updateMatrixWorld(true);const mz=U.baz.localToWorld(new THREE.Vector3(0,0,1.2));mz.y=_bt.y;const dir=_bt.clone().sub(mz).setY(0).normalize();   /* flat, no homing: dodge by moving or jumping (user 2026-12-13) */
+        fire('missile',RED,mz,dir,18+lvl*2.5,{splash:4.5,boom:10,flat:true,maxRange:ENEMY_RANGE});const back=U.baz.localToWorld(new THREE.Vector3(0,0,-.8));puff(back,0xb8b8b8,.9,2.4,.6);puff(mz,0xffa040,.5,1.4,.12);
         if(!playSample(missileBuf,mz,.6,1))sfx('missile',mz);}}
     else{U.piv.rotation.y=0;U.baz.rotation.set(0,Math.PI/2,0);}}
   if(D.truckRespawn&&BOSS&&BOSS.alive){for(let j=D.truckRespawn.length-1;j>=0;j--){D.truckRespawn[j]-=dt;if(D.truckRespawn[j]<=0){D.truckRespawn.splice(j,1);spawnIceTruck();}}}}
@@ -5454,7 +5455,7 @@ function fire(type,team,from,dir,dmg,opts={}){
   if(type==='shell'&&opts.arcTo){const h=new THREE.Sprite(FIRE_HALO);h.scale.set(2.2,2.2,1);mesh.add(h);}
   mesh.position.copy(from);scene.add(mesh);
   const p={type,team,pos:from.clone(),prev:from.clone(),vel:dir.clone().normalize().multiplyScalar(SPEED[type]),dmg,life:opts.life||(type==='missile'?4:1.6),mesh,target:opts.target||null,aimPt:opts.aimPt||null,splash:opts.splash||0,boom:opts.boom||0,smokeT:0,byPlayer:opts.byPlayer===2?2:!!opts.byPlayer,tracer:!!opts.tracer,small:!!opts.small,gatling:!!opts.gatling,heavyGun:!!opts.heavyGun,cluster:!!opts.cluster,trav:0};
-  if(type==='missile')p.vel.y+=6;
+  if(type==='missile'&&!opts.flat)p.vel.y+=6;   /* flat = ice-cream truck rocket: no upward launch kick */
   if(opts.arcTo){const d=_t2.copy(opts.arcTo).sub(from),h=Math.hypot(d.x,d.z);if(h>MECH_RANGE)opts.arcTo=from.clone().addScaledVector(d.setY(0),MECH_RANGE/h).setY(Math.max(0,opts.arcTo.y));}   /* cannon shell lands no farther than MECH_RANGE */
   if(opts.arcTo){const G=32,d=_t2.copy(opts.arcTo).sub(from),horiz=Math.hypot(d.x,d.z),T=clamp(.55+horiz/34,.6,2.8);
     p.vel.set(d.x/T,d.y/T+.5*G*T,d.z/T);p.grav=G;p.life=T+1.5;}
@@ -6770,7 +6771,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll
 document.addEventListener('gesturestart',e=>e.preventDefault());
 window.__pb={get player(){return player},get yaw(){return yaw},get pitch(){return pitch},get keys(){return keys},get started(){return started},get over(){return over},hit:a=>damage(player,a,RED,false,true),get paused(){return paused},get scene(){return scene},get pool(){return HEAD_POOL}};   // read-only test hook
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
-function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1208-1215'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
+function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1213-2039'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});checkUpdate();
 }
 </script>
