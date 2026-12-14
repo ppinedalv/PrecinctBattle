@@ -475,46 +475,86 @@ function buildJunkYard(){const GR=0x737a82,SEAM=0x5c636b,TRIM=0xa4aab0,X0=170.6,
 /* MAGNET CRANE (user 2026-12-13, after the user's photos of a yellow tracked scrap handler and a crane electromagnet): tracked base, the cab,
    counterweight and two-piece boom turn round, a steel magnet with a yellow yoke hangs from the stick on a cable and swings as it turns.
    Mech within 5.5 of the magnet: pulled under it, lifted and held 5 s (no walking, jumping or firing) while the flame-thrower men burn it. */
-let CRANE=null;const _cw=new THREE.Vector3(),_cu=new THREE.Vector3(0,1,0);
-function buildCrane(){const CX=187,CZ=152,YL=0xe3ae16,DK=0x232426,ST=0xa8adb4,BH=0x1c1c1e,base=[],up=[],mg=[];
-  const bar=(arr,a,b,w,h,col)=>{const dy=b[1]-a[1],dz=b[2]-a[2],L=Math.hypot(dy,dz);arr.push({geo:UBOX,col,m:_pm((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,-Math.atan2(dy,dz),0,0).multiply(_ps(0,0,0,w,h,L))});};
+let CRANE=null;const _cw=new THREE.Vector3(),_cu=new THREE.Vector3(0,1,0),_ca=new THREE.Vector3(),_cb=new THREE.Vector3();
+/* articulated arm (user 2026-12-13, after the user's model photo): boom pivots at the deck, stick pivots at the boom end, both driven by
+   working hydraulic rams (black barrel + chrome rod that slide as the arm moves); magnet hangs from the stick tip on 4 chains */
+const CR_LB=9,CR_LS=6.5;
+function buildCrane(){const CX=187,CZ=152,YL=0xe3ae16,DK=0x232426,ST=0xc2c7ce,BH=0x1c1c1e,GL=0x101418,base=[],up=[],bm=[],sk=[],mg=[];
   for(const sx of[-1,1]){base.push({geo:UBOX,col:0x1a1b1c,m:_ps(sx*1.3,.5,0,.95,1,4.4)},{geo:UBOX,col:0x3a3c40,m:_ps(sx*1.3,.55,0,1.0,.45,3.2)});   /* tracks */
     for(let k=0;k<9;k++)base.push({geo:UBOX,col:0x2e3033,m:_ps(sx*1.3,1.02,-1.9+k*.475,.99,.06,.3)});
-    for(const z of[-1.8,1.8])base.push({geo:UCYL,col:0x3a3c40,m:_pm(sx*1.3,.5,z,0,0,Math.PI/2).multiply(_ps(0,0,0,.85,1.02,.85))});}
+    for(const z of[-1.8,1.8])base.push({geo:UCYL,col:0x3a3c40,m:_pm(sx*1.3,.5,z,0,0,Math.PI/2).multiply(_ps(0,0,0,.85,1.02,.85))});
+    for(let k=0;k<4;k++)base.push({geo:UCYL,col:0x55585e,m:_pm(sx*1.3,.22,-1.05+k*.7,0,0,Math.PI/2).multiply(_ps(0,0,0,.32,1.04,.32))});   /* bottom rollers */
+    base.push({geo:UBOX,col:YL,m:_ps(sx*1.82,.7,1.1,.06,.08,.5)},{geo:UBOX,col:0x2a2b2e,m:_ps(sx*1.85,.45,1.1,.12,.05,.4)});}   /* step */
   base.push({geo:UBOX,col:DK,m:_ps(0,.75,0,1.7,.5,2.6)});
   up.push({geo:UCYL,col:DK,m:_ps(0,.1,0,2.4,.2,2.4)},{geo:UBOX,col:YL,m:_ps(.15,.95,-.35,2.7,1.5,3.3)},{geo:UBOX,col:YL,m:_ps(.1,.85,-2.3,2.9,1.15,.95)},{geo:UBOX,col:0x111111,m:_ps(.1,.85,-2.79,2.6,.14,.02)},   /* deck, house, counterweight + stripe */
-    {geo:UBOX,col:0x2a2a2c,m:_ps(1.51,1.0,-1.1,.02,.6,1.2)},{geo:UCYL,col:0x2a2a2a,m:_ps(.9,2.0,-1.3,.12,.6,.12)},   /* engine grille, exhaust */
-    {geo:UBOX,col:0x2b4f86,m:_ps(-.8,2.15,.85,1.05,1.75,1.6)},{geo:UBOX,col:0x1c2a36,m:_ps(-.8,2.35,1.66,.85,1.2,.03)},{geo:UBOX,col:0x1c2a36,m:_ps(-1.33,2.3,.85,.03,1.1,1.3)},{geo:UBOX,col:YL,m:_ps(-.8,3.06,.85,1.15,.08,1.7)},   /* cab */
-    {geo:UBOX,col:YL,m:_ps(.35,1.55,1.1,.7,.6,.7)});
-  bar(up,[.35,1.5,1.0],[.35,6.8,2.5],.6,.75,YL);bar(up,[.35,6.8,2.5],[.35,11.4,3.9],.55,.7,YL);bar(up,[.35,11.4,3.9],[.35,10.5,5.9],.42,.5,YL);   /* boom + stick */
-  bar(up,[.35,1.3,1.9],[.35,3.4,2.5],.24,.24,BH);bar(up,[.35,3.4,2.5],[.35,5.4,3.0],.14,.14,ST);bar(up,[.35,8.4,2.7],[.35,10.6,3.2],.22,.22,BH);bar(up,[.35,10.6,3.2],[.35,12.0,3.85],.13,.13,ST);   /* rams */
-  {const H=[[.68,1.6,1.2],[.68,6.9,2.6],[.68,11.3,3.95],[.68,10.6,5.75]];for(let i=0;i<3;i++)bar(up,H[i],H[i+1],.07,.07,BH);}   /* hoses */
-  for(const [y,z] of[[11.4,3.9],[10.5,5.9],[6.8,2.5]])up.push({geo:UCYL,col:ST,m:_pm(.35,y,z,0,0,Math.PI/2).multiply(_ps(0,0,0,.22,.7,.22))});   /* pins */
-  mg.push({geo:UBOX,col:0xd28a12,m:_ps(0,-.3,0,.6,.55,.45)},{geo:UCYL,col:0x3a3c40,m:_ps(0,-.7,0,.18,.35,.18)},{geo:UBOX,col:0xd9a21b,m:_ps(0,-1.0,0,2.1,.32,.55)},   /* hook block, shackle, yoke */
-    {geo:UBOX,col:0xd9a21b,m:_ps(-.9,-1.4,0,.3,.8,.5)},{geo:UBOX,col:0xd9a21b,m:_ps(.9,-1.4,0,.3,.8,.5)},
-    {geo:cylG(1.5,1.5,.75,28),col:0x5b5f64,m:_pm(0,-2.15,0)},{geo:cylG(1.52,1.52,.12,28),col:0x777c83,m:_pm(0,-1.86,0)},{geo:cylG(1.25,1.25,.02,28),col:0x161718,m:_pm(0,-2.53,0)},{geo:cylG(1.1,1.1,.06,20),col:0x4a4e53,m:_pm(0,-1.75,0)});   /* magnet disc */
-  const M=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.55,metalness:.35}),mk=(it,x,y,z)=>{const m=new THREE.Mesh(mergeColored(it),M);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;m.userData.noAir=true;scene.add(m);return m;};
-  const bm=mk(base,CX,0,CZ);addBlock(CX,CZ,3.6,4.6,1.9);const blk=buildings[buildings.length-1];const upm=mk(up,CX,1.15,CZ),mag=mk(mg,CX,8,CZ+5.9);
-  const chain=new THREE.Mesh(UCYL,new THREE.MeshStandardMaterial({color:0x1e1f21,roughness:.6,metalness:.5}));chain.castShadow=true;chain.userData.noAir=true;scene.add(chain);
-  CRANE={base:bm,blk,cz:CZ,zdir:1,wait:0,up:upm,mag,chain,rot:Math.PI*.3,dir:1,flipT:rand(8,14),p:new THREE.Vector3(CX,0,CZ+5.9),v:new THREE.Vector3(),hold:null,cd:3,H:0,TIP:new THREE.Vector3(.35,10.5,5.9),LC:1.5};}
-function updateCrane(dt){const C=CRANE,P=player;if(!C)return;if(C.cd>0)C.cd-=dt;const caught=P.magT>0;
-  if(!caught){C.flipT-=dt;if(C.flipT<=0){C.flipT=rand(8,14);C.dir*=-1;}C.rot+=C.dir*.42*dt;   /* slews round, reverses now and then */
-    if(C.wait>0)C.wait-=dt;else{C.cz+=C.zdir*1.6*dt;if(C.cz>184){C.cz=184;C.zdir=-1;C.wait=2.5;}else if(C.cz<152){C.cz=152;C.zdir=1;C.wait=2.5;}   /* tracks drive it up and down the yard (user 2026-12-13) */
-      if(Math.random()<dt*5)puff(_c.set(187.9,4.3,C.cz-1.3),0x2a2826,.3,1.2,.9,0,2.2,0);}
+    {geo:UBOX,col:0x1b1b1d,m:_ps(.45,1.72,-1.2,1.9,.07,1.9)},{geo:UBOX,col:0x2a2a2c,m:_ps(1.51,1.0,-1.1,.02,.6,1.2)},{geo:UCYL,col:0x2a2a2a,m:_ps(.9,2.1,-1.3,.12,.8,.12)},   /* black engine hood, grille, exhaust */
+    {geo:UBOX,col:YL,m:_ps(-.8,2.2,.85,1.08,1.8,1.6)},{geo:UBOX,col:GL,m:_ps(-.8,2.4,1.66,.88,1.3,.03)},{geo:UBOX,col:GL,m:_ps(-1.35,2.35,.85,.03,1.2,1.35)},{geo:UBOX,col:GL,m:_ps(-.25,2.35,.85,.03,1.2,1.35)},   /* cab: yellow frame, dark glass */
+    {geo:UBOX,col:0x111111,m:_ps(-.8,3.12,.85,1.15,.06,1.7)},{geo:UBOX,col:0x111111,m:_ps(-1.36,1.6,.85,.04,.5,1.5)},{geo:UBOX,col:0x2a2a2c,m:_ps(-1.42,2.6,1.55,.08,.25,.06)},   /* roof, decal band, mirror */
+    {geo:UBOX,col:YL,m:_ps(.35,1.55,1.1,.9,.6,.8)});
+  for(const z of[-1.9,-1.1,-.3])up.push({geo:UBOX,col:YL,m:_ps(1.42,2.05,z,.05,.62,.05)});up.push({geo:UBOX,col:YL,m:_ps(1.42,2.35,-1.1,.05,.05,1.7)});   /* handrail */
+  bm.push({geo:UBOX,col:YL,m:_ps(0,0,CR_LB/2,.62,.78,CR_LB)},{geo:UBOX,col:YL,m:_ps(0,-.12,.55,.78,1.0,1.3)},{geo:UBOX,col:0x111111,m:_ps(.315,.05,3.2,.01,.22,1.6)},{geo:UBOX,col:0x111111,m:_ps(-.315,.05,3.2,.01,.22,1.6)},   /* boom, root gusset, decals */
+    {geo:UBOX,col:YL,m:_ps(0,-.45,3.6,.5,.25,.5)},{geo:UBOX,col:YL,m:_ps(0,.5,4.2,.35,.3,.45)},{geo:UBOX,col:YL,m:_ps(0,.1,CR_LB,.7,.9,.7)});   /* ram lugs, head */
+  for(const sx of[-1,1])for(const y of[.22,-.08])bm.push({geo:UBOX,col:BH,m:_ps(sx*.35,y,CR_LB/2,.06,.06,CR_LB-.4)});   /* hoses */
+  for(const z of[0,CR_LB])bm.push({geo:UCYL,col:ST,m:_pm(0,0,z,0,0,Math.PI/2).multiply(_ps(0,0,0,.26,.86,.26))});
+  sk.push({geo:UBOX,col:YL,m:_ps(0,0,(CR_LS-1.3)/2,.5,.62,CR_LS+1.3)},{geo:UBOX,col:YL,m:_ps(0,.42,-1.2,.32,.35,.4)},{geo:UBOX,col:YL,m:_ps(0,-.38,CR_LS-.15,.45,.55,.35)},{geo:UBOX,col:0x111111,m:_ps(.255,0,2.5,.01,.18,1.4)},   /* stick, heel lug, tip bracket, decal */
+    {geo:UCYL,col:ST,m:_pm(0,-.62,CR_LS-.15,0,0,Math.PI/2).multiply(_ps(0,0,0,.18,.6,.18))});
+  for(const sx of[-1,1])sk.push({geo:UBOX,col:BH,m:_ps(sx*.28,.15,CR_LS/2-.6,.05,.05,CR_LS)});
+  mg.push({geo:torusG(.16,.04,12),col:0x3a3c40,m:_pm(0,-.05,0,Math.PI/2,0,0)},   /* ring where the chains meet */
+    {geo:cylG(1.5,1.5,.75,28),col:0x5b5f64,m:_pm(0,-1.78,0)},{geo:cylG(1.52,1.52,.12,28),col:0x777c83,m:_pm(0,-1.47,0)},{geo:cylG(1.25,1.25,.02,28),col:0x161718,m:_pm(0,-2.16,0)},   /* steel magnet */
+    {geo:cylG(1.15,1.2,.14,24),col:0xe3ae16,m:_pm(0,-1.34,0)},{geo:UCYL,col:0x2a2a2c,m:_ps(.5,-1.15,.2,.16,.2,.16)});   /* yellow top plate, cable box */
+  for(let i=0;i<4;i++){const a=i/4*Math.PI*2+Math.PI/4;mg.push({geo:UBOX,col:0xe3ae16,m:_ps(Math.cos(a)*1.0,-1.22,Math.sin(a)*1.0,.16,.2,.16)});}   /* chain lugs */
+  const M=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.35}),mk=(it,par,x,y,z)=>{const m=new THREE.Mesh(mergeColored(it),M);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;m.userData.noAir=true;par.add(m);return m;};
+  const bmesh=mk(base,scene,CX,0,CZ);addBlock(CX,CZ,3.6,4.6,1.9);const blk=buildings[buildings.length-1];const upm=mk(up,scene,CX,1.15,CZ);
+  const bp=new THREE.Object3D();bp.position.set(.35,1.6,1.0);upm.add(bp);mk(bm,bp,0,0,0);const sp=new THREE.Object3D();sp.position.set(0,0,CR_LB);bp.add(sp);mk(sk,sp,0,0,0);const mag=mk(mg,scene,CX,8,CZ+8);
+  {const b=new THREE.Mesh(new THREE.SphereGeometry(.13,10,8),new THREE.MeshBasicMaterial({color:0xffa020}));b.position.set(-.8,3.22,.85);upm.add(b);}   /* amber beacon */
+  const cm=(col,rough,met)=>{const m=new THREE.Mesh(UCYL,new THREE.MeshStandardMaterial({color:col,roughness:rough,metalness:met}));m.castShadow=true;m.userData.noAir=true;scene.add(m);return m;};
+  const rams=[[-.32,'B'],[.32,'B'],[0,'S']].map(([x,k])=>({x,k,barrel:cm(0x1c1c1e,.45,.4),rod:cm(0xe4e8ee,.15,.95)}));const chains=[0,1,2,3].map(()=>cm(0x2a2b2d,.6,.6)),link=cm(0x2a2b2d,.6,.6);
+  CRANE={base:bmesh,blk,cz:CZ,zdir:1,wait:0,up:upm,bp,sp,mag,rams,chains,link,rot:Math.PI*.3,dir:1,flipT:rand(5,9),a:1.15,b:-.15,t:rand(0,10),p:new THREE.Vector3(CX,0,CZ+8),v:new THREE.Vector3(),hold:null,cd:3,H:0,LC:1.0};}
+/* magnet sounds (user 2026-12-13), made in code: heavy metal clank when it grabs the mech, electric hum while it holds it */
+function magClank(pos){if(muted||!actx||!noise)return;const v=_sv(pos);if(v<.03)return;const t=actx.currentTime+.01;
+  const n=actx.createBufferSource();n.buffer=noise;const bp=actx.createBiquadFilter();bp.type='bandpass';bp.frequency.value=1800;bp.Q.value=1.2;const g=actx.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.9*v,t+.004);g.gain.exponentialRampToValueAtTime(.0005,t+.22);
+  n.connect(bp).connect(g).connect(actx.destination);n.start(t,Math.random()*.4,.3);
+  for(const [f,a,d] of[[143,.55,1.4],[389,.35,1.0],[617,.25,.8],[1121,.18,.5],[2213,.1,.3]]){const o=actx.createOscillator();o.type='sine';o.frequency.setValueAtTime(f*rand(.97,1.03),t);const og=actx.createGain();   /* clangy inharmonic ring of steel on steel */
+    og.gain.setValueAtTime(.0001,t);og.gain.exponentialRampToValueAtTime(a*v,t+.006);og.gain.exponentialRampToValueAtTime(.0003,t+d);o.connect(og).connect(actx.destination);o.start(t);o.stop(t+d+.05);}
+  const th=actx.createOscillator();th.type='triangle';th.frequency.setValueAtTime(70,t);th.frequency.exponentialRampToValueAtTime(38,t+.25);const tg=actx.createGain();tg.gain.setValueAtTime(.7*v,t);tg.gain.exponentialRampToValueAtTime(.0005,t+.35);th.connect(tg).connect(actx.destination);th.start(t);th.stop(t+.4);}   /* low thud */
+const MAGHUM={g:null};
+function magHum(on,pos,dt){if(!actx)return;if(!MAGHUM.g){if(!on)return;const g=actx.createGain();g.gain.value=0;const lp=actx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=900;g.connect(lp).connect(actx.destination);
+    for(const [f,ty,a] of[[60,'sawtooth',.5],[120,'sine',.6],[180,'square',.12],[240,'sine',.2]]){const o=actx.createOscillator();o.type=ty;o.frequency.value=f;const og=actx.createGain();og.gain.value=a;o.connect(og).connect(g);o.start();}
+    const lfo=actx.createOscillator();lfo.frequency.value=7;const lg=actx.createGain();lg.gain.value=.12;lfo.connect(lg).connect(g.gain);lfo.start();MAGHUM.g=g;}
+  const want=on&&!muted?.32*Math.max(.25,_sv(pos)):0;MAGHUM.g.gain.setTargetAtTime(want,actx.currentTime,on?.05:.15);}   /* electric 60 Hz hum with a slight throb */
+function setCyl(m,a,b,d){_th.subVectors(b,a);const L=_th.length()||.001;m.position.copy(a).addScaledVector(_th,.5);m.quaternion.setFromUnitVectors(_cu,_th.divideScalar(L));m.scale.set(d,L,d);}
+function setRam(R,a,b,dB,dR){_th2.subVectors(b,a);const L=_th2.length(),u=_th2.clone().divideScalar(L||1),bl=Math.min(L*.62,2.6);_cw.copy(a).addScaledVector(u,bl);setCyl(R.barrel,a,_cw,dB);_cw.addScaledVector(u,-.15);setCyl(R.rod,_cw,b,dR);}
+function updateCrane(dt){const C=CRANE,P=player;if(!C)return;if(C.cd>0)C.cd-=dt;const caught=P.magT>0;C.t+=dt;
+  const pdx=P.pos.x-187,pdz=P.pos.z-C.cz,pd=Math.hypot(pdx,pdz),hunt=!caught&&P.alive&&pd<40;C.pd=pd;C.hunt=hunt;
+  if(hunt){const ta=Math.atan2(pdx,pdz);let df=ta-C.rot;df=Math.atan2(Math.sin(df),Math.cos(df));C.rot+=clamp(df,-.9*dt,.9*dt);   /* swings the boom at the mech (user 2026-12-13) */
+    const tz=clamp(P.pos.z,152,184),gz=tz-C.cz;if(Math.abs(gz)>.3){C.cz+=Math.sign(gz)*Math.min(Math.abs(gz),3.2*dt);if(Math.random()<dt*8)puff(_c.set(187.9,4.6,C.cz-1.3),0x2a2826,.35,1.3,.9,0,2.4,0);}}   /* drives toward it */
+  else if(!caught){C.flipT-=dt;if(C.flipT<=0){C.flipT=rand(5,9);C.dir*=-1;}C.rot+=C.dir*.9*dt;   /* slews round faster (user 2026-12-13), reverses now and then */
+    if(C.wait>0)C.wait-=dt;else{C.cz+=C.zdir*3.2*dt;if(C.cz>184){C.cz=184;C.zdir=-1;C.wait=1.5;}else if(C.cz<152){C.cz=152;C.zdir=1;C.wait=1.5;}   /* tracks drive it up and down the yard */
+      if(Math.random()<dt*6)puff(_c.set(187.9,4.6,C.cz-1.3),0x2a2826,.3,1.2,.9,0,2.2,0);}}
+  if(!caught){
     C.base.position.z=C.up.position.z=C.cz;C.blk.z=C.cz;C.blk.z0=C.cz-2.3;C.blk.z1=C.cz+2.3;}
-  C.up.rotation.y=C.rot;C.up.updateMatrixWorld(true);const tip=_cw.copy(C.TIP).applyMatrix4(C.up.matrixWorld);
-  C.v.x+=(tip.x-C.p.x)*7*dt;C.v.z+=(tip.z-C.p.z)*7*dt;C.v.multiplyScalar(Math.exp(-dt*(caught?3:.9)));C.p.x+=C.v.x*dt;C.p.z+=C.v.z*dt;   /* magnet swings on its cable */
+  /* arm: reaches out and pulls back, raises and lowers; caught = boom + stick up high to lift the mech */
+  let ta,tb;if(caught){ta=1.38;tb=.32;}else if(C.hunt){tb=-.1;ta=Math.acos(clamp((clamp(C.pd,7.5,11.5)-1-CR_LS*Math.cos(tb))/CR_LB,.12,.45));const lo=Math.asin(clamp((7.2-2.75-CR_LB*Math.sin(ta))/CR_LS,-1,1));if(tb<lo)tb=lo;}   /* reaches out to the mech */
+  else{ta=1.16+.22*Math.sin(C.t*.7);tb=-.18+.36*Math.sin(C.t*1.05+1.3);const lo=Math.asin(clamp((7.2-2.75-CR_LB*Math.sin(ta))/CR_LS,-1,1));if(tb<lo)tb=lo;}
+  C.a+=(ta-C.a)*Math.min(1,dt*(caught?1.6:2.2));C.b+=(tb-C.b)*Math.min(1,dt*(caught?1.6:2.2));
+  C.up.rotation.y=C.rot;C.bp.rotation.x=-C.a;C.sp.rotation.x=-(C.b-C.a);C.up.updateMatrixWorld(true);
+  setRam(C.rams[0],C.up.localToWorld(_ca.set(.03,1.25,2.05)),C.bp.localToWorld(_cb.set(-.32,-.45,3.6)),.26,.15);setRam(C.rams[1],C.up.localToWorld(_ca.set(.67,1.25,2.05)),C.bp.localToWorld(_cb.set(.32,-.45,3.6)),.26,.15);
+  setRam(C.rams[2],C.bp.localToWorld(_ca.set(0,.6,4.2)),C.sp.localToWorld(_cb.set(0,.55,-1.2)),.24,.14);   /* boom rams + stick ram */
+  const tip=C.sp.localToWorld(_cw.set(0,-.7,CR_LS-.15)).clone();
+  C.v.x+=(tip.x-C.p.x)*7*dt;C.v.z+=(tip.z-C.p.z)*7*dt;C.v.multiplyScalar(Math.exp(-dt*(caught?3:.9)));C.p.x+=C.v.x*dt;C.p.z+=C.v.z*dt;   /* magnet swings on its chains */
   let ox=C.p.x-tip.x,oz=C.p.z-tip.z,o=Math.hypot(ox,oz);if(o>C.LC*.85){const k=C.LC*.85/o;ox*=k;oz*=k;C.p.x=tip.x+ox;C.p.z=tip.z+oz;o=C.LC*.85;}
-  const ay=tip.y-Math.sqrt(C.LC*C.LC-o*o),bot=ay-2.53;C.mag.position.set(C.p.x,ay,C.p.z);C.mag.rotation.set(Math.atan2(-oz,C.LC),C.mag.rotation.y+dt*.25,Math.atan2(ox,C.LC),'YXZ');
-  {_c.set((tip.x+C.p.x)/2,(tip.y+ay)/2,(tip.z+C.p.z)/2);C.chain.position.copy(_c);_th.set(tip.x-C.p.x,tip.y-ay,tip.z-C.p.z);const L=_th.length();C.chain.quaternion.setFromUnitVectors(_cu,_th.normalize());C.chain.scale.set(.14,L,.14);}
+  const ay=tip.y-Math.sqrt(C.LC*C.LC-o*o),bot=ay-2.16;C.mag.position.set(C.p.x,ay,C.p.z);C.mag.rotation.set(Math.atan2(-oz,C.LC),C.mag.rotation.y+dt*.25,Math.atan2(ox,C.LC),'YXZ');C.mag.updateMatrixWorld(true);
+  setCyl(C.link,tip,C.mag.position,.09);for(let i=0;i<4;i++){const a=i/4*Math.PI*2+Math.PI/4;setCyl(C.chains[i],C.mag.position,C.mag.localToWorld(_ca.set(Math.cos(a)*1.0,-1.15,Math.sin(a)*1.0)),.06);}
+  magHum(caught&&P.alive,C.mag.position,dt);
   if(caught){if(!P.alive){P.magT=0;C.hold=null;C.cd=4;return;}
-    P.magT-=dt;C.ht+=dt;const k=Math.min(1,C.ht/.5),ty=Math.max(0,bot-C.H+.1);C.hold.set(lerp(C.x0,C.p.x,k),lerp(C.y0,ty,k),lerp(C.z0,C.p.z,k));   /* pulled up against the magnet */
+    P.magT-=dt;C.ht+=dt;const k=Math.min(1,C.ht/.5),ty=Math.max(0,bot-C.H+.1);C.hold.set(lerp(C.x0,C.p.x,k),lerp(C.y0,ty,k),lerp(C.z0,C.p.z,k));   /* stuck to the magnet, lifted as the arm rises */
     if(Math.random()<dt*10)puff(_c.set(C.p.x+rand(-1.4,1.4),bot+rand(-.3,.2),C.p.z+rand(-1.4,1.4)),Math.random()<.5?0x9fdcff:0xeaf6ff,.15,.6,.25,rand(-2,2),rand(-1,1),rand(-2,2));   /* electric crackle */
     if(P.magT<=0){P.magT=0;C.hold=null;C.cd=4;P.vy=0;feed('Magnet released you','b');}return;}
-  if(!P.alive||C.cd>0)return;const dx=C.p.x-P.pos.x,dz=C.p.z-P.pos.z,d=Math.hypot(dx,dz);
+  if(!P.alive||C.cd>0)return;const J=JUNK;if(P.pos.x<J.x0||P.pos.x>J.x1||P.pos.z<J.z0||P.pos.z>J.z1)return;   /* only inside the yard */
+  const dx=C.p.x-P.pos.x,dz=C.p.z-P.pos.z,d=Math.hypot(dx,dz);
   if(d<5.5&&P.pos.y<bot-1){if(d<1.3){P.magT=5;C.ht=0;C.x0=P.pos.x;C.y0=P.pos.y;C.z0=P.pos.z;C.hold=new THREE.Vector3().copy(P.pos);
       if(!C.H){const bb=new THREE.Box3().setFromObject(P.rig.root);C.H=Math.min(8,Math.max(3,bb.max.y-P.pos.y));}
-      sfx('hit',_c.set(C.p.x,bot,C.p.z),2);camShake=Math.max(camShake,.35);feed('Caught by the junk yard magnet! 5 s','b');}
+      magClank(_c.set(C.p.x,bot,C.p.z));camShake=Math.max(camShake,.35);feed('Caught by the junk yard magnet! 5 s','b');}
     else{const sp=9*((1-d/5.5)*.8+.35);P.pos.x+=dx/d*sp*dt;P.pos.z+=dz/d*sp*dt;if(Math.random()<dt*6)puff(_c.set(C.p.x+rand(-1,1),bot,C.p.z+rand(-1,1)),0x9fdcff,.12,.5,.2,dx/d*-3,-2,dz/d*-3);}}}   /* magnetic pull */
 function buildAutoCare(){const BL=0x1f56c8,BLG=0x1747b0,RED=0xc8141e,FZ=14,BZ=19.8,H=5.4,BAYS=[[-35,'TIRES'],[-30,'OIL CHANGE'],[-25,'BRAKES']];
   /* main bay block: brick back, brick piers, header */
