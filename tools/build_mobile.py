@@ -257,7 +257,23 @@ sub('<h2>PRESS P OR CLICK TO RESUME</h2>', '<h2>TAP RESUME TO KEEP FIGHTING</h2>
 # touch layer + rotate-your-phone screen, and the touch controller at the end of the game module
 sub('<div id="netMsg"></div>', '<div id="netMsg"></div>\n' + TOUCH_HTML)
 last = html.rindex('</script>')
-html = html[:last] + TOUCH_JS + html[last:]
+# ---- iPhone lag fix (user 2026-12-13, after a Perplexity check on how game programmers cut lag: "distance culling / LOD"):
+# the phone was drawing ~1,000 separate pieces a frame and that per-draw cost is what the profile showed. About a third of them
+# are things so small and far away they are under ~5 pixels on a phone (radius / distance < 0.006). Those are skipped
+# for the draw only (hidden just before the frame is drawn, put back right after), so game logic, hits and breakable
+# windows never see a change. List of candidates rebuilt every 2 s; instanced meshes and always-drawn objects are left alone.
+TINY_JS = r"""
+const TINY={list:[],t:0,off:[],v:new THREE.Vector3()};
+function tinyScan(){const L=[];scene.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||!o.frustumCulled||o.children.length||!o.geometry)return;const g=o.geometry;g.boundingSphere||g.computeBoundingSphere();if(!g.boundingSphere||g.boundingSphere.radius>3)return;L.push(o);});TINY.list=L;}
+function tinyHide(now){if(now>TINY.t){TINY.t=now+2000;tinyScan();}const cp=camera.position,v=TINY.v,off=TINY.off;off.length=0;
+  for(const o of TINY.list){if(!o.visible||!o.parent)continue;const bs=o.geometry.boundingSphere;v.copy(bs.center).applyMatrix4(o.matrixWorld);const r=bs.radius*o.matrixWorld.getMaxScaleOnAxis(),d=v.distanceTo(cp);
+    if(r<d*.006){o.visible=false;off.push(o);}}}
+function tinyShow(){for(const o of TINY.off)o.visible=true;TINY.off.length=0;}
+"""
+sub('updateBlastLights(dt);if(BLOOM.comp&&!BLOOM.off)BLOOM.comp.render(dt);else renderer.render(scene,camera);',
+    'updateBlastLights(dt);tinyHide(now);try{if(BLOOM.comp&&!BLOOM.off)BLOOM.comp.render(dt);else renderer.render(scene,camera);}finally{tinyShow();}')
+last = html.rindex('</script>')   # recount: the sub above changed the length
+html = html[:last] + TOUCH_JS + TINY_JS + html[last:]
 
 import datetime
 BUILD = datetime.datetime.now().strftime('%m%d-%H%M')
