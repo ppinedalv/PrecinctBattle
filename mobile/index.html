@@ -174,7 +174,7 @@ body.playing #buildTag{display:none}
   <div class="tb" id="tMute" data-key="KeyM" data-tap="1">🔊</div>
   <div class="tb" id="tPause" data-key="KeyP" data-tap="1">II</div>
 </div>
-<div id="buildTag">BUILD 1213-2203</div>
+<div id="buildTag">BUILD 1213-2213</div>
 <div id="rotate"><img src="icons/icon-180.png" alt=""><div>TURN YOUR PHONE SIDEWAYS</div></div>
 
 <div id="hud">
@@ -368,7 +368,7 @@ const BOSS_Z=-163,DC_Z=-192,DC_FRONT=-184;
 const DONUT_OLD={x0:13,x1:34,z0:-118,z1:-96};   /* donut shop moved to Andrea Mariano Ave / Billie St (user 2026-11-29); the layout pass still reserves the old lot so every house keeps its random look, then swaps (end of duskLayout) */
 const AUTO={x0:-41.5,x1:-13,z0:6,z1:26.5};   /* FULL SERVICE AUTO CARE: replaces the 2 corner houses at Andrea Mariano Ave / Maple Ave, SW corner (user 2026-11-29) */
 const BANK={x0:-54.5,x1:-13,z0:138,z1:165};
-const JUNK={x0:170.4,x1:196.8,z0:138.4,z1:165};   /* JUNK YARD: replaces the 2 corner houses at Willow St / East 15th St, SE corner (user 2026-12-13) */   /* GOLDEN ISLAND BANK + lot: replaces the 3 corner houses at Andrea Mariano Ave / East 15th St, NW corner (user 2026-11-29) */
+const JUNK={x0:170.4,x1:196.8,z0:138.4,z1:196.6};   /* JUNK YARD: replaces the 2 corner houses at Willow St / East 15th St, SE corner, then the 2 end houses + alley behind them (user 2026-12-13) */   /* GOLDEN ISLAND BANK + lot: replaces the 3 corner houses at Andrea Mariano Ave / East 15th St, NW corner (user 2026-11-29) */
 const LIQUOR={x0:12,x1:30,z0:6,z1:28},SMOKE={x0:-30,x1:-12,z0:30,z1:52};
 let dsd=777;const drand=()=>(dsd=(dsd*16807)%2147483647)/2147483647;const dr=(a,b)=>a+drand()*(b-a);
 const BIGTEX=!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);
@@ -550,11 +550,56 @@ function buildJunkYard(){const GR=0x737a82,SEAM=0x5c636b,TRIM=0xa4aab0,X0=170.6,
     for(let i=0;i<=n;i++){const t=i/n,x=ax+(bx-ax)*t,z=az+(bz-az)*t,h=2.25+fr()*.2,c=fr()<.15?0x7a5a3a:fr()<.2?0x5a3e27:0x6b4b30;tBox('matte',c,alongX?.46:.1,h,alongX?.1:.46,x,h/2,z,0,0,(fr()-.5)*.03);}
     for(const y of[.55,1.75])tBox('matte',0x4e3622,alongX?L:.12,.13,alongX?.12:L,(ax+bx)/2+(alongX?0:-.1),y,(az+bz)/2+(alongX?.1:0));
     addBlock((ax+bx)/2,(az+bz)/2,alongX?L:.35,alongX?.35:L,2.4);};
-  fence(188.8,Z0,196.6,Z0);fence(196.6,Z0,196.6,164.8);fence(170.6,164.8,196.6,164.8);fence(170.6,Z1,170.6,164.8);
+  fence(188.8,Z0,196.6,Z0);fence(196.6,Z0,196.6,196.4);fence(170.6,196.4,196.6,196.4);fence(170.6,Z1,170.6,196.4);
   for(const x of[180.75,188.8])tBox('matte',0x3e2c1c,.3,2.7,.3,x,1.35,Z0);   /* gate posts */
-  for(const [x,z,n] of[[195.6,159.4,5],[195.5,158.3,3],[171.7,163.7,4],[172.9,163.8,2]])for(let k=0;k<n;k++)tTire(x,.123+k*.247,z,true,k*.5);   /* tire stacks */
+  for(const [x,z,n] of[[195.6,159.4,5],[195.5,158.3,3],[171.6,193.8,4],[172.8,193.9,2]])for(let k=0;k<n;k++)tTire(x,.123+k*.247,z,true,k*.5);   /* tire stacks */
   for(const [x,z,c] of[[181.6,153.7,0x2a4a7a],[182.4,154.3,0x8a2a1c],[181.7,154.8,0x3a3d42]])tCyl('metal',c,.3,.9,x,.45,z);   /* oil drums */
-  tBox('matte',0x6b5a44,1.2,.14,1,186.5,.07,140.3);tBox('matte',0x6b5a44,1.2,.14,1,186.6,.21,140.4,.2);}   /* pallets by the gate */
+  tBox('matte',0x6b5a44,1.2,.14,1,186.5,.07,140.3);tBox('matte',0x6b5a44,1.2,.14,1,186.6,.21,140.4,.2);   /* pallets by the gate */
+  buildCrane();}
+/* MAGNET CRANE (user 2026-12-13, after the user's photos of a yellow tracked scrap handler and a crane electromagnet): tracked base, the cab,
+   counterweight and two-piece boom turn round, a steel magnet with a yellow yoke hangs from the stick on a cable and swings as it turns.
+   Mech within 5.5 of the magnet: pulled under it, lifted and held 5 s (no walking, jumping or firing) while the flame-thrower men burn it. */
+let CRANE=null;const _cw=new THREE.Vector3(),_cu=new THREE.Vector3(0,1,0);
+function buildCrane(){const CX=187,CZ=152,YL=0xe3ae16,DK=0x232426,ST=0xa8adb4,BH=0x1c1c1e,base=[],up=[],mg=[];
+  const bar=(arr,a,b,w,h,col)=>{const dy=b[1]-a[1],dz=b[2]-a[2],L=Math.hypot(dy,dz);arr.push({geo:UBOX,col,m:_pm((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,-Math.atan2(dy,dz),0,0).multiply(_ps(0,0,0,w,h,L))});};
+  for(const sx of[-1,1]){base.push({geo:UBOX,col:0x1a1b1c,m:_ps(sx*1.3,.5,0,.95,1,4.4)},{geo:UBOX,col:0x3a3c40,m:_ps(sx*1.3,.55,0,1.0,.45,3.2)});   /* tracks */
+    for(let k=0;k<9;k++)base.push({geo:UBOX,col:0x2e3033,m:_ps(sx*1.3,1.02,-1.9+k*.475,.99,.06,.3)});
+    for(const z of[-1.8,1.8])base.push({geo:UCYL,col:0x3a3c40,m:_pm(sx*1.3,.5,z,0,0,Math.PI/2).multiply(_ps(0,0,0,.85,1.02,.85))});}
+  base.push({geo:UBOX,col:DK,m:_ps(0,.75,0,1.7,.5,2.6)});
+  up.push({geo:UCYL,col:DK,m:_ps(0,.1,0,2.4,.2,2.4)},{geo:UBOX,col:YL,m:_ps(.15,.95,-.35,2.7,1.5,3.3)},{geo:UBOX,col:YL,m:_ps(.1,.85,-2.3,2.9,1.15,.95)},{geo:UBOX,col:0x111111,m:_ps(.1,.85,-2.79,2.6,.14,.02)},   /* deck, house, counterweight + stripe */
+    {geo:UBOX,col:0x2a2a2c,m:_ps(1.51,1.0,-1.1,.02,.6,1.2)},{geo:UCYL,col:0x2a2a2a,m:_ps(.9,2.0,-1.3,.12,.6,.12)},   /* engine grille, exhaust */
+    {geo:UBOX,col:0x2b4f86,m:_ps(-.8,2.15,.85,1.05,1.75,1.6)},{geo:UBOX,col:0x1c2a36,m:_ps(-.8,2.35,1.66,.85,1.2,.03)},{geo:UBOX,col:0x1c2a36,m:_ps(-1.33,2.3,.85,.03,1.1,1.3)},{geo:UBOX,col:YL,m:_ps(-.8,3.06,.85,1.15,.08,1.7)},   /* cab */
+    {geo:UBOX,col:YL,m:_ps(.35,1.55,1.1,.7,.6,.7)});
+  bar(up,[.35,1.5,1.0],[.35,6.8,2.5],.6,.75,YL);bar(up,[.35,6.8,2.5],[.35,11.4,3.9],.55,.7,YL);bar(up,[.35,11.4,3.9],[.35,10.5,5.9],.42,.5,YL);   /* boom + stick */
+  bar(up,[.35,1.3,1.9],[.35,3.4,2.5],.24,.24,BH);bar(up,[.35,3.4,2.5],[.35,5.4,3.0],.14,.14,ST);bar(up,[.35,8.4,2.7],[.35,10.6,3.2],.22,.22,BH);bar(up,[.35,10.6,3.2],[.35,12.0,3.85],.13,.13,ST);   /* rams */
+  {const H=[[.68,1.6,1.2],[.68,6.9,2.6],[.68,11.3,3.95],[.68,10.6,5.75]];for(let i=0;i<3;i++)bar(up,H[i],H[i+1],.07,.07,BH);}   /* hoses */
+  for(const [y,z] of[[11.4,3.9],[10.5,5.9],[6.8,2.5]])up.push({geo:UCYL,col:ST,m:_pm(.35,y,z,0,0,Math.PI/2).multiply(_ps(0,0,0,.22,.7,.22))});   /* pins */
+  mg.push({geo:UBOX,col:0xd28a12,m:_ps(0,-.3,0,.6,.55,.45)},{geo:UCYL,col:0x3a3c40,m:_ps(0,-.7,0,.18,.35,.18)},{geo:UBOX,col:0xd9a21b,m:_ps(0,-1.0,0,2.1,.32,.55)},   /* hook block, shackle, yoke */
+    {geo:UBOX,col:0xd9a21b,m:_ps(-.9,-1.4,0,.3,.8,.5)},{geo:UBOX,col:0xd9a21b,m:_ps(.9,-1.4,0,.3,.8,.5)},
+    {geo:cylG(1.5,1.5,.75,28),col:0x5b5f64,m:_pm(0,-2.15,0)},{geo:cylG(1.52,1.52,.12,28),col:0x777c83,m:_pm(0,-1.86,0)},{geo:cylG(1.25,1.25,.02,28),col:0x161718,m:_pm(0,-2.53,0)},{geo:cylG(1.1,1.1,.06,20),col:0x4a4e53,m:_pm(0,-1.75,0)});   /* magnet disc */
+  const M=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.55,metalness:.35}),mk=(it,x,y,z)=>{const m=new THREE.Mesh(mergeColored(it),M);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;m.userData.noAir=true;scene.add(m);return m;};
+  const bm=mk(base,CX,0,CZ);addBlock(CX,CZ,3.6,4.6,1.9);const blk=buildings[buildings.length-1];const upm=mk(up,CX,1.15,CZ),mag=mk(mg,CX,8,CZ+5.9);
+  const chain=new THREE.Mesh(UCYL,new THREE.MeshStandardMaterial({color:0x1e1f21,roughness:.6,metalness:.5}));chain.castShadow=true;chain.userData.noAir=true;scene.add(chain);
+  CRANE={base:bm,blk,cz:CZ,zdir:1,wait:0,up:upm,mag,chain,rot:Math.PI*.3,dir:1,flipT:rand(8,14),p:new THREE.Vector3(CX,0,CZ+5.9),v:new THREE.Vector3(),hold:null,cd:3,H:0,TIP:new THREE.Vector3(.35,10.5,5.9),LC:1.5};}
+function updateCrane(dt){const C=CRANE,P=player;if(!C)return;if(C.cd>0)C.cd-=dt;const caught=P.magT>0;
+  if(!caught){C.flipT-=dt;if(C.flipT<=0){C.flipT=rand(8,14);C.dir*=-1;}C.rot+=C.dir*.42*dt;   /* slews round, reverses now and then */
+    if(C.wait>0)C.wait-=dt;else{C.cz+=C.zdir*1.6*dt;if(C.cz>184){C.cz=184;C.zdir=-1;C.wait=2.5;}else if(C.cz<152){C.cz=152;C.zdir=1;C.wait=2.5;}   /* tracks drive it up and down the yard (user 2026-12-13) */
+      if(Math.random()<dt*5)puff(_c.set(187.9,4.3,C.cz-1.3),0x2a2826,.3,1.2,.9,0,2.2,0);}
+    C.base.position.z=C.up.position.z=C.cz;C.blk.z=C.cz;C.blk.z0=C.cz-2.3;C.blk.z1=C.cz+2.3;}
+  C.up.rotation.y=C.rot;C.up.updateMatrixWorld(true);const tip=_cw.copy(C.TIP).applyMatrix4(C.up.matrixWorld);
+  C.v.x+=(tip.x-C.p.x)*7*dt;C.v.z+=(tip.z-C.p.z)*7*dt;C.v.multiplyScalar(Math.exp(-dt*(caught?3:.9)));C.p.x+=C.v.x*dt;C.p.z+=C.v.z*dt;   /* magnet swings on its cable */
+  let ox=C.p.x-tip.x,oz=C.p.z-tip.z,o=Math.hypot(ox,oz);if(o>C.LC*.85){const k=C.LC*.85/o;ox*=k;oz*=k;C.p.x=tip.x+ox;C.p.z=tip.z+oz;o=C.LC*.85;}
+  const ay=tip.y-Math.sqrt(C.LC*C.LC-o*o),bot=ay-2.53;C.mag.position.set(C.p.x,ay,C.p.z);C.mag.rotation.set(Math.atan2(-oz,C.LC),C.mag.rotation.y+dt*.25,Math.atan2(ox,C.LC),'YXZ');
+  {_c.set((tip.x+C.p.x)/2,(tip.y+ay)/2,(tip.z+C.p.z)/2);C.chain.position.copy(_c);_th.set(tip.x-C.p.x,tip.y-ay,tip.z-C.p.z);const L=_th.length();C.chain.quaternion.setFromUnitVectors(_cu,_th.normalize());C.chain.scale.set(.14,L,.14);}
+  if(caught){if(!P.alive){P.magT=0;C.hold=null;C.cd=4;return;}
+    P.magT-=dt;C.ht+=dt;const k=Math.min(1,C.ht/.5),ty=Math.max(0,bot-C.H+.1);C.hold.set(lerp(C.x0,C.p.x,k),lerp(C.y0,ty,k),lerp(C.z0,C.p.z,k));   /* pulled up against the magnet */
+    if(Math.random()<dt*10)puff(_c.set(C.p.x+rand(-1.4,1.4),bot+rand(-.3,.2),C.p.z+rand(-1.4,1.4)),Math.random()<.5?0x9fdcff:0xeaf6ff,.15,.6,.25,rand(-2,2),rand(-1,1),rand(-2,2));   /* electric crackle */
+    if(P.magT<=0){P.magT=0;C.hold=null;C.cd=4;P.vy=0;feed('Magnet released you','b');}return;}
+  if(!P.alive||C.cd>0)return;const dx=C.p.x-P.pos.x,dz=C.p.z-P.pos.z,d=Math.hypot(dx,dz);
+  if(d<5.5&&P.pos.y<bot-1){if(d<1.3){P.magT=5;C.ht=0;C.x0=P.pos.x;C.y0=P.pos.y;C.z0=P.pos.z;C.hold=new THREE.Vector3().copy(P.pos);
+      if(!C.H){const bb=new THREE.Box3().setFromObject(P.rig.root);C.H=Math.min(8,Math.max(3,bb.max.y-P.pos.y));}
+      sfx('hit',_c.set(C.p.x,bot,C.p.z),2);camShake=Math.max(camShake,.35);feed('Caught by the junk yard magnet! 5 s','b');}
+    else{const sp=9*((1-d/5.5)*.8+.35);P.pos.x+=dx/d*sp*dt;P.pos.z+=dz/d*sp*dt;if(Math.random()<dt*6)puff(_c.set(C.p.x+rand(-1,1),bot,C.p.z+rand(-1,1)),0x9fdcff,.12,.5,.2,dx/d*-3,-2,dz/d*-3);}}}   /* magnetic pull */
 function buildAutoCare(){const BL=0x1f56c8,BLG=0x1747b0,RED=0xc8141e,FZ=14,BZ=19.8,H=5.4,BAYS=[[-35,'TIRES'],[-30,'OIL CHANGE'],[-25,'BRAKES']];
   /* main bay block: brick back, brick piers, header */
   brickBox(16,H,24-BZ,-30,H/2,(BZ+24)/2);addBlock(-30,19,16,10,H);
@@ -799,9 +844,11 @@ function duskLayout(){if(DL)return DL;const _dn=SPOTS.donut;SPOTS.donut=DONUT_OL
       DL.cars.push({x:-33.4+i*2.9+(br()-.5)*.7,z:z+(br()-.5)*.6,ry:ry+(br()-.5)*.3+(br()<.25?Math.PI:0),kind:r<.6?0:r<.85?1:2,col:CC[Math.floor(br()*CC.length)]});}}
   {const J=JUNK,inJ=(x,z)=>x>J.x0&&x<J.x1&&z>J.z0&&z<J.z1;   /* junk yard corner (user 2026-12-13): drop the 2 houses + drives, walks, trees; fences only flagged (their boards still use the town RNG) */
     DL.houses=DL.houses.filter(h=>!inJ(h.x,h.z));DL.drives=DL.drives.filter(d=>!inJ(d.x,(d.z0+d.z1)/2));DL.walks=DL.walks.filter(d=>!inJ(d.x,(d.z0+d.z1)/2));
-    DL.trees=DL.trees.filter(t=>!inJ(t.x,t.z));DL.dumpsters=DL.dumpsters.filter(b=>!inJ(b.x,b.z));for(const f of DL.fences)if(f.side?inJ(f.x,(f.z0+f.z1)/2):inJ((f.x0+f.x1)/2,f.z))f.junk=true;
+    DL.trees=DL.trees.filter(t=>!inJ(t.x,t.z));DL.dumpsters=DL.dumpsters.filter(b=>!inJ(b.x,b.z));for(const f of DL.fences)if(f.side?inJ(f.x,(f.z0+f.z1)/2):inJ((f.x0+f.x1)/2,f.z))f.junk=true;DL.alleys=DL.alleys.filter(a=>!(a.x0>=J.x0-1&&a.z>J.z0&&a.z<J.z1));   /* the yard takes the alley too */
     let js=2718;const jr=()=>(js=(js*16807)%2147483647)/2147483647,JC=[0x7a3b22,0x5a6a72,0x8a8a7a,0x3d4a3a,0x6b2a20,0x9a8a5a,0x2b3a55,0xa0a098,0x4a2a2a],ST=[.74,.85,.97];   /* crushed body heights: sedan, pickup, van */
-    for(const [x,z,ry,ks] of[[194.4,142.6,0,[2,0]],[194.4,148.4,0,[1]],[194.4,154.4,0,[2,0,0]],[192.6,162.4,Math.PI/2,[0,0]],[187.2,162.4,Math.PI/2,[2]],[181.6,162.4,Math.PI/2,[1,0]],[176.2,162.4,Math.PI/2,[0]],[188.3,154.6,-2.3,[0]],[176,156.4,-1.35,[2]],[185.5,148.2,-.5,[1]]]){
+    for(const [x,z,ry,ks] of[[194.4,142.6,0,[2,0]],[194.4,148.4,0,[1]],[194.4,154.4,0,[2,0,0]],[194.4,166,0,[0,0]],[194.4,172,0,[1,0]],[194.4,178,0,[2]],[194.4,184,0,[0,0,0]],[194.4,189.5,0,[1]],   /* east fence row */
+      [173.6,160.5,0,[0,0]],[173.6,166.5,0,[2,0]],[173.6,172.5,0,[1]],[173.6,178.5,0,[0,0,0]],[173.6,184.5,0,[2]],[173.6,190,0,[0]],[176,156.4,-1.35,[2]],   /* Willow St fence row */
+      [176.2,194.3,Math.PI/2,[0]],[181.6,194.3,Math.PI/2,[1,0]],[187.2,194.3,Math.PI/2,[2]],[192.6,194.3,Math.PI/2,[0,0]],[179,170,.4,[0]],[179.5,182,2.6,[1,0]]]   /* back row + a few loose ones; x 184-190 stays clear for the crane */){
       let y=0;const top=ks.reduce((a,k)=>a+ST[k],0)+.1;   /* smashed wrecks, some stacked 2-3 high */
       ks.forEach((k,i)=>{const up=i>0;DL.cars.push({x:x+(up?(jr()-.5)*.4:0),z:z+(up?(jr()-.5)*.4:0),y,ry:ry+(jr()-.5)*(up?.4:.1)+(jr()<.3?Math.PI:0),rx:(jr()-.5)*(up?.1:.04),rz:(jr()-.5)*(up?.12:.05),kind:k,col:JC[Math.floor(jr()*JC.length)],junk:true,bh:top});y+=ST[k];});}}
   {let cs=4646;const cr=()=>(cs=(cs*16807)%2147483647)/2147483647,CC=[0x8a1c1c,0x1d3a66,0xd8d8d2,0x1b1b1e,0x6b6f75,0x2e5a3a,0xb8862a,0x5b2a5e];   /* chapel parking lots, both sides (user 2026-11-29) */
@@ -2172,7 +2219,7 @@ function flamerGear(){if(_FGEAR)return _FGEAR;const it=[],hand=s=>{const S=_pm(s
   it.push({geo:UBOX,col:BK,m:_ps(wx,wy-.08,hr.z,.05,.16,.06)},{geo:UBOX,col:BK,m:_ps((hl.x+wx)/2,wy-.02,hl.z,Math.abs(wx-hl.x),.04,.04)},{geo:UCYL,col:BR,m:_pm(wx,wy+.07,wz1-.08,Math.PI/2).multiply(_ps(0,0,0,.03,.1,.03))});   /* grips, pilot light */
   const hp=[new THREE.Vector3(.06,.9,-.36),new THREE.Vector3(.2,.72,-.15),new THREE.Vector3(wx+.04,wy-.14,wz0-.1),new THREE.Vector3(wx,wy,wz0)];for(let i=0;i<3;i++)seg(hp[i],hp[i+1],.026,BK);   /* hose */
   _FNOZ=new THREE.Vector3(wx,wy+.02,wz1+.28);return (_FGEAR=mergeColored(it));}
-function spawnJunkMen(){[[184.2,143.5],[190,149.4],[181.5,158.6],[172.4,159.8]].forEach(([x,z],k)=>{const u=makeThug('flamer',x,z,0,k+1);u.hp=u.maxHp=30;u.face0=u.heading=Math.PI;u.cd=rand(.5,2);u.sprayT=0;u.tick=0;
+function spawnJunkMen(){[[184.2,143.5],[191.2,146.2],[181.5,158.6],[177.5,163.5]].forEach(([x,z],k)=>{const u=makeThug('flamer',x,z,0,k+1);u.hp=u.maxHp=30;u.face0=u.heading=Math.PI;u.cd=rand(.5,2);u.sprayT=0;u.tick=0;
   u.mesh.children[0].geometry=u.G.bodyPush;const gm=new THREE.Mesh(flamerGear(),THUG_MAT);gm.castShadow=true;u.mesh.add(gm);});}   /* arms forward holding the wand */
 const JETS=[];let jetI=0;const _jn=new THREE.Vector3(),_jd=new THREE.Vector3();
 function jetPool(){if(JETS.length)return;for(let i=0;i<150;i++){const s=new THREE.Sprite(FLAME_SPR);s.visible=false;s.userData.noAir=true;scene.add(s);JETS.push({s,p:new THREE.Vector3(),v:new THREE.Vector3(),life:0,max:1});}}
@@ -2185,14 +2232,16 @@ function flamerUpdate(u,P,dt,dx,dz,d){const J=JUNK,aggro=P.alive&&u.los&&d<32;le
   if(u.sprayT>0){u.sprayT-=dt;jetPool();u.mesh.updateMatrixWorld(true);u.mesh.localToWorld(_jn.copy(_FNOZ));
     const hx=Math.sin(u.heading),hz=Math.cos(u.heading),ty=P.pos.y+1.6;_jd.set(hx,clamp((ty-_jn.y)/Math.max(d,2),-.25,.35),hz).normalize();
     for(let n=Math.ceil(dt*75);n>0;n--){const j=JETS[jetI=(jetI+1)%JETS.length];j.p.copy(_jn).addScaledVector(_jd,rand(0,.4));const sp=rand(21,25);
-      j.v.copy(_jd).multiplyScalar(sp).add(_c.set(rand(-1,1),rand(-.4,1),rand(-1,1)));j.life=j.max=FJ_REACH/sp*rand(.85,1.05);j.s.visible=true;}
-    u.tick-=dt;if(u.tick<=0){u.tick=.2;const ang=Math.abs(Math.atan2(Math.sin(Math.atan2(dx,dz)-u.heading),Math.cos(Math.atan2(dx,dz)-u.heading)));
-      if(P.alive&&u.los&&d<FJ_REACH+P.r&&ang<Math.atan2(P.r+.8,Math.max(d,1))+.1&&P.pos.y-u.pos.y<5){damage(P,(7+DIFF.level*.6)*.2,RED,false,false);P.smokeT=Math.max(P.smokeT||0,2.5);}}   /* burning: ~8-13 a second */
-    if(u.sprayT<=0)u.cd=rand(1.8,2.8);return;}
+      j.v.copy(_jd).multiplyScalar(sp).add(_c.set(rand(-1,1),rand(-.4,1),rand(-1,1)));j.life=j.max=FJ_REACH/sp*rand(.85,1.05);j.s.visible=true;j.u=u;}
+    {const ang=Math.abs(Math.atan2(Math.sin(Math.atan2(dx,dz)-u.heading),Math.cos(Math.atan2(dx,dz)-u.heading)));
+      if(P.alive&&u.los&&d<FJ_REACH+P.r&&ang<Math.atan2(P.r+1.2,Math.max(d,1))+.15)u.sprayT=Math.max(u.sprayT,.4);}   /* keeps the trigger down while the stream is on the mech (user 2026-12-13) */
+    if(u.sprayT<=0)u.cd=rand(1.2,2);return;}
   u.cd-=dt;if(aggro&&d<FJ_REACH&&u.cd<=0&&Math.abs(df)<.35){u.sprayT=rand(1.5,2.1);u.tick=0;fireWhoosh(u.pos);}}
 function updateJets(dt){for(const j of JETS){if(j.life<=0)continue;j.life-=dt;j.v.y+=2.2*dt;j.v.multiplyScalar(Math.max(0,1-dt*.6));j.p.addScaledVector(j.v,dt);
     if(j.life<=0||insideBuilding(j.p)){j.life=0;j.s.visible=false;if(Math.random()<.12)spawnFlame(j.p.x,0,j.p.z,rand(.6,1));if(Math.random()<.08)puff(_c.copy(j.p),0x231d19,.8,2.2,rand(.8,1.3),rand(-.4,.4),rand(1.5,3),rand(-.4,.4));continue;}
-    const k=1-j.life/j.max,sz=.3+k*2.1;j.s.position.copy(j.p);j.s.scale.set(sz*rand(.85,1.15),sz*rand(.75,1.1),1);}}
+    const k=1-j.life/j.max,sz=.3+k*2.1;j.s.position.copy(j.p);j.s.scale.set(sz*rand(.85,1.15),sz*rand(.75,1.1),1);
+    const P=player;if(P.alive&&j.u&&j.u.alive&&j.p.y>P.pos.y-.3&&j.p.y<P.pos.y+2*P.hy&&Math.hypot(j.p.x-P.pos.x,j.p.z-P.pos.z)<P.r+.5){j.u.burnHit=true;if(Math.random()<.25){j.life=0;j.s.visible=false;puff(_c.copy(j.p),0xffa040,.4,1.4,.25,rand(-2,2),rand(1,3),rand(-2,2));}}}   /* flame touching the mech */
+  for(const u of THUGS){if(u.role!=='flamer')continue;if(u.burnHit){u.burnHit=false;u.jt=(u.jt||0)-dt;if(u.jt<=0){u.jt+=.2;damage(player,(7+DIFF.level*.6)*.2,RED,false,false);player.smokeT=Math.max(player.smokeT||0,2.5);}}else u.jt=0;}}   /* burns as long as any of his flame is on the mech: ~8-13 a second per man */
 function rollTire(u,P){const RG=rollGeo(),R=.47,root=new THREE.Group(),spin=new THREE.Group(),tm=new THREE.Mesh(RG.g,RG.mat);tm.rotation.z=Math.PI/2;tm.scale.set(1.35,1,1.35);tm.castShadow=true;spin.add(tm);root.add(spin);
   const fl=[];for(let i=0;i<6;i++){const f=new THREE.Sprite(FLAME_SPR);f.center.set(.5,.05);const a=i/6*Math.PI*2;f.position.set((i%2-.5)*.25,Math.max(-.1,Math.sin(a)*.42),Math.cos(a)*.42);root.add(f);fl.push(f);}   /* flames wrapped round the tire */
   const fw=new THREE.Vector3(Math.sin(u.heading),0,Math.cos(u.heading)),pos=new THREE.Vector3(u.pos.x+fw.x*1.1,R,u.pos.z+fw.z*1.1);
@@ -2397,7 +2446,7 @@ function updateThugs(dt,t){const P=player;
   if(P.smokeT>0){P.smokeT-=dt;if(!P.alive)P.smokeT=0;const k=Math.min(1,P.smokeT/1.5);   /* Molotov hit: smoke pours off the mech and trails behind it */
     for(let n=0;n<3;n++)if(Math.random()<dt*14*(.4+.6*k)){const c=[0x1c1c1e,0x2a2a2d,0x3a3a3e][Math.floor(Math.random()*3)];
       dustP(P.pos.x+rand(-1.1,1.1),P.pos.y+P.hy+rand(-.6,1.4),P.pos.z+rand(-1.1,1.1),{color:c,life:rand(1.6,2.6),a:rand(.8,1.4),b:rand(3.5,6),drag:.6,rot:rand(-.6,.6),alpha:.2+.45*k,vx:rand(-.4,.4),vy:rand(1.5,3),vz:rand(-.4,.4)});}
-    if(P.smokeT>3.5&&Math.random()<.3)puff(_c.set(P.pos.x+rand(-1,1),P.pos.y+P.hy+rand(-.5,1),P.pos.z+rand(-1,1)),Math.random()<.5?0xff6a1a:0xffb040,rand(.3,.6),rand(1,2),rand(.3,.5),0,rand(1,3),0);}updateCorpses(dt);updateFlames(dt);updateJets(dt);updateBlast(dt);
+    if(P.smokeT>3.5&&Math.random()<.3)puff(_c.set(P.pos.x+rand(-1,1),P.pos.y+P.hy+rand(-.5,1),P.pos.z+rand(-1,1)),Math.random()<.5?0xff6a1a:0xffb040,rand(.3,.6),rand(1,2),rand(.3,.5),0,rand(1,3),0);}updateCorpses(dt);updateFlames(dt);updateJets(dt);updateCrane(dt);updateBlast(dt);
   if(BOSS&&BOSS.alive&&P.alive){DUSK_DYN.thugT=(DUSK_DYN.thugT??3)-dt;if(DUSK_DYN.thugT<=0){DUSK_DYN.thugT=lerp(9,2.2,(DIFF.level-1)/9);if(THUGS.filter(u=>u.alive&&u.role!=='guard'&&u.role!=='biker'&&u.role!=='bouncer'&&u.role!=='lady'&&u.role!=='mechanic'&&u.role!=='flamer').length<thugCap())spawnThug();}}
   for(let i=THUGS.length-1;i>=0;i--){const u=THUGS[i];if(!u.alive){THUGS.splice(i,1);continue;}
     if(u.frozen>0){u.frozen-=dt;continue;}
@@ -6091,12 +6140,12 @@ function updatePlayer(dt,t){
   P.mode=lerp(P.mode,P.modeTarget,clamp(dt*4,0,1));
   yaw+=((keys.ArrowLeft?1:0)-(keys.ArrowRight?1:0))*2.3*dt-TOUCH.ax*2.8*dt;   /* only the AIM joystick turns the view */
   pitch=clamp(pitch+((keys.ArrowDown?1:0)-(keys.ArrowUp?1:0))*1.1*dt+TOUCH.ay*1.2*dt,-.7118,.65);
-  const fireGun=mouseL||keys.KeyJ,fireCan=mouseR||keys.KeyK,fireMis=keys.KeyE||keys.KeyL;
+  const frz=P.magT>0,fireGun=!frz&&(mouseL||keys.KeyJ),fireCan=!frz&&(mouseR||keys.KeyK),fireMis=!frz&&(keys.KeyE||keys.KeyL);   /* held by the junk yard magnet: no firing */
   const aimAt=lockTarget&&lockTarget.alive?center(lockTarget,V()):aimPoint;
   const hover=P.mode>.5;
   const f=_t.set(Math.sin(yaw),0,Math.cos(yaw)),r=_t2.set(-Math.cos(yaw),0,Math.sin(yaw));
   _m.set(0,0,0).addScaledVector(f,(keys.KeyW?1:0)-(keys.KeyS?1:0)+TOUCH.my).addScaledVector(r,(keys.KeyD?1:0)-(keys.KeyA?1:0)+TOUCH.mx);
-  if(_m.lengthSq()>1)_m.normalize();
+  if(_m.lengthSq()>1)_m.normalize();if(P.magT>0)_m.set(0,0,0);
   let speed=hover?21:11;const shift=keys.ShiftLeft||keys.ShiftRight;P.boosting=false;P.running=false;
   if(shift&&hover&&P.energy>1){speed=40;P.energy-=30*dt;P.boosting=true;
     for(const sd of[-1,1])puff(_c.copy(P.pos).setY(P.pos.y+1.6).addScaledVector(f,-2.4).addScaledVector(r,sd*.9),0x89cff0,.7,2.6,.35);}
@@ -6122,6 +6171,7 @@ function updatePlayer(dt,t){
   P.hy=lerp(3.0,1.6,P.mode);
   const sp=Math.hypot(P.vel.x,P.vel.z),fwdDot=P.vel.x*Math.sin(yaw)+P.vel.z*Math.cos(yaw);P.phase+=(fwdDot<-.5?-1:1)*sp*dt*.85;
   {const side=P.vel.x*Math.cos(yaw)-P.vel.z*Math.sin(yaw),tgt=sp>1.2?clamp(side/sp,-1,1):0;P.rig.strafe=lerp(P.rig.strafe||0,tgt,clamp(dt*8,0,1));}
+  if(P.magT>0&&CRANE&&CRANE.hold){P.pos.copy(CRANE.hold);P.vel.set(0,0,0);P.vy=0;P.onGround=false;}   /* stuck to the magnet */
   P.rig.root.position.copy(P.pos);P.rig.root.rotation.y=yaw+faceOff;   /* hover strafe swing removed (user 2026-11-23): body stays square to the aim */
   P.aimTilt=lerp(P.aimTilt||0,Math.min(0,pitch)*.55,clamp(dt*8,0,1));   /* upper body tilts up with the aim (user 2026-11-24); aim limit now ~41 deg up (was ~26) */
   P.rig.torso.rotation.x=lerp(0,.12,P.mode)+clamp(Math.hypot(P.vel.x,P.vel.z)*.004,0,.1)*P.mode+P.aimTilt;
@@ -6851,7 +6901,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll
 document.addEventListener('gesturestart',e=>e.preventDefault());
 window.__pb={get player(){return player},get yaw(){return yaw},get pitch(){return pitch},get keys(){return keys},get started(){return started},get over(){return over},hit:a=>damage(player,a,RED,false,true),get paused(){return paused},get scene(){return scene},get pool(){return HEAD_POOL}};   // read-only test hook
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
-function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1213-2203'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
+function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1213-2213'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});checkUpdate();
 }
 </script>
