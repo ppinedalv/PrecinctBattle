@@ -521,6 +521,7 @@ function buildCrane(){const CX=187,CZ=152,YL=0xe3ae16,DK=0x232426,ST=0xc2c7ce,BH
   const M=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.35}),mk=(it,par,x,y,z)=>{const m=new THREE.Mesh(mergeColored(it),M);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;m.userData.noAir=true;par.add(m);return m;};
   const bmesh=mk(base,scene,CX,0,CZ);addBlock(CX,CZ,3.6,4.6,1.9);const blk=buildings[buildings.length-1];const upm=mk(up,scene,CX,1.15,CZ);
   const bp=new THREE.Object3D();bp.position.set(.35,1.6,1.0);upm.add(bp);mk(bm,bp,0,0,0);const sp=new THREE.Object3D();sp.position.set(0,0,CR_LB);bp.add(sp);mk(sk,sp,0,0,0);const mag=mk(mg,scene,CX,8,CZ+8);mag.material=M.clone();mag.material.map=magRustTex();mag.material.roughness=.85;mag.material.metalness=.3;   /* rusty magnet (user 2026-12-13, like the ramming truck) */
+  M.map=magRustTex();M.roughness=.7;for(const o of[bmesh,upm,bp.children[0],sp.children[0]])craneUV(o.geometry,.3);   /* rust over the whole crane body too (user 2026-12-13), box-mapped so it is not stretched along the boom */
   {const b=new THREE.Mesh(new THREE.SphereGeometry(.13,10,8),new THREE.MeshBasicMaterial({color:0xffa020}));b.position.set(-.8,3.22,.85);upm.add(b);}   /* amber beacon */
   const cm=(col,rough,met)=>{const m=new THREE.Mesh(UCYL,new THREE.MeshStandardMaterial({color:col,roughness:rough,metalness:met}));m.castShadow=true;m.userData.noAir=true;scene.add(m);return m;};
   const rams=[[-.32,'B'],[.32,'B'],[0,'S']].map(([x,k])=>({x,k,barrel:cm(0x1c1c1e,.45,.4),rod:cm(0xe4e8ee,.15,.95)}));const chains=[0,1,2,3].map(()=>cm(0x2a2b2d,.6,.6)),link=cm(0x2a2b2d,.6,.6);for(const c of[...chains,link])c.castShadow=false;
@@ -546,6 +547,8 @@ function craneDown(){const C=CRANE;if(!C||C.dead)return;C.dead=true;C.tag.sp.vis
   for(const o of[C.base,C.up,C.mag,C.link,...C.chains,...C.rams.flatMap(r=>[r.barrel||r[0],r.rod||r[1]])])if(o&&o.isObject3D)scene.remove(o);
   C.blk.h=0;C.blk.x0=C.blk.x1=C.blk.z0=C.blk.z1=-9999;}   /* collision gone */
 /* rust for the crane magnet: same brown flake-cluster patches + streaks as the ramming truck's texture, on a white base so the steel/yellow vertex colours still show */
+function craneUV(g,k){const P=g.attributes.position,N=g.attributes.normal,U=g.attributes.uv;for(let i=0;i<P.count;i++){const ax=Math.abs(N.getX(i)),ay=Math.abs(N.getY(i)),az=Math.abs(N.getZ(i)),x=P.getX(i),y=P.getY(i),z=P.getZ(i);
+  if(ay>=ax&&ay>=az)U.setXY(i,x*k,z*k);else if(ax>=az)U.setXY(i,z*k,y*k);else U.setXY(i,x*k,y*k);}U.needsUpdate=true;}   /* box-projected uv, k = texture repeats per unit (rust streaks run downward) */
 function magRustTex(){const S=256,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');let sd=919;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;
   g.fillStyle='#fff';g.fillRect(0,0,S,S);for(let i=0;i<90;i++){g.fillStyle=`rgba(${150+r()*60|0},${140+r()*50|0},${120+r()*40|0},.25)`;g.beginPath();g.ellipse(r()*S,r()*S,3+r()*14,2+r()*8,r()*3,0,7);g.fill();}   /* grime */
   const rust=(x,y,R,a)=>{const rg=g.createRadialGradient(x,y,0,x,y,R);rg.addColorStop(0,`rgba(120,70,35,${.55*a})`);rg.addColorStop(1,'rgba(120,70,35,0)');g.fillStyle=rg;g.beginPath();g.ellipse(x,y,R,R*.7,r()*3,0,7);g.fill();
