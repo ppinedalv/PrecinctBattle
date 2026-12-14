@@ -174,7 +174,7 @@ body.playing #buildTag{display:none}
   <div class="tb" id="tMute" data-key="KeyM" data-tap="1">🔊</div>
   <div class="tb" id="tPause" data-key="KeyP" data-tap="1">II</div>
 </div>
-<div id="buildTag">BUILD 1213-2339</div>
+<div id="buildTag">BUILD 1213-2345</div>
 <div id="rotate"><img src="icons/icon-180.png" alt=""><div>TURN YOUR PHONE SIDEWAYS</div></div>
 
 <div id="hud">
@@ -5987,10 +5987,16 @@ addEventListener('keydown',e=>{if(isShiftKey(e)){if(!e.repeat){shiftOn=!shiftOn;
   if(!GUEST&&e.code==='KeyP'&&started&&!over){paused=!paused;$('pause').style.display=paused?'flex':'none';$('musicCtl').style.display=paused?'flex':'none';if(paused)document.exitPointerLock();}
   if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();});
 addEventListener('keyup',e=>{if(isShiftKey(e))return;keys[e.code]=false;if(GUEST)guestKey(e,false);});
-canvas.addEventListener('mousedown',e=>{if(!locked&&started&&!over&&!DEMO){lockPointer();return;}});   /* trackpad/mouse only turns the view (user 2026-12-06): clicks and taps never fire; J = rotary gun, K = cannon */
+canvas.addEventListener('mousedown',e=>{if(!locked&&started&&!over&&!DEMO){_lkT=performance.now();lockPointer();return;}});   /* trackpad/mouse only turns the view (user 2026-12-06): clicks and taps never fire; J = rotary gun, K = cannon */
 addEventListener('mouseup',e=>{if(e.button===0)mouseL=false;if(e.button===2)mouseR=false;});
 addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('mousemove',e=>{if(!locked)return;yaw-=e.movementX*.0022;pitch=clamp(pitch+e.movementY*.0022,-.7118,.65);});
+/* mouse look without the lock (user 2026-12-13, level 5: "can't change view from my track pad/mouse"): when the browser refuses or drops the pointer
+   lock (Esc pressed less than ~1 s before, page not focused, Safari), the game kept running but ignored the mouse. Now the mouse/trackpad still turns
+   the view over the game (until the cursor reaches the screen edge), and any key press or click asks for the lock again. Real mouse only (not iPhone taps). */
+let _lkT=0;function relock(){if(locked||!started||over||paused||DEMO||GUEST)return;const t=performance.now();if(t-_lkT<1200)return;_lkT=t;lockPointer();}
+canvas.addEventListener('pointermove',e=>{if(locked||e.pointerType!=='mouse'||!started||over||paused||GUEST)return;yaw-=e.movementX*.0022;pitch=clamp(pitch+e.movementY*.0022,-.7118,.65);});
+addEventListener('keydown',e=>{if(e.code!=='Escape'&&e.code!=='KeyP')relock();});
 document.addEventListener('pointerlockchange',()=>{if(GUEST)return;locked=document.pointerLockElement===canvas;
   if(!locked&&started&&!over){paused=true;mouseL=mouseR=false;shiftOff();$('pause').style.display='flex';$('musicCtl').style.display='flex';}
   if(locked){paused=false;$('pause').style.display='none';$('musicCtl').style.display='none';}});
@@ -6995,7 +7001,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll
 document.addEventListener('gesturestart',e=>e.preventDefault());
 window.__pb={get player(){return player},get yaw(){return yaw},get pitch(){return pitch},get keys(){return keys},get started(){return started},get over(){return over},hit:a=>damage(player,a,RED,false,true),get paused(){return paused},get scene(){return scene},get pool(){return HEAD_POOL}};   // read-only test hook
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
-function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1213-2339'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
+function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1213-2345'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});checkUpdate();
 }
 
