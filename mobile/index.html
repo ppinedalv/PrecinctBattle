@@ -174,7 +174,7 @@ body.playing #buildTag{display:none}
   <div class="tb" id="tMute" data-key="KeyM" data-tap="1">🔊</div>
   <div class="tb" id="tPause" data-key="KeyP" data-tap="1">II</div>
 </div>
-<div id="buildTag">BUILD 1213-2259</div>
+<div id="buildTag">BUILD 1213-2331</div>
 <div id="rotate"><img src="icons/icon-180.png" alt=""><div>TURN YOUR PHONE SIDEWAYS</div></div>
 
 <div id="hud">
@@ -573,6 +573,7 @@ function buildJunkWrecks(){const L=duskLayout(),W=L.junk||[];if(!W.length)return
 /* MAGNET CRANE (user 2026-12-13, after the user's photos of a yellow tracked scrap handler and a crane electromagnet): tracked base, the cab,
    counterweight and two-piece boom turn round, a steel magnet with a yellow yoke hangs from the stick on a cable and swings as it turns.
    Mech within 5.5 of the magnet: pulled under it, lifted and held 5 s (no walking, jumping or firing) while the flame-thrower men burn it. */
+const _mtb=new THREE.Box3(),_mtv=new THREE.Box3();function magTop(root){root.updateMatrixWorld(true);_mtv.makeEmpty();root.traverseVisible(o=>{if(!o.isMesh||!o.geometry)return;const m=o.material;if(m&&(m.blending===THREE.AdditiveBlending||(m.transparent&&m.opacity<.5)))return;o.geometry.boundingBox||o.geometry.computeBoundingBox();_mtb.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);_mtv.union(_mtb);});return _mtv.isEmpty()?root.position.y+5:_mtv.max.y;}   /* top of the mech's visible solid parts */
 let CRANE=null;const _cw=new THREE.Vector3(),_cu=new THREE.Vector3(0,1,0),_ca=new THREE.Vector3(),_cb=new THREE.Vector3();
 /* articulated arm (user 2026-12-13, after the user's model photo): boom pivots at the deck, stick pivots at the boom end, both driven by
    working hydraulic rams (black barrel + chrome rod that slide as the arm moves); magnet hangs from the stick tip on 4 chains */
@@ -668,7 +669,7 @@ function updateCrane(dt){const C=CRANE,P=player;if(!C)return;if(C.dead)return;if
   if(!P.alive||C.cd>0)return;const J=JUNK;if(P.pos.x<J.x0||P.pos.x>J.x1||P.pos.z<J.z0||P.pos.z>J.z1)return;   /* only inside the yard */
   const dx=C.p.x-P.pos.x,dz=C.p.z-P.pos.z,d=Math.hypot(dx,dz);
   if(d<5.5&&P.pos.y<bot-1){if(d<1.3){P.magT=5;C.ht=0;C.x0=P.pos.x;C.y0=P.pos.y;C.z0=P.pos.z;C.hold=new THREE.Vector3().copy(P.pos);
-      if(!C.H){const bb=new THREE.Box3().setFromObject(P.rig.root);C.H=Math.min(8,Math.max(3,bb.max.y-P.pos.y));}
+      C.H=Math.min(8,Math.max(3,magTop(P.rig.root)-P.pos.y));   /* visible roof only, measured on every grab (hidden parts and glows made a gap, user 2026-12-13) */
       magClank(_c.set(C.p.x,bot,C.p.z));camShake=Math.max(camShake,.35);feed('Caught by the junk yard magnet! 5 s','b');}
     else{const sp=9*((1-d/5.5)*.8+.35);P.pos.x+=dx/d*sp*dt;P.pos.z+=dz/d*sp*dt;if(Math.random()<dt*6)puff(_c.set(C.p.x+rand(-1,1),bot,C.p.z+rand(-1,1)),0x9fdcff,.12,.5,.2,dx/d*-3,-2,dz/d*-3);}}}   /* magnetic pull */
 function buildAutoCare(){const BL=0x1f56c8,BLG=0x1747b0,RED=0xc8141e,FZ=14,BZ=19.8,H=5.4,BAYS=[[-35,'TIRES'],[-30,'OIL CHANGE'],[-25,'BRAKES']];
@@ -4787,7 +4788,19 @@ function bakeMech(rig,key){const keep=new Set(),walk=(v,d)=>{if(!v||d>5)return;i
   for(let pass=0;pass<8;pass++){let changed=false;const gs=[];rig.root.traverse(o=>{if(o.isGroup&&o!==rig.root&&!keep.has(o)&&o.parent&&!hasKeep(o))gs.push(o);});
     for(const g of gs){if(!g.parent)continue;const par=g.parent;g.updateMatrix();for(const c of[...g.children]){c.updateMatrix();c.matrix.premultiply(g.matrix);c.matrix.decompose(c.position,c.quaternion,c.scale);par.add(c);}par.remove(g);changed=true;}
     if(!changed)break;}
-  bakeStatic(rig.root,key);return rig;}   /* lag fix 2026-11-26: ~500 mech parts -> merged per sub-group + material */
+  dedupeMats(rig);bakeStatic(rig.root,key);return rig;}   /* lag fix 2026-11-26: ~500 mech parts -> merged per sub-group + material */
+/* iPhone lag fix (user 2026-12-13): the mech had 116 material copies but only 50 different looks, so parts that look the same could not merge.
+   Identical opaque materials are made one shared material (looks unchanged); any material the game reaches through the rig (siren lenses,
+   flame, exhaust, ground glow) or that is transparent, a shader, or has its own hooks keeps its own copy. 203 -> 150 mech parts. */
+function matSig(m){const out=[m.type];for(const k of Object.keys(m).sort()){if(k==='uuid'||k==='id'||k==='name'||k==='version'||k[0]==='_')continue;const v=m[k];
+    if(v===null||v===undefined||typeof v==='number'||typeof v==='boolean'||typeof v==='string')out.push(k+'='+v);else if(v.isColor)out.push(k+'#'+v.getHexString());else if(v.isTexture)out.push(k+'@'+v.uuid);
+    else if(v.isVector2||v.isVector3||v.isEuler)out.push(k+'='+v.toArray().join(','));else if(typeof v==='function')return null;else if(k==='userData'){if(Object.keys(v).length)return null;}else return null;}
+  return out.join('|');}
+function dedupeMats(rig){const prot=new Set(),walk=(v,d)=>{if(!v||d>5)return;if(v.isMaterial){prot.add(v);return;}if(v.isObject3D){if(v.material)prot.add(v.material);return;}if(Array.isArray(v)){for(const x of v)walk(x,d+1);return;}if(typeof v==='object')for(const k in v)walk(v[k],d+1);};
+  for(const k in rig)if(k!=='root')walk(rig[k],1);
+  const canon=new Map();rig.root.traverse(o=>{if(!o.isMesh||o.userData.ownMat||Array.isArray(o.material))return;const m=o.material;
+    if(prot.has(m)||m.transparent||m.isShaderMaterial||m.blending!==THREE.NormalBlending||m.onBeforeCompile!==THREE.Material.prototype.onBeforeCompile)return;
+    const sg=matSig(m);if(!sg)return;const c=canon.get(sg);if(!c)canon.set(sg,m);else if(c!==m)o.material=c;});}
 function bakeStatic(root,key){const groups=[];root.traverse(o=>{if(o.isGroup)groups.push(o);});
   groups.forEach((grp,gi)=>{const byMat=new Map();
     for(const c of grp.children)if(c.isMesh&&!c.children.length&&!Array.isArray(c.material)&&!c.userData.ownMat){if(!byMat.has(c.material))byMat.set(c.material,[]);byMat.get(c.material).push(c);}
@@ -6979,7 +6992,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll
 document.addEventListener('gesturestart',e=>e.preventDefault());
 window.__pb={get player(){return player},get yaw(){return yaw},get pitch(){return pitch},get keys(){return keys},get started(){return started},get over(){return over},hit:a=>damage(player,a,RED,false,true),get paused(){return paused},get scene(){return scene},get pool(){return HEAD_POOL}};   // read-only test hook
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
-function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1213-2259'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
+function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1213-2331'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});checkUpdate();
 }
 </script>
