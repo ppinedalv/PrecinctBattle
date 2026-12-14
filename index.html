@@ -509,7 +509,9 @@ function buildCrane(){const CX=187,CZ=152,YL=0xe3ae16,DK=0x232426,ST=0xc2c7ce,BH
   {const b=new THREE.Mesh(new THREE.SphereGeometry(.13,10,8),new THREE.MeshBasicMaterial({color:0xffa020}));b.position.set(-.8,3.22,.85);upm.add(b);}   /* amber beacon */
   const cm=(col,rough,met)=>{const m=new THREE.Mesh(UCYL,new THREE.MeshStandardMaterial({color:col,roughness:rough,metalness:met}));m.castShadow=true;m.userData.noAir=true;scene.add(m);return m;};
   const rams=[[-.32,'B'],[.32,'B'],[0,'S']].map(([x,k])=>({x,k,barrel:cm(0x1c1c1e,.45,.4),rod:cm(0xe4e8ee,.15,.95)}));const chains=[0,1,2,3].map(()=>cm(0x2a2b2d,.6,.6)),link=cm(0x2a2b2d,.6,.6);
-  CRANE={base:bmesh,blk,cz:CZ,zdir:1,wait:0,up:upm,bp,sp,mag,rams,chains,link,rot:Math.PI*.3,dir:1,flipT:rand(5,9),a:1.15,b:-.15,t:rand(0,10),p:new THREE.Vector3(CX,0,CZ+8),v:new THREE.Vector3(),hold:null,cd:3,H:0,LC:1.0};}
+  const ent={kind:'crane',team:RED,pos:new THREE.Vector3(CX,0,CZ),vel:new THREE.Vector3(),hp:500,maxHp:500,r:3.3,hy:2.6,alive:true};   /* shootable (user 2026-12-13); joins ents in spawnJunkMen (ents does not exist yet while the town is built) */
+  const tag=makeHealthTag(.13,.037);tag.sp.position.set(CX,15,CZ);scene.add(tag.sp);
+  CRANE={ent,tag,M,base:bmesh,blk,cz:CZ,zdir:1,wait:0,up:upm,bp,sp,mag,rams,chains,link,rot:Math.PI*.3,dir:1,flipT:rand(5,9),a:1.15,b:-.15,t:rand(0,10),p:new THREE.Vector3(CX,0,CZ+8),v:new THREE.Vector3(),hold:null,cd:3,H:0,LC:1.0};}
 /* magnet sounds (user 2026-12-13), made in code: heavy metal clank when it grabs the mech, electric hum while it holds it */
 function magClank(pos){if(muted||!actx||!noise)return;const v=_sv(pos);if(v<.03)return;const t=actx.currentTime+.01;
   const n=actx.createBufferSource();n.buffer=noise;const bp=actx.createBiquadFilter();bp.type='bandpass';bp.frequency.value=1800;bp.Q.value=1.2;const g=actx.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.9*v,t+.004);g.gain.exponentialRampToValueAtTime(.0005,t+.22);
@@ -522,9 +524,30 @@ function magHum(on,pos,dt){if(!actx)return;if(!MAGHUM.g){if(!on)return;const g=a
     for(const [f,ty,a] of[[60,'sawtooth',.5],[120,'sine',.6],[180,'square',.12],[240,'sine',.2]]){const o=actx.createOscillator();o.type=ty;o.frequency.value=f;const og=actx.createGain();og.gain.value=a;o.connect(og).connect(g);o.start();}
     const lfo=actx.createOscillator();lfo.frequency.value=7;const lg=actx.createGain();lg.gain.value=.12;lfo.connect(lg).connect(g.gain);lfo.start();MAGHUM.g=g;}
   const want=on&&!muted?.32*Math.max(.25,_sv(pos)):0;MAGHUM.g.gain.setTargetAtTime(want,actx.currentTime,on?.05:.15);}   /* electric 60 Hz hum with a slight throb */
+/* crane destroyed (user 2026-12-13): chain of blasts, drops the mech, boom crashes down, charred, burns with black smoke */
+function craneDown(){const C=CRANE;if(!C||C.dead!==undefined)return;C.dead=0;C.tag.sp.visible=false;magHum(false,C.mag.position,0);
+  if(player.magT>0){player.magT=0;C.hold=null;player.vy=0;}
+  camShake=Math.max(camShake,.7);feed('Magnet crane destroyed!','b');const x=187,z=C.cz;
+  for(let i=0;i<8;i++)setTimeout(()=>{explosion(_t2.set(x+rand(-2.5,2.5),rand(1,7),z+rand(-3,3)),rand(4,7.5));camShake=Math.max(camShake,.4);},i*170);
+  setTimeout(()=>{fireballBurst(x,3,z);for(let i=0;i<18;i++)spawnFlame(x+rand(-3,3),0,z+rand(-3.5,3.5),rand(1.2,2.4));},350);
+  C.a0=C.a;C.b0=C.b;C.tilt=rand(-.12,.12);}
+function craneWreck(C,dt){const k=Math.min(1,(C.dead+=dt)/1.4),e=k*k;
+  if(k<1){C.a=lerp(C.a0,-.2,e);C.b=lerp(C.b0,-.45,e);C.up.rotation.z=C.tilt*e;C.M.color.setRGB(1-.72*k,1-.74*k,1-.76*k);   /* boom crashes down, metal chars */
+    C.bp.rotation.x=-C.a;C.sp.rotation.x=-(C.b-C.a);C.up.updateMatrixWorld(true);
+    setRam(C.rams[0],C.up.localToWorld(_ca.set(.03,1.25,2.05)),C.bp.localToWorld(_cb.set(-.32,-.45,3.6)),.26,.15);setRam(C.rams[1],C.up.localToWorld(_ca.set(.67,1.25,2.05)),C.bp.localToWorld(_cb.set(.32,-.45,3.6)),.26,.15);
+    setRam(C.rams[2],C.bp.localToWorld(_ca.set(0,.6,4.2)),C.sp.localToWorld(_cb.set(0,.55,-1.2)),.24,.14);
+    const tip=C.sp.localToWorld(_cw.set(0,-.7,CR_LS-.15));C.mag.position.y=lerp(C.mag.position.y,2.2,e);C.mag.rotation.x=lerp(C.mag.rotation.x,.25,e);
+    setCyl(C.link,tip,C.mag.position,.09);for(let i=0;i<4;i++){const a=i/4*Math.PI*2+Math.PI/4;C.mag.updateMatrixWorld(true);setCyl(C.chains[i],C.mag.position,C.mag.localToWorld(_ca.set(Math.cos(a),-1.15,Math.sin(a))),.06);}
+    if(k>=1){dustBurst(C.mag.position.x,0,C.mag.position.z,1.2);sfx('hit',C.mag.position,2);for(const c of C.chains)c.visible=false;}}   /* magnet slams into the dirt, chains snap */
+  const burn=C.dead<25?1:Math.max(.15,1-(C.dead-25)/20),x=187,z=C.cz;   /* burns hard for 25 s, then smoulders */
+  if(Math.random()<dt*14*burn)spawnFlame(x+rand(-1.6,1.6),rand(0,2.2),z+rand(-2.2,1.6),rand(.9,1.9)*burn+.3);
+  if(Math.random()<dt*5*burn){C.sp.localToWorld(_c.set(0,0,rand(-1,CR_LS)));spawnFlame(_c.x,Math.max(0,_c.y-.5),_c.z,rand(.6,1.2));}   /* the fallen boom burns too */
+  if(Math.random()<dt*9)dustP(x+rand(-1.5,1.5),rand(2.5,4),z+rand(-1.5,1.5),{color:[0x0c0c0d,0x151516,0x1e1e20][Math.floor(Math.random()*3)],life:rand(2.2,3.4),a:rand(1,1.6),b:rand(5,8),drag:.5,rot:rand(-.6,.6),alpha:.7*Math.max(.4,burn),vx:rand(-.4,.4),vy:rand(2.2,3.8),vz:rand(-.4,.4)});   /* black smoke column */
+  if(Math.random()<dt*4*burn)fireSpark(x+rand(-2,2),z+rand(-2,2));}
 function setCyl(m,a,b,d){_th.subVectors(b,a);const L=_th.length()||.001;m.position.copy(a).addScaledVector(_th,.5);m.quaternion.setFromUnitVectors(_cu,_th.divideScalar(L));m.scale.set(d,L,d);}
 function setRam(R,a,b,dB,dR){_th2.subVectors(b,a);const L=_th2.length(),u=_th2.clone().divideScalar(L||1),bl=Math.min(L*.62,2.6);_cw.copy(a).addScaledVector(u,bl);setCyl(R.barrel,a,_cw,dB);_cw.addScaledVector(u,-.15);setCyl(R.rod,_cw,b,dR);}
-function updateCrane(dt){const C=CRANE,P=player;if(!C)return;if(C.cd>0)C.cd-=dt;const caught=P.magT>0;C.t+=dt;
+function updateCrane(dt){const C=CRANE,P=player;if(!C)return;if(C.dead!==undefined){craneWreck(C,dt);return;}if(C.cd>0)C.cd-=dt;const caught=P.magT>0;C.t+=dt;
+  C.ent.pos.set(187,0,C.cz);C.tag.sp.position.set(187,15,C.cz);const td=Math.hypot(P.pos.x-187,P.pos.z-C.cz);C.tag.sp.visible=td<90;if(td<90)drawHealthTag(C.tag,Math.max(0,C.ent.hp/C.ent.maxHp),'MAGNET CRANE');   /* damage bar */
   const pdx=P.pos.x-187,pdz=P.pos.z-C.cz,pd=Math.hypot(pdx,pdz),hunt=!caught&&P.alive&&pd<40;C.pd=pd;C.hunt=hunt;
   if(hunt){const ta=Math.atan2(pdx,pdz);let df=ta-C.rot;df=Math.atan2(Math.sin(df),Math.cos(df));C.rot+=clamp(df,-.9*dt,.9*dt);   /* swings the boom at the mech (user 2026-12-13) */
     const tz=clamp(P.pos.z,152,184),gz=tz-C.cz;if(Math.abs(gz)>.3){C.cz+=Math.sign(gz)*Math.min(Math.abs(gz),3.2*dt);if(Math.random()<dt*8)puff(_c.set(187.9,4.6,C.cz-1.3),0x2a2826,.35,1.3,.9,0,2.4,0);}}   /* drives toward it */
@@ -2175,20 +2198,22 @@ function flamerGear(){if(_FGEAR)return _FGEAR;const it=[],hand=s=>{const S=_pm(s
   it.push({geo:UBOX,col:BK,m:_ps(wx,wy-.08,hr.z,.05,.16,.06)},{geo:UBOX,col:BK,m:_ps((hl.x+wx)/2,wy-.02,hl.z,Math.abs(wx-hl.x),.04,.04)},{geo:UCYL,col:BR,m:_pm(wx,wy+.07,wz1-.08,Math.PI/2).multiply(_ps(0,0,0,.03,.1,.03))});   /* grips, pilot light */
   const hp=[new THREE.Vector3(.06,.9,-.36),new THREE.Vector3(.2,.72,-.15),new THREE.Vector3(wx+.04,wy-.14,wz0-.1),new THREE.Vector3(wx,wy,wz0)];for(let i=0;i<3;i++)seg(hp[i],hp[i+1],.026,BK);   /* hose */
   _FNOZ=new THREE.Vector3(wx,wy+.02,wz1+.28);return (_FGEAR=mergeColored(it));}
-function spawnJunkMen(){[[184.2,143.5],[191.2,146.2],[181.5,158.6],[177.5,163.5]].forEach(([x,z],k)=>{const u=makeThug('flamer',x,z,0,k+1);u.hp=u.maxHp=30;u.face0=u.heading=Math.PI;u.cd=rand(.5,2);u.sprayT=0;u.tick=0;
+function spawnJunkMen(){if(CRANE&&!ents.includes(CRANE.ent))ents.push(CRANE.ent);[[184.2,143.5],[191.2,146.2],[181.5,158.6],[177.5,163.5],[182,175.5],[176.5,177],[182.5,189.5],[191.6,160.5]].forEach(([x,z],k)=>{const u=makeThug('flamer',x,z,0,k+1);u.hp=u.maxHp=30;u.face0=u.heading=Math.PI;u.cd=rand(.5,2);u.sprayT=0;u.tick=0;
   u.mesh.children[0].geometry=u.G.bodyPush;const gm=new THREE.Mesh(flamerGear(),THUG_MAT);gm.castShadow=true;u.mesh.add(gm);});}   /* arms forward holding the wand */
 const JETS=[];let jetI=0;const _jn=new THREE.Vector3(),_jd=new THREE.Vector3();
-function jetPool(){if(JETS.length)return;for(let i=0;i<150;i++){const s=new THREE.Sprite(FLAME_SPR);s.visible=false;s.userData.noAir=true;scene.add(s);JETS.push({s,p:new THREE.Vector3(),v:new THREE.Vector3(),life:0,max:1});}}
+function jetPool(){if(JETS.length)return;for(let i=0;i<300;i++){const s=new THREE.Sprite(FLAME_SPR);s.visible=false;s.userData.noAir=true;scene.add(s);JETS.push({s,p:new THREE.Vector3(),v:new THREE.Vector3(),life:0,max:1});}}
 function flamerUpdate(u,P,dt,dx,dz,d){const J=JUNK,aggro=P.alive&&u.los&&d<32;let moving=false;
   if(aggro&&d>FJ_REACH*.8&&u.sprayT<=0){moveGround(u,P.pos,FJ_REACH*.75,2.8,dt);moving=u.vel.lengthSq()>.2;}else u.vel.set(0,0,0);
   u.pos.x=clamp(u.pos.x,J.x0+1.3,J.x1-1.3);u.pos.z=clamp(u.pos.z,J.z0+1.2,J.z1-1.2);if(u.pos.x<181.2&&u.pos.z<153.6){if(181.2-u.pos.x<153.6-u.pos.z)u.pos.x=181.2;else u.pos.z=153.6;}   /* stay in the yard, out of the building */
   const sw=moving?Math.sin(performance.now()/95+u.ph)*.55:0;u.legs[0].rotation.x=sw;u.legs[1].rotation.x=-sw;u.legs[0].children[0].rotation.x=u.legs[1].children[0].rotation.x=moving?.25:0;
   const face=aggro?Math.atan2(dx,dz):u.face0;let df=face-u.heading;df=Math.atan2(Math.sin(df),Math.cos(df));u.heading+=clamp(df,-4*dt,4*dt);
   u.mesh.position.copy(u.pos);u.mesh.rotation.y=u.heading;
+  {const up=u.sprayT>0&&P.alive?clamp(Math.atan2(P.pos.y+P.hy-1.4,Math.max(d,2))*.45,0,.35):0;u.mesh.rotation.x=lerp(u.mesh.rotation.x,-up,Math.min(1,dt*6));}   /* leans back to point the wand up */
   if(u.sprayT>0){u.sprayT-=dt;jetPool();u.mesh.updateMatrixWorld(true);u.mesh.localToWorld(_jn.copy(_FNOZ));
-    const hx=Math.sin(u.heading),hz=Math.cos(u.heading),ty=P.pos.y+1.6;_jd.set(hx,clamp((ty-_jn.y)/Math.max(d,2),-.25,.35),hz).normalize();
+    const hx=Math.sin(u.heading),hz=Math.cos(u.heading),ty=P.pos.y+P.hy;_jd.set(hx,clamp((ty-_jn.y)/Math.max(d,2),-.25,1.2),hz).normalize();   /* aims up at a lifted mech too, up to ~50 deg (user 2026-12-13) */
+    const ex=1/Math.max(.6,Math.hypot(_jd.x,_jd.z));   /* angled stream reaches farther so it still gets there */
     for(let n=Math.ceil(dt*75);n>0;n--){const j=JETS[jetI=(jetI+1)%JETS.length];j.p.copy(_jn).addScaledVector(_jd,rand(0,.4));const sp=rand(21,25);
-      j.v.copy(_jd).multiplyScalar(sp).add(_c.set(rand(-1,1),rand(-.4,1),rand(-1,1)));j.life=j.max=FJ_REACH/sp*rand(.85,1.05);j.s.visible=true;j.u=u;}
+      j.v.copy(_jd).multiplyScalar(sp).add(_c.set(rand(-1,1),rand(-.4,1),rand(-1,1)));j.life=j.max=FJ_REACH*ex/sp*rand(.85,1.05);j.s.visible=true;j.u=u;}
     {const ang=Math.abs(Math.atan2(Math.sin(Math.atan2(dx,dz)-u.heading),Math.cos(Math.atan2(dx,dz)-u.heading)));
       if(P.alive&&u.los&&d<FJ_REACH+P.r&&ang<Math.atan2(P.r+1.2,Math.max(d,1))+.15)u.sprayT=Math.max(u.sprayT,.4);}   /* keeps the trigger down while the stream is on the mech (user 2026-12-13) */
     if(u.sprayT<=0)u.cd=rand(1.2,2);return;}
@@ -5714,6 +5739,7 @@ function kill(e,team,byPlayer){
   if(e.isPlayer){e.rig.root.visible=false;player.lives=Math.max(0,player.lives-1);
     if(player.lives<=0){player.respawn=Infinity;feed('Mech destroyed. No lives left!','r');setTimeout(()=>endGame(false,'OUT OF LIVES'),3500);}
     else{player.respawn=5;feed(`Mech destroyed. ${player.lives} ${player.lives>1?'lives':'life'} left. Redeploying…`,'r');}}
+  else if(e.kind==='crane')craneDown();
   else if(e.kind==='mech'){e.rig.root.visible=false;e.lives=Math.max(0,(e.lives??5)-1);   // RX-13 has 5 lives, same as SS-07 (3 -> 5, user 2026-11-22)
     if(e.lives<=0){e.respawn=Infinity;feed('Enemy mech destroyed. It has no lives left!','b');setTimeout(()=>endGame(true,'ENEMY MECH OUT OF LIVES'),3500);}
     else{e.respawn=5;feed(`Enemy mech destroyed. ${e.lives} ${e.lives>1?'lives':'life'} left`,'b');}}
