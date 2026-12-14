@@ -174,7 +174,7 @@ body.playing #buildTag{display:none}
   <div class="tb" id="tMute" data-key="KeyM" data-tap="1">🔊</div>
   <div class="tb" id="tPause" data-key="KeyP" data-tap="1">II</div>
 </div>
-<div id="buildTag">BUILD 1213-2039</div>
+<div id="buildTag">BUILD 1213-2156</div>
 <div id="rotate"><img src="icons/icon-180.png" alt=""><div>TURN YOUR PHONE SIDEWAYS</div></div>
 
 <div id="hud">
@@ -367,7 +367,8 @@ const WALL_Z=-128,TOWN_Z0=-126,DSW=3;   /* compound wall line, south face of the
 const BOSS_Z=-163,DC_Z=-192,DC_FRONT=-184;
 const DONUT_OLD={x0:13,x1:34,z0:-118,z1:-96};   /* donut shop moved to Andrea Mariano Ave / Billie St (user 2026-11-29); the layout pass still reserves the old lot so every house keeps its random look, then swaps (end of duskLayout) */
 const AUTO={x0:-41.5,x1:-13,z0:6,z1:26.5};   /* FULL SERVICE AUTO CARE: replaces the 2 corner houses at Andrea Mariano Ave / Maple Ave, SW corner (user 2026-11-29) */
-const BANK={x0:-54.5,x1:-13,z0:138,z1:165};   /* GOLDEN ISLAND BANK + lot: replaces the 3 corner houses at Andrea Mariano Ave / East 15th St, NW corner (user 2026-11-29) */
+const BANK={x0:-54.5,x1:-13,z0:138,z1:165};
+const JUNK={x0:170.4,x1:196.8,z0:138.4,z1:165};   /* JUNK YARD: replaces the 2 corner houses at Willow St / East 15th St, SE corner (user 2026-12-13) */   /* GOLDEN ISLAND BANK + lot: replaces the 3 corner houses at Andrea Mariano Ave / East 15th St, NW corner (user 2026-11-29) */
 const LIQUOR={x0:12,x1:30,z0:6,z1:28},SMOKE={x0:-30,x1:-12,z0:30,z1:52};
 let dsd=777;const drand=()=>(dsd=(dsd*16807)%2147483647)/2147483647;const dr=(a,b)=>a+drand()*(b-a);
 const BIGTEX=!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);
@@ -523,6 +524,39 @@ function tTire(x,y,z,flat,ry=0,rim=false){const C=0x2a2a2e;   /* rim only for wh
 function ownSign(text,fg,bg,w,h,x,y,z,ry){const W=512,H=Math.max(64,Math.round(512*h/w));   /* sign with its own texture (the shared sign atlas is full) */
   const t=signTex((g)=>{g.fillStyle=bg;g.fillRect(0,0,W,H);const fs=Math.min(H*.66,W*.9/(text.length*.66));g.font='900 '+Math.round(fs)+'px Arial Black,Arial';g.textAlign='center';g.textBaseline='middle';g.fillStyle=fg;g.fillText(text,W/2,H/2+fs*.05,W*.94);},W,H);
   const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t}));m.position.set(x,y,z);m.rotation.y=ry;m.userData.noAir=true;scene.add(m);}
+/* JUNK YARD (user 2026-12-13, after the user's photo of a dark grey steel-panel shed): grey panel building on the corner with two roll-up
+   doors facing East 15th St, a big JUNK YARD sign on the front and on the Willow St side, wooden fence round the whole lot with the gate
+   opening next to the building. Wrecks are crushed parked-car models (buildCars), flame-thrower mechanics in spawnJunkMen(). */
+function buildJunkYard(){const GR=0x737a82,SEAM=0x5c636b,TRIM=0xa4aab0,X0=170.6,X1=180.6,Z0=138.8,Z1=152.8,BW=X1-X0,BL=Z1-Z0,cx=(X0+X1)/2,cz=(Z0+Z1)/2,H=5.4,RH=1.5;
+  let fs=8181;const fr=()=>(fs=(fs*16807)%2147483647)/2147483647;
+  tBox('matte',GR,BW,H,BL,cx,H/2,cz);addBlock(cx,cz,BW,BL,H+RH*.6);
+  tAdd('matte',UPRISM,GR,cx,H,cz,0,Math.PI/2,0,BL,RH,BW);   /* gable, ridge runs along Willow St */
+  {const a=Math.atan2(RH,BW/2),sl=Math.hypot(RH,BW/2);for(const sd of[-1,1]){tBox("metal",0x50565e,sl+.3,.1,BL+.6,cx+sd*BW/4,H+RH/2+.07,cz,0,0,-sd*a);   /* steel roof + rake trims */
+    for(const z of[Z0-.06,Z1+.06])tBox('metal',TRIM,sl+.3,.16,.14,cx+sd*BW/4,H+RH/2+.02,z,0,0,-sd*a);}
+    tBox('metal',TRIM,.3,.1,BL+.6,cx,H+RH+.06,cz);}
+  for(const x of[X0,X1])for(const z of[Z0,Z1])tBox('metal',TRIM,.18,H,.18,x,H/2,z);for(const x of[X0,X1])tBox('metal',TRIM,.14,.14,BL,x,H-.07,cz);   /* corner + eave trims */
+  for(let x=X0+1.1;x<X1-.5;x+=1.1)for(const z of[Z0-.012,Z1+.012])tBox('matte',SEAM,.05,H,.02,x,H/2,z);for(let z=Z0+1.1;z<Z1-.5;z+=1.1)for(const x of[X0-.012,X1+.012])tBox('matte',SEAM,.02,H,.05,x,H/2,z);   /* panel seams */
+  /* front (East 15th St): two light grey roll-up doors, the left one half open on a dark bay, steel side door */
+  for(const [dx,open] of[[173.1,true],[177.1,false]]){tBox('matte',0x2c3036,3.6,4.2,.06,dx,2.1,Z0-.03);
+    if(open){tBox('matte',0x121316,3.3,2.5,.05,dx,1.25,Z0-.05);tBox('matte',0x6b5a44,1.2,.5,.6,dx-.6,.25,Z0+.4);}   /* dark bay, a pallet inside */
+    const y0=open?2.5:0;tBox('matte',0xd4d7dc,3.3,4-y0,.06,dx,y0+(4-y0)/2,Z0-.07);for(let y=y0+.35;y<4;y+=.35)tBox('matte',0xb4b8be,3.3,.03,.03,dx,y,Z0-.11);
+    if(!open)for(let i=0;i<4;i++)tBox('matte',0x1c232c,.55,.3,.03,dx-1.2+i*.8,2.6,Z0-.11);}
+  tBox('matte',0xc4c8cc,.95,2.15,.06,179.5,1.08,Z0-.05);tBox('metal',0x6a6e74,.06,.18,.08,179.15,1.05,Z0-.1);
+  for(const x of[175.1,179.5]){tBox('glow',0xfff1c8,.4,.16,.22,x,4.45,Z0-.12);DUSK_GLOWS.push([x,4.3,Z0-.6,0xffe2a8,5]);}   /* wall packs */
+  /* JUNK YARD signs: front gable + the long Willow St wall */
+  tBox('matte',0x161616,7.5,1.62,.12,cx,H+.35,Z0-.08);ownSign('JUNK YARD','#ffffff','#b3261e',7.2,1.36,cx,H+.35,Z0-.15,Math.PI);
+  tBox('matte',0x161616,.12,2.5,11.6,X0-.08,3.3,cz);ownSign('JUNK YARD','#ffffff','#b3261e',11.2,2.2,X0-.15,3.3,cz,-Math.PI/2);
+  DUSK_GLOWS.push([X0-1.2,3.3,cz,0xff5a40,11],[cx,H+.35,Z0-1.1,0xff5a40,8]);
+  /* wooden fence round the lot, gate opening between the building and the fence (x 180.6 to 188.8) */
+  const fence=(ax,az,bx,bz)=>{const alongX=az===bz,L=alongX?bx-ax:bz-az,n=Math.round(L/.5);
+    for(let i=0;i<=n;i++){const t=i/n,x=ax+(bx-ax)*t,z=az+(bz-az)*t,h=2.25+fr()*.2,c=fr()<.15?0x7a5a3a:fr()<.2?0x5a3e27:0x6b4b30;tBox('matte',c,alongX?.46:.1,h,alongX?.1:.46,x,h/2,z,0,0,(fr()-.5)*.03);}
+    for(const y of[.55,1.75])tBox('matte',0x4e3622,alongX?L:.12,.13,alongX?.12:L,(ax+bx)/2+(alongX?0:-.1),y,(az+bz)/2+(alongX?.1:0));
+    addBlock((ax+bx)/2,(az+bz)/2,alongX?L:.35,alongX?.35:L,2.4);};
+  fence(188.8,Z0,196.6,Z0);fence(196.6,Z0,196.6,164.8);fence(170.6,164.8,196.6,164.8);fence(170.6,Z1,170.6,164.8);
+  for(const x of[180.75,188.8])tBox('matte',0x3e2c1c,.3,2.7,.3,x,1.35,Z0);   /* gate posts */
+  for(const [x,z,n] of[[195.6,159.4,5],[195.5,158.3,3],[171.7,163.7,4],[172.9,163.8,2]])for(let k=0;k<n;k++)tTire(x,.123+k*.247,z,true,k*.5);   /* tire stacks */
+  for(const [x,z,c] of[[181.6,153.7,0x2a4a7a],[182.4,154.3,0x8a2a1c],[181.7,154.8,0x3a3d42]])tCyl('metal',c,.3,.9,x,.45,z);   /* oil drums */
+  tBox('matte',0x6b5a44,1.2,.14,1,186.5,.07,140.3);tBox('matte',0x6b5a44,1.2,.14,1,186.6,.21,140.4,.2);}   /* pallets by the gate */
 function buildAutoCare(){const BL=0x1f56c8,BLG=0x1747b0,RED=0xc8141e,FZ=14,BZ=19.8,H=5.4,BAYS=[[-35,'TIRES'],[-30,'OIL CHANGE'],[-25,'BRAKES']];
   /* main bay block: brick back, brick piers, header */
   brickBox(16,H,24-BZ,-30,H/2,(BZ+24)/2);addBlock(-30,19,16,10,H);
@@ -765,6 +799,13 @@ function duskLayout(){if(DL)return DL;const _dn=SPOTS.donut;SPOTS.donut=DONUT_OL
     let bs=1799;const br=()=>(bs=(bs*16807)%2147483647)/2147483647,CC=[0x8a1c1c,0x1d3a66,0xd8d8d2,0x1b1b1e,0x6b6f75,0x2e5a3a,0xb8862a,0xd8d8d2,0x1b1b1e];
     for(const [z,ry] of[[142.75,Math.PI],[160,0]])for(let i=0;i<7;i++){if(br()<.45)continue;const r=br();   /* scattered: ~half the stalls, uneven, some backed in */
       DL.cars.push({x:-33.4+i*2.9+(br()-.5)*.7,z:z+(br()-.5)*.6,ry:ry+(br()-.5)*.3+(br()<.25?Math.PI:0),kind:r<.6?0:r<.85?1:2,col:CC[Math.floor(br()*CC.length)]});}}
+  {const J=JUNK,inJ=(x,z)=>x>J.x0&&x<J.x1&&z>J.z0&&z<J.z1;   /* junk yard corner (user 2026-12-13): drop the 2 houses + drives, walks, trees; fences only flagged (their boards still use the town RNG) */
+    DL.houses=DL.houses.filter(h=>!inJ(h.x,h.z));DL.drives=DL.drives.filter(d=>!inJ(d.x,(d.z0+d.z1)/2));DL.walks=DL.walks.filter(d=>!inJ(d.x,(d.z0+d.z1)/2));
+    DL.trees=DL.trees.filter(t=>!inJ(t.x,t.z));DL.dumpsters=DL.dumpsters.filter(b=>!inJ(b.x,b.z));for(const f of DL.fences)if(f.side?inJ(f.x,(f.z0+f.z1)/2):inJ((f.x0+f.x1)/2,f.z))f.junk=true;
+    let js=2718;const jr=()=>(js=(js*16807)%2147483647)/2147483647,JC=[0x7a3b22,0x5a6a72,0x8a8a7a,0x3d4a3a,0x6b2a20,0x9a8a5a,0x2b3a55,0xa0a098,0x4a2a2a],ST=[.74,.85,.97];   /* crushed body heights: sedan, pickup, van */
+    for(const [x,z,ry,ks] of[[194.4,142.6,0,[2,0]],[194.4,148.4,0,[1]],[194.4,154.4,0,[2,0,0]],[192.6,162.4,Math.PI/2,[0,0]],[187.2,162.4,Math.PI/2,[2]],[181.6,162.4,Math.PI/2,[1,0]],[176.2,162.4,Math.PI/2,[0]],[188.3,154.6,-2.3,[0]],[176,156.4,-1.35,[2]],[185.5,148.2,-.5,[1]]]){
+      let y=0;const top=ks.reduce((a,k)=>a+ST[k],0)+.1;   /* smashed wrecks, some stacked 2-3 high */
+      ks.forEach((k,i)=>{const up=i>0;DL.cars.push({x:x+(up?(jr()-.5)*.4:0),z:z+(up?(jr()-.5)*.4:0),y,ry:ry+(jr()-.5)*(up?.4:.1)+(jr()<.3?Math.PI:0),rx:(jr()-.5)*(up?.1:.04),rz:(jr()-.5)*(up?.12:.05),kind:k,col:JC[Math.floor(jr()*JC.length)],junk:true,bh:top});y+=ST[k];});}}
   {let cs=4646;const cr=()=>(cs=(cs*16807)%2147483647)/2147483647,CC=[0x8a1c1c,0x1d3a66,0xd8d8d2,0x1b1b1e,0x6b6f75,0x2e5a3a,0xb8862a,0x5b2a5e];   /* chapel parking lots, both sides (user 2026-11-29) */
     for(const [z,ry] of[[-54.25,Math.PI],[-23.75,0]])for(let i=0;i<9;i++){if(cr()<.5)continue;const r=cr();
       DL.cars.push({x:19.5+i*2.9+(cr()-.5)*.6,z:z+(cr()-.5)*.5,ry:ry+(cr()-.5)*.25+(cr()<.25?Math.PI:0),kind:r<.6?0:r<.85?1:2,col:CC[Math.floor(cr()*CC.length)]});}}
@@ -866,6 +907,9 @@ function duskGroundTex(){const L=duskLayout(),N=BIGTEX?4096:2048,W=Math.max(HALF
   for(const [za,zb,sa,sb] of[[-56.6,-47.4,-56.5,-52],[-30.6,-21.4,-26,-21.5]]){R(15,za,45.5,zb,'#2c2d31');g.fillStyle='#d8d8d0';for(let i=0;i<10;i++)g.fillRect(X(18.05+i*2.9)-.08*S,Z(sa),.16*S,(sb-sa)*S);}   /* chapel lots */
   R(13,(SPOTS.chapel.z0+SPOTS.chapel.z1)/2-1.2,SPOTS.chapel.x0+12,(SPOTS.chapel.z0+SPOTS.chapel.z1)/2+1.2,'#8a857b');   /* chapel front walk, back on top of the asphalt, now reaching the avenue sidewalk at x 13 (user 2026-11-29) */
   {R(AUTO.x0,AUTO.z0,AUTO.x1,AUTO.z1,'#39393c');R(-38,9.6,-22,14,'#8e8a82');R(-22,11.2,-16.5,13.4,'#8e8a82');}   /* auto care: asphalt lot, concrete bay aprons + office walk */
+  {const J=JUNK;R(J.x0,J.z0,J.x1,J.z1,'#4e4943');R(180.6,135,188.8,138.6,'#6c6963');const GV=['#5f5850','#3e3a35','#575047','#45403a'];   /* junk yard: packed dirt + gravel, concrete apron at the gate */
+    for(let i=0;i<2600;i++){g.fillStyle=GV[i%4];const sz=S*(.08+Math.random()*.22);g.fillRect(X(J.x0+Math.random()*(J.x1-J.x0)),Z(J.z0+Math.random()*(J.z1-J.z0)),sz,sz);}
+    for(const [x,z,r] of[[186,152,4.5],[176,160,3.5],[192,145,3]]){const gr=g.createRadialGradient(X(x),Z(z),0,X(x),Z(z),r*S);gr.addColorStop(0,'rgba(20,18,16,.55)');gr.addColorStop(1,'rgba(20,18,16,0)');g.fillStyle=gr;g.fillRect(X(x-r),Z(z-r),2*r*S,2*r*S);}}   /* oil stains */
   {R(-35,138.3,-13,164.7,'#2c2d31');g.fillStyle='#d8d8d0';   /* bank lot: asphalt, stall lines, concrete walk + entry apron, brighter grass beds */
     for(let i=0;i<8;i++){const x=-34.85+i*2.9;g.fillRect(X(x)-.08*S,Z(139.5),.16*S,6.5*S);g.fillRect(X(x)-.08*S,Z(156.5),.16*S,7*S);}
     for(const [x0,x1] of[[-54,-45.6],[-42.4,-35.6]])R(x0,138.4,x1,144.6,'#3f5e30');
@@ -1060,13 +1104,13 @@ function buildCars(){const L=duskLayout(),c=new THREE.Color(),T=120;   /* tiles 
     for(const list of tiles.values()){const set={k,list,m:{}};
       for(const st of['ok','crush'])for(const part of['paint','trim','decal']){const im=new THREE.InstancedMesh(geo[st+part],part==='decal'?DMAT.decal:CAR_MAT[part],list.length);im.castShadow=true;im.receiveShadow=true;im.userData.noAir=true;scene.add(im);set.m[st+part]=im;}
       {const im=new THREE.InstancedMesh(geo.okglass,CAR_MAT.glass,list.length);im.castShadow=false;im.receiveShadow=true;im.userData.noAir=true;scene.add(im);set.m.okglass=im;}
-      list.forEach((v,i)=>{v.set=set;v.i=i;v.mat=new THREE.Matrix4().compose(new THREE.Vector3(v.x,v.y||0,v.z),new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),v.ry),new THREE.Vector3(1,1,1));
+      list.forEach((v,i)=>{v.set=set;v.i=i;v.mat=new THREE.Matrix4().compose(new THREE.Vector3(v.x,v.y||0,v.z),v.junk?new THREE.Quaternion().setFromEuler(new THREE.Euler(v.rx,v.ry,v.rz,'YXZ')):new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),v.ry),new THREE.Vector3(1,1,1));
         set.m.okpaint.setMatrixAt(i,v.mat);set.m.oktrim.setMatrixAt(i,v.mat);set.m.okdecal.setMatrixAt(i,v.mat);set.m.okglass.setMatrixAt(i,v.mat);c.setHex(v.col);set.m.okpaint.setColorAt(i,c);
         const along=Math.abs(Math.sin(v.ry))<.5,D=VDIM[k];addBlock(v.x,v.z,along?D.W+.2:D.L+.2,along?D.L+.2:D.W+.2,k===2?2.1:1.7);v.block=buildings[buildings.length-1];});
-      set.m.okpaint.computeBoundingSphere();set.m.oktrim.computeBoundingSphere();set.m.okglass.computeBoundingSphere();set.m.okdecal.computeBoundingSphere();set.m.crushpaint.count=set.m.crushtrim.count=set.m.crushdecal.count=0;set.m.crushpaint.visible=set.m.crushtrim.visible=set.m.crushdecal.visible=false;   /* no draw calls until a car is wrecked */set.nc=0;CAR_SETS.push(set);}}}
-function smashCar(v){v.smashed=true;const S=v.set,tilt=new THREE.Matrix4().makeRotationY((Math.random()-.5)*.25);
+      set.m.okpaint.computeBoundingSphere();set.m.oktrim.computeBoundingSphere();set.m.okglass.computeBoundingSphere();set.m.okdecal.computeBoundingSphere();set.m.crushpaint.count=set.m.crushtrim.count=set.m.crushdecal.count=0;set.m.crushpaint.visible=set.m.crushtrim.visible=set.m.crushdecal.visible=false;   /* no draw calls until a car is wrecked */set.nc=0;CAR_SETS.push(set);for(const v of list)if(v.junk)smashCar(v,true);}}}   /* junk yard wrecks start crushed */
+function smashCar(v,quiet){v.smashed=true;const S=v.set,tilt=new THREE.Matrix4().makeRotationY((Math.random()-.5)*.25);
   S.m.okpaint.setMatrixAt(v.i,_Z0);S.m.oktrim.setMatrixAt(v.i,_Z0);S.m.okglass.setMatrixAt(v.i,_Z0);S.m.okdecal.setMatrixAt(v.i,_Z0);const m=v.mat.clone().multiply(tilt),j=S.nc++;S.m.crushpaint.setMatrixAt(j,m);S.m.crushtrim.setMatrixAt(j,m);S.m.crushdecal.setMatrixAt(j,m);S.m.crushpaint.setColorAt(j,new THREE.Color(v.col));S.m.crushpaint.instanceColor.needsUpdate=true;S.m.crushpaint.count=S.m.crushtrim.count=S.m.crushdecal.count=S.nc;S.m.crushpaint.visible=S.m.crushtrim.visible=S.m.crushdecal.visible=true;S.m.crushpaint.computeBoundingSphere();S.m.crushtrim.computeBoundingSphere();S.m.crushdecal.computeBoundingSphere();
-  for(const k in S.m)S.m[k].instanceMatrix.needsUpdate=true;v.block.h=.55;   /* the mech can walk over the wreck */
+  for(const k in S.m)S.m[k].instanceMatrix.needsUpdate=true;v.block.h=quiet?v.bh:.55;if(quiet)return;   /* the mech can walk over the wreck; junk stacks keep their height */
   for(let i=0;i<14;i++)puff(_c.set(v.x+rand(-1,1),rand(.6,1.4),v.z+rand(-1,1)),Math.random()<.5?0xeaf6ff:0x9fdcff,rand(.12,.25),.1,rand(.4,.8),rand(-6,6),rand(2,6),rand(-6,6));
   dustBurst(v.x,0,v.z,.6);sfx('hit',_c.set(v.x,1,v.z),2);playBoom(_c,2.5)||sfx('boom',_c,.3);camShake=Math.max(camShake,.25);}
 function updateCars(){const P=player;if(!P.alive||P.pos.y>2.6)return;
@@ -1413,7 +1457,7 @@ function buildManholes(list){if(!list.length)return;const [T,B]=manholeTex();
 function buildDuskTown(){const L=duskLayout(),root=new THREE.Group();scene.add(root);root.userData.noAir=true;
   for(const h of L.houses){tHouse(h);const along=h.face===0||h.face===Math.PI;addBlock(h.x,h.z,(along?h.w:h.d)+.6,(along?h.d:h.w)+1.1,.5+h.h1+h.rh*.9);}
   for(const t of L.trees)tTree(t.x,t.z,t.s,t.kind);
-  for(const f of L.fences){if(f.side){for(let z=f.z0;z<=f.z1;z+=.55)tBox('matte',0x6b4b30,.1,1.7,.42,f.x,.85,z);tBox('matte',0x5a3e27,.12,.12,f.z1-f.z0,f.x,1.2,(f.z0+f.z1)/2);continue;}
+  for(const f of L.fences){if(f.junk){if(!f.side)for(let x=f.x0;x<=f.x1;x+=.55){drand();drand();}continue;}if(f.side){for(let z=f.z0;z<=f.z1;z+=.55)tBox('matte',0x6b4b30,.1,1.7,.42,f.x,.85,z);tBox('matte',0x5a3e27,.12,.12,f.z1-f.z0,f.x,1.2,(f.z0+f.z1)/2);continue;}
     for(let x=f.x0;x<=f.x1;x+=.55)tBox('matte',drand()<.1?0x7a5a3a:0x6b4b30,.42,1.75+drand()*.15,.1,x,.88,f.z);tBox('matte',0x5a3e27,f.x1-f.x0,.12,.12,(f.x0+f.x1)/2,.5,f.z+.08);tBox('matte',0x5a3e27,f.x1-f.x0,.12,.12,(f.x0+f.x1)/2,1.4,f.z+.08);}
   for(const b of L.dumpsters){tFrame(b.x,0,b.z,b.ry,()=>{tBox('metal',b.col,3,1.5,1.6,0,.95,0);tBox('metal',0x1e2a22,3.1,.12,1.75,0,1.75,.06,0,-.12);tBox('metal',0x2a2c2e,3,.2,1.5,0,.12,0);for(const s of[-1,1])tCyl('matte',0x111,.14,.12,s*1.2,.14,.65,Math.PI/2);});addBlock(b.x,b.z,b.ry?3.2:3.2,1.8,1.9);}
   for(const h of L.hydrants)tHydrant(h.x,h.z);
@@ -1439,7 +1483,7 @@ function buildDuskTown(){const L=duskLayout(),root=new THREE.Group();scene.add(r
     {const G=SPOTS.grocery,gz0=G.z0+1,gz1=G.z1-1;gm(2468,1,18,6.4,-72,3.4,gz1+.05,0);gm(1357,3,18,6.4,-72,3.4,gz0-.05,Math.PI);gm(8642,2,30,6.4,-82.05,3.4,(gz0+gz1)/2,-Math.PI/2);}
     {const D=SPOTS.donut,dz0=D.z0+2,dz1=D.z1-2;donutArt(3.8,27.5,2.3,dz1+.06,0);donutArt(3.8,27.5,2.3,dz0-.06,Math.PI);donutArt(3.8,33.06,2.3,(dz0+dz1)/2-4.5,Math.PI/2);donutArt(3.8,33.06,2.3,(dz0+dz1)/2+4.5,Math.PI/2);   /* donut paintings replace the graffiti on the donut shop (user 2026-12-01) */}
     {gm(6060,3,10.4,4.3,-43.5,2.3,106.05,0);gm(4242,0,10.4,4.3,-43.5,2.3,83.95,Math.PI);gm(8181,2,21,4.3,-49.05,2.3,95,-Math.PI/2);}}
-  buildSpots();buildBank();buildAutoCare();DL.cars=DL.cars.filter(c=>Math.hypot(c.x,c.z-186)>13);buildCars();   /* keep the ammo pad clear */
+  buildSpots();buildBank();buildAutoCare();buildJunkYard();DL.cars=DL.cars.filter(c=>Math.hypot(c.x,c.z-186)>13);buildCars();   /* keep the ammo pad clear */
   flushBins(root,true,60);
   /* glow points (lamps, porch lights, neon): one draw call */
   {const n=DUSK_GLOWS.length,pos=new Float32Array(n*3),col=new Float32Array(n*3),sz=new Float32Array(n),c=new THREE.Color();
@@ -1883,7 +1927,7 @@ let _ROLL=null;function rollGeo(){if(_ROLL)return _ROLL;const WR=0xeef0f2,DK=0x2
     for(let n=0;n<5;n++)for(const d of[-.16,.16]){const a=n/5*Math.PI*2+d,mx=Math.cos(a)*.125,mz=Math.sin(a)*.125,tw=d*.9;   /* 5 pairs of split spokes, curving slightly */
       it.push({geo:UBOX,col:WR,m:_pm(mx,y,mz,0,-a-tw,0).multiply(_ps(0,0,0,.14,.022,.032))});}}
   return (_ROLL={g:mergeColored(it),mat:new THREE.MeshStandardMaterial({vertexColors:true,roughness:.55,metalness:.35})});}
-function thugGeos(role,vi){if(role==='biker')return bikerGeos(vi);if(role==='bouncer'||role==='lady')return clubGeos(role,vi);if(role==='mechanic')return mechGeos(vi);const k=role+vi;if(_THG[k])return _THG[k];
+function thugGeos(role,vi){if(role==='biker')return bikerGeos(vi);if(role==='bouncer'||role==='lady')return clubGeos(role,vi);if(role==='mechanic'||role==='flamer')return mechGeos(vi);const k=role+vi;if(_THG[k])return _THG[k];
   const MO=role==='molotov',SHIRT=MO?0x18181b:[0x2a2c30,0x6a1c1c,0x22365a,0x3d4a2a,0x5a4a32][vi],PANTS=MO?0x111113:[0x1e2a3c,0x2a2a2a,0x3a3328,0x232326,0x2c3440][vi],SKIN=[0xc89870,0x8a5a3a,0xf0c8a0,0x5a3a26,0xb07a50][vi],HAND=MO?0x0e0e10:SKIN,GUN=0x0d0d0f,DK=0x141416;   /* Molotov throwers: all black hoodie, pants, gloves, ski-mask (user 2026-11-27) */
   const cap=role==='guard'?[{geo:USPH,col:0x22262c,m:_ps(0,1.86,0,.235,.17,.25)},{geo:UBOX,col:0x22262c,m:_ps(0,1.84,.02,.48,.03,.5)}]
     :role==='gun'?[{geo:USPH,col:DK,m:_ps(0,1.84,-.01,.215,.15,.235)},{geo:UBOX,col:DK,m:_ps(0,1.835,.17,.2,.025,.16)}]
@@ -2114,6 +2158,42 @@ function mechUpdate(u,P,dt,dx,dz,d){u.vel.set(0,0,0);u.legs[0].rotation.x=u.legs
     if(u.throwT<=0){rollTire(u,P);u.held.visible=false;for(const f of u.held.fl)f.visible=false;u.cd=rand(6,8);u.mesh.rotation.x=0;}return;}
   u.mesh.rotation.x=0;u.cd-=dt;if(u.cd<4.5)u.held.visible=true;   /* grabs the next tire */
   if(aggro&&u.cd<=0&&Math.abs(df)<.3){u.throwT=.8;u.held.visible=true;fireWhoosh(u.pos);}}
+/* JUNK YARD flame-thrower mechanics (user 2026-12-13, after the user's flame-thrower photos): the auto care coveralls, a silver tank on a
+   black harness on the back, a hose down to a long wand held in both hands. When the mech is within 16 they turn and spray a stream of
+   fire; standing in it burns the mech (damage every 0.2 s). They stay inside the yard fence. */
+const FJ_REACH=16;let _FGEAR=null,_FNOZ=null;
+function flamerGear(){if(_FGEAR)return _FGEAR;const it=[],hand=s=>{const S=_pm(s*.29,1.47,0,-.75,0,s*.08),E=S.clone().multiply(_pm(0,-.31,0,-.55,0,0));return new THREE.Vector3(0,-.35,.02).applyMatrix4(E);};
+  const hr=hand(1),hl=hand(-1),wx=hr.x*.55,wy=hr.y+.03,wz0=hr.z-.28,wz1=hr.z+.8,SV=0xc9ced4,BK=0x141416,BR=0xb8923a;
+  const seg=(a,b,r,col)=>{const d=b.clone().sub(a),L=d.length(),q=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());it.push({geo:UCYL,col,m:new THREE.Matrix4().compose(a.clone().add(b).multiplyScalar(.5),q,new THREE.Vector3(r*2,L,r*2))});};
+  it.push({geo:UCYL,col:SV,m:_ps(0,1.24,-.3,.25,.62,.25)},{geo:USPH,col:SV,m:_ps(0,1.55,-.3,.25,.12,.25)},{geo:USPH,col:SV,m:_ps(0,.93,-.3,.25,.08,.25)},   /* silver tank */
+    {geo:UCYL,col:BR,m:_ps(0,1.64,-.3,.05,.12,.05)},{geo:UCYL,col:BR,m:_pm(.06,1.7,-.3,0,0,Math.PI/2).multiply(_ps(0,0,0,.035,.12,.035))},{geo:UCYL,col:0xe8e8e4,m:_pm(.12,1.72,-.3,0,0,Math.PI/2).multiply(_ps(0,0,0,.1,.03,.1))},   /* valve + gauge */
+    {geo:UCYL,col:BK,m:_ps(0,1.08,-.3,.26,.03,.26)},{geo:UCYL,col:BK,m:_ps(0,1.42,-.3,.26,.03,.26)},{geo:UBOX,col:0x2a2c30,m:_ps(0,1.22,-.16,.26,.5,.05)});   /* tank bands, back frame */
+  for(const sx of[-1,1])it.push({geo:UBOX,col:BK,m:_ps(sx*.1,1.32,.14,.05,.42,.012)},{geo:UBOX,col:BK,m:_ps(sx*.1,1.565,-.04,.05,.03,.34)});   /* harness straps */
+  seg(new THREE.Vector3(wx,wy,wz0),new THREE.Vector3(wx,wy,wz1),.032,0x2a2b2e);seg(new THREE.Vector3(wx,wy,wz1),new THREE.Vector3(wx,wy+.02,wz1+.18),.022,BR);   /* wand + brass nozzle */
+  it.push({geo:UBOX,col:BK,m:_ps(wx,wy-.08,hr.z,.05,.16,.06)},{geo:UBOX,col:BK,m:_ps((hl.x+wx)/2,wy-.02,hl.z,Math.abs(wx-hl.x),.04,.04)},{geo:UCYL,col:BR,m:_pm(wx,wy+.07,wz1-.08,Math.PI/2).multiply(_ps(0,0,0,.03,.1,.03))});   /* grips, pilot light */
+  const hp=[new THREE.Vector3(.06,.9,-.36),new THREE.Vector3(.2,.72,-.15),new THREE.Vector3(wx+.04,wy-.14,wz0-.1),new THREE.Vector3(wx,wy,wz0)];for(let i=0;i<3;i++)seg(hp[i],hp[i+1],.026,BK);   /* hose */
+  _FNOZ=new THREE.Vector3(wx,wy+.02,wz1+.28);return (_FGEAR=mergeColored(it));}
+function spawnJunkMen(){[[184.2,143.5],[190,149.4],[181.5,158.6],[172.4,159.8]].forEach(([x,z],k)=>{const u=makeThug('flamer',x,z,0,k+1);u.hp=u.maxHp=30;u.face0=u.heading=Math.PI;u.cd=rand(.5,2);u.sprayT=0;u.tick=0;
+  u.mesh.children[0].geometry=u.G.bodyPush;const gm=new THREE.Mesh(flamerGear(),THUG_MAT);gm.castShadow=true;u.mesh.add(gm);});}   /* arms forward holding the wand */
+const JETS=[];let jetI=0;const _jn=new THREE.Vector3(),_jd=new THREE.Vector3();
+function jetPool(){if(JETS.length)return;for(let i=0;i<150;i++){const s=new THREE.Sprite(FLAME_SPR);s.visible=false;s.userData.noAir=true;scene.add(s);JETS.push({s,p:new THREE.Vector3(),v:new THREE.Vector3(),life:0,max:1});}}
+function flamerUpdate(u,P,dt,dx,dz,d){const J=JUNK,aggro=P.alive&&u.los&&d<32;let moving=false;
+  if(aggro&&d>FJ_REACH*.8&&u.sprayT<=0){moveGround(u,P.pos,FJ_REACH*.75,2.8,dt);moving=u.vel.lengthSq()>.2;}else u.vel.set(0,0,0);
+  u.pos.x=clamp(u.pos.x,J.x0+1.3,J.x1-1.3);u.pos.z=clamp(u.pos.z,J.z0+1.2,J.z1-1.2);if(u.pos.x<181.2&&u.pos.z<153.6){if(181.2-u.pos.x<153.6-u.pos.z)u.pos.x=181.2;else u.pos.z=153.6;}   /* stay in the yard, out of the building */
+  const sw=moving?Math.sin(performance.now()/95+u.ph)*.55:0;u.legs[0].rotation.x=sw;u.legs[1].rotation.x=-sw;u.legs[0].children[0].rotation.x=u.legs[1].children[0].rotation.x=moving?.25:0;
+  const face=aggro?Math.atan2(dx,dz):u.face0;let df=face-u.heading;df=Math.atan2(Math.sin(df),Math.cos(df));u.heading+=clamp(df,-4*dt,4*dt);
+  u.mesh.position.copy(u.pos);u.mesh.rotation.y=u.heading;
+  if(u.sprayT>0){u.sprayT-=dt;jetPool();u.mesh.updateMatrixWorld(true);u.mesh.localToWorld(_jn.copy(_FNOZ));
+    const hx=Math.sin(u.heading),hz=Math.cos(u.heading),ty=P.pos.y+1.6;_jd.set(hx,clamp((ty-_jn.y)/Math.max(d,2),-.25,.35),hz).normalize();
+    for(let n=Math.ceil(dt*75);n>0;n--){const j=JETS[jetI=(jetI+1)%JETS.length];j.p.copy(_jn).addScaledVector(_jd,rand(0,.4));const sp=rand(21,25);
+      j.v.copy(_jd).multiplyScalar(sp).add(_c.set(rand(-1,1),rand(-.4,1),rand(-1,1)));j.life=j.max=FJ_REACH/sp*rand(.85,1.05);j.s.visible=true;}
+    u.tick-=dt;if(u.tick<=0){u.tick=.2;const ang=Math.abs(Math.atan2(Math.sin(Math.atan2(dx,dz)-u.heading),Math.cos(Math.atan2(dx,dz)-u.heading)));
+      if(P.alive&&u.los&&d<FJ_REACH+P.r&&ang<Math.atan2(P.r+.8,Math.max(d,1))+.1&&P.pos.y-u.pos.y<5){damage(P,(7+DIFF.level*.6)*.2,RED,false,false);P.smokeT=Math.max(P.smokeT||0,2.5);}}   /* burning: ~8-13 a second */
+    if(u.sprayT<=0)u.cd=rand(1.8,2.8);return;}
+  u.cd-=dt;if(aggro&&d<FJ_REACH&&u.cd<=0&&Math.abs(df)<.35){u.sprayT=rand(1.5,2.1);u.tick=0;fireWhoosh(u.pos);}}
+function updateJets(dt){for(const j of JETS){if(j.life<=0)continue;j.life-=dt;j.v.y+=2.2*dt;j.v.multiplyScalar(Math.max(0,1-dt*.6));j.p.addScaledVector(j.v,dt);
+    if(j.life<=0||insideBuilding(j.p)){j.life=0;j.s.visible=false;if(Math.random()<.12)spawnFlame(j.p.x,0,j.p.z,rand(.6,1));if(Math.random()<.08)puff(_c.copy(j.p),0x231d19,.8,2.2,rand(.8,1.3),rand(-.4,.4),rand(1.5,3),rand(-.4,.4));continue;}
+    const k=1-j.life/j.max,sz=.3+k*2.1;j.s.position.copy(j.p);j.s.scale.set(sz*rand(.85,1.15),sz*rand(.75,1.1),1);}}
 function rollTire(u,P){const RG=rollGeo(),R=.47,root=new THREE.Group(),spin=new THREE.Group(),tm=new THREE.Mesh(RG.g,RG.mat);tm.rotation.z=Math.PI/2;tm.scale.set(1.35,1,1.35);tm.castShadow=true;spin.add(tm);root.add(spin);
   const fl=[];for(let i=0;i<6;i++){const f=new THREE.Sprite(FLAME_SPR);f.center.set(.5,.05);const a=i/6*Math.PI*2;f.position.set((i%2-.5)*.25,Math.max(-.1,Math.sin(a)*.42),Math.cos(a)*.42);root.add(f);fl.push(f);}   /* flames wrapped round the tire */
   const fw=new THREE.Vector3(Math.sin(u.heading),0,Math.cos(u.heading)),pos=new THREE.Vector3(u.pos.x+fw.x*1.1,R,u.pos.z+fw.z*1.1);
@@ -2318,15 +2398,16 @@ function updateThugs(dt,t){const P=player;
   if(P.smokeT>0){P.smokeT-=dt;if(!P.alive)P.smokeT=0;const k=Math.min(1,P.smokeT/1.5);   /* Molotov hit: smoke pours off the mech and trails behind it */
     for(let n=0;n<3;n++)if(Math.random()<dt*14*(.4+.6*k)){const c=[0x1c1c1e,0x2a2a2d,0x3a3a3e][Math.floor(Math.random()*3)];
       dustP(P.pos.x+rand(-1.1,1.1),P.pos.y+P.hy+rand(-.6,1.4),P.pos.z+rand(-1.1,1.1),{color:c,life:rand(1.6,2.6),a:rand(.8,1.4),b:rand(3.5,6),drag:.6,rot:rand(-.6,.6),alpha:.2+.45*k,vx:rand(-.4,.4),vy:rand(1.5,3),vz:rand(-.4,.4)});}
-    if(P.smokeT>3.5&&Math.random()<.3)puff(_c.set(P.pos.x+rand(-1,1),P.pos.y+P.hy+rand(-.5,1),P.pos.z+rand(-1,1)),Math.random()<.5?0xff6a1a:0xffb040,rand(.3,.6),rand(1,2),rand(.3,.5),0,rand(1,3),0);}updateCorpses(dt);updateFlames(dt);updateBlast(dt);
-  if(BOSS&&BOSS.alive&&P.alive){DUSK_DYN.thugT=(DUSK_DYN.thugT??3)-dt;if(DUSK_DYN.thugT<=0){DUSK_DYN.thugT=lerp(9,2.2,(DIFF.level-1)/9);if(THUGS.filter(u=>u.alive&&u.role!=='guard'&&u.role!=='biker'&&u.role!=='bouncer'&&u.role!=='lady'&&u.role!=='mechanic').length<thugCap())spawnThug();}}
+    if(P.smokeT>3.5&&Math.random()<.3)puff(_c.set(P.pos.x+rand(-1,1),P.pos.y+P.hy+rand(-.5,1),P.pos.z+rand(-1,1)),Math.random()<.5?0xff6a1a:0xffb040,rand(.3,.6),rand(1,2),rand(.3,.5),0,rand(1,3),0);}updateCorpses(dt);updateFlames(dt);updateJets(dt);updateBlast(dt);
+  if(BOSS&&BOSS.alive&&P.alive){DUSK_DYN.thugT=(DUSK_DYN.thugT??3)-dt;if(DUSK_DYN.thugT<=0){DUSK_DYN.thugT=lerp(9,2.2,(DIFF.level-1)/9);if(THUGS.filter(u=>u.alive&&u.role!=='guard'&&u.role!=='biker'&&u.role!=='bouncer'&&u.role!=='lady'&&u.role!=='mechanic'&&u.role!=='flamer').length<thugCap())spawnThug();}}
   for(let i=THUGS.length-1;i>=0;i--){const u=THUGS[i];if(!u.alive){THUGS.splice(i,1);continue;}
     if(u.frozen>0){u.frozen-=dt;continue;}
     if(P.alive&&P.pos.y<2&&Math.abs(u.pos.y-P.pos.y)<2&&Math.hypot(P.pos.x-u.pos.x,P.pos.z-u.pos.z)<2.2){kill(u,BLUE,true);continue;}   /* stepped on / walked through (user 2026-11-27: 2.2, was 1.9) */
-    const dx=P.pos.x-u.pos.x,dz=P.pos.z-u.pos.z,d=Math.hypot(dx,dz),range=u.role==='molotov'?18.2:u.role==='mechanic'?48:WEAPON_RANGE;   /* gunmen, bikers, guards: 75 (user 2026-11-29); Molotov + mechanics stay short */
+    const dx=P.pos.x-u.pos.x,dz=P.pos.z-u.pos.z,d=Math.hypot(dx,dz),range=u.role==='molotov'?18.2:u.role==='mechanic'?48:u.role==='flamer'?32:WEAPON_RANGE;   /* gunmen, bikers, guards: 75 (user 2026-11-29); Molotov + mechanics stay short */
     u.think-=dt;if(u.think<=0){u.think=.3;u.los=P.alive&&d<range&&losClear(_th.set(u.pos.x,u.pos.y+1.6,u.pos.z),center(P,_th2),P.r);}
     let moving=false;
     if(u.role==='mechanic'){mechUpdate(u,P,dt,dx,dz,d);continue;}
+    if(u.role==='flamer'){flamerUpdate(u,P,dt,dx,dz,d);continue;}
     if(u.role==='bouncer'||u.role==='lady'){moving=clubMove(u,P,dt);u.los=false;}
     else if(u.role==='biker'){if(u.club?clubBikerMove(u,P,dt):bikerMove(u,P,dt))continue;moving=u.vel.lengthSq()>.2;if(!u.aggro)u.los=false;}
     else if(u.role!=='guard'&&P.alive&&!(u.los&&(u.role!=='molotov'||d>7))){const sp=d>45?5.2:3.3;moveGround(u,P.pos,u.role==='molotov'?15.4:30,sp,dt);moving=u.vel.lengthSq()>.2;}
@@ -3233,7 +3314,7 @@ function gateBreach(e){const T=GATE_BLOCK;let i=buildings.indexOf(T);if(i>=0)bui
   for(let k=0;k<8;k++)setTimeout(()=>{explosion(_bt.set(rand(-9,9),rand(1,14),WALL_Z+rand(-1,3)),rand(4,8));},k*130);
   setTimeout(()=>{explosion(_bt.set(0,7,WALL_Z+2),12);camShake=Math.max(camShake,1.2);},1000);
   feed('GATE BREACHED! Get in there and destroy the boss!','b');}
-function duskBegin(){const l=diffLevel;spawnBikers();spawnClub();spawnMechanics();for(const a of BOSS_RIG.arms)a.ent.hitsMax=10+l;   /* stronger arms (user 2026-11-26): 15 hits at level 5 */GATE.hitsMax=12+l;   /* stronger gate (user 2026-11-26): 17 missile / cannon hits at level 5, 22 at level 10 */BOSS.hitsMax=Math.round(60+l*6);   /* boss takes more hits (user 2026-11-27): 66 at level 1, 90 at 5, 120 at 10 (was 44 / 60 / 80) */
+function duskBegin(){const l=diffLevel;spawnBikers();spawnClub();spawnMechanics();spawnJunkMen();for(const a of BOSS_RIG.arms)a.ent.hitsMax=10+l;   /* stronger arms (user 2026-11-26): 15 hits at level 5 */GATE.hitsMax=12+l;   /* stronger gate (user 2026-11-26): 17 missile / cannon hits at level 5, 22 at level 10 */BOSS.hitsMax=Math.round(60+l*6);   /* boss takes more hits (user 2026-11-27): 66 at level 1, 90 at 5, 120 at 10 (was 44 / 60 / 80) */
   const n=[1,2,2,3,3,4,5,6,7,8][l-1];for(let i=0;i<n;i++)spawnVan(i);   /* user 2026-11-29: level 1 = 1 van (was 2) */DUSK_DYN.vanN=n;   /* gang vans rise every level (user 2026-11-27; was 2..5) */
   for(let i=0;i<2;i++)spawnIceTruck();   /* exactly 2 ice-cream trucks in town at a time on every level (user 2026-11-27); each one that dies respawns 25 s later */
   rival.alive=false;rival.lives=0;rival.respawn=Infinity;rival.rig.root.visible=false;
@@ -6771,7 +6852,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll
 document.addEventListener('gesturestart',e=>e.preventDefault());
 window.__pb={get player(){return player},get yaw(){return yaw},get pitch(){return pitch},get keys(){return keys},get started(){return started},get over(){return over},hit:a=>damage(player,a,RED,false,true),get paused(){return paused},get scene(){return scene},get pool(){return HEAD_POOL}};   // read-only test hook
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
-function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1213-2039'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
+function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1213-2156'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});checkUpdate();
 }
 </script>
