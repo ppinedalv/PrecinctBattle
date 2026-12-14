@@ -174,7 +174,7 @@ body.playing #buildTag{display:none}
   <div class="tb" id="tMute" data-key="KeyM" data-tap="1">🔊</div>
   <div class="tb" id="tPause" data-key="KeyP" data-tap="1">II</div>
 </div>
-<div id="buildTag">BUILD 1213-2238</div>
+<div id="buildTag">BUILD 1213-2259</div>
 <div id="rotate"><img src="icons/icon-180.png" alt=""><div>TURN YOUR PHONE SIDEWAYS</div></div>
 
 <div id="hud">
@@ -555,7 +555,21 @@ function buildJunkYard(){const GR=0x737a82,SEAM=0x5c636b,TRIM=0xa4aab0,X0=170.6,
   for(const [x,z,n] of[[195.6,159.4,5],[195.5,158.3,3],[171.6,193.8,4],[172.8,193.9,2]])for(let k=0;k<n;k++)tTire(x,.123+k*.247,z,true,k*.5);   /* tire stacks */
   for(const [x,z,c] of[[181.6,153.7,0x2a4a7a],[182.4,154.3,0x8a2a1c],[181.7,154.8,0x3a3d42]])tCyl('metal',c,.3,.9,x,.45,z);   /* oil drums */
   tBox('matte',0x6b5a44,1.2,.14,1,186.5,.07,140.3);tBox('matte',0x6b5a44,1.2,.14,1,186.6,.21,140.4,.2);   /* pallets by the gate */
-  buildCrane();}
+  buildJunkWrecks();buildCrane();}
+/* junk yard wrecks as ONE merged static block (lag fix 2026-12-13, user: "merge stacked junkyard cars into a single block"): coarse crumpled
+   bodies (2.5 slices per unit instead of 7) + only the small trim parts, 3 draw calls for all of them, one collision box per stack */
+function buildJunkWrecks(){const L=duskLayout(),W=L.junk||[];if(!W.length)return;const tri=g=>(g.index?g.index.count:g.attributes.position.count)/3,P=[],T=[],D=[];
+  SEG_D=2.5;const K=[0,1,2].map(k=>{const it={paint:[],trim:[],glass:[],decal:[]};let s2=1234+k;const rr=()=>(s2=(s2*16807)%2147483647)/2147483647;vehBuild(k,(part,g,col,m)=>it[part].push({geo:g,col,m}),true,rr);
+    return {paint:crumple(mergeColored(it.paint),VDIM[k].L,k),trim:it.trim.filter(t=>tri(t.geo)<=160),decal:it.decal};});SEG_D=7;
+  for(const v of W){const m=new THREE.Matrix4().compose(new THREE.Vector3(v.x,v.y,v.z),new THREE.Quaternion().setFromEuler(new THREE.Euler(v.rx,v.ry+(v.y?0:(v.x*7.3%1-.5)*.25),v.rz,'YXZ')),new THREE.Vector3(1,1,1)),k=K[v.kind];
+    P.push([k.paint,v.col,m]);for(const t of k.trim)T.push({geo:t.geo,col:t.col,m:m.clone().multiply(t.m)});for(const d of k.decal)D.push({geo:d.geo,col:d.col,m:m.clone().multiply(d.m)});
+    if(!v.y){const along=Math.abs(Math.sin(v.ry))<.5,Dm=VDIM[v.kind];addBlock(v.x,v.z,along?Dm.W+.2:Dm.L+.2,along?Dm.L+.2:Dm.W+.2,v.bh);}}   /* one box per stack, as tall as the stack */
+  {let n=0;for(const [g] of P)n+=g.attributes.position.count;const pos=new Float32Array(n*3),nor=new Float32Array(n*3),col=new Float32Array(n*3),uv=new Float32Array(n*2),c=new THREE.Color(),nm=new THREE.Matrix3();let o=0;
+    for(const [g,hex,m] of P){const q=g.clone();q.applyMatrix4(m);const k=q.attributes.position.count;pos.set(q.attributes.position.array,o*3);nor.set(q.attributes.normal.array,o*3);if(q.attributes.uv)uv.set(q.attributes.uv.array,o*2);c.setHex(hex);
+      const sc=q.attributes.color;for(let i=0;i<k;i++){col[(o+i)*3]=sc.getX(i)*c.r;col[(o+i)*3+1]=sc.getY(i)*c.g;col[(o+i)*3+2]=sc.getZ(i)*c.b;}o+=k;q.dispose();}   /* keep the crumple shading, tint per wreck */
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('normal',new THREE.BufferAttribute(nor,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.computeBoundingSphere();
+    const m=new THREE.Mesh(g,CAR_MAT.paint);m.castShadow=true;m.receiveShadow=true;m.userData.noAir=true;scene.add(m);}
+  for(const [items,mat,sh] of[[T,CAR_MAT.trim,true],[D,DMAT.decal,false]]){if(!items.length)continue;const m=new THREE.Mesh(mergeColored(items),mat);m.castShadow=sh;m.receiveShadow=true;m.userData.noAir=true;scene.add(m);}}
 /* MAGNET CRANE (user 2026-12-13, after the user's photos of a yellow tracked scrap handler and a crane electromagnet): tracked base, the cab,
    counterweight and two-piece boom turn round, a steel magnet with a yellow yoke hangs from the stick on a cable and swings as it turns.
    Mech within 5.5 of the magnet: pulled under it, lifted and held 5 s (no walking, jumping or firing) while the flame-thrower men burn it. */
@@ -589,10 +603,10 @@ function buildCrane(){const CX=187,CZ=152,YL=0xe3ae16,DK=0x232426,ST=0xc2c7ce,BH
   for(let i=0;i<4;i++){const a=i/4*Math.PI*2+Math.PI/4;mg.push({geo:UBOX,col:0xe3ae16,m:_ps(Math.cos(a)*1.0,-1.22,Math.sin(a)*1.0,.16,.2,.16)});}   /* chain lugs */
   const M=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.35}),mk=(it,par,x,y,z)=>{const m=new THREE.Mesh(mergeColored(it),M);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;m.userData.noAir=true;par.add(m);return m;};
   const bmesh=mk(base,scene,CX,0,CZ);addBlock(CX,CZ,3.6,4.6,1.9);const blk=buildings[buildings.length-1];const upm=mk(up,scene,CX,1.15,CZ);
-  const bp=new THREE.Object3D();bp.position.set(.35,1.6,1.0);upm.add(bp);mk(bm,bp,0,0,0);const sp=new THREE.Object3D();sp.position.set(0,0,CR_LB);bp.add(sp);mk(sk,sp,0,0,0);const mag=mk(mg,scene,CX,8,CZ+8);
+  const bp=new THREE.Object3D();bp.position.set(.35,1.6,1.0);upm.add(bp);mk(bm,bp,0,0,0);const sp=new THREE.Object3D();sp.position.set(0,0,CR_LB);bp.add(sp);mk(sk,sp,0,0,0);const mag=mk(mg,scene,CX,8,CZ+8);mag.material=M.clone();mag.material.map=magRustTex();mag.material.roughness=.85;mag.material.metalness=.3;   /* rusty magnet (user 2026-12-13, like the ramming truck) */
   {const b=new THREE.Mesh(new THREE.SphereGeometry(.13,10,8),new THREE.MeshBasicMaterial({color:0xffa020}));b.position.set(-.8,3.22,.85);upm.add(b);}   /* amber beacon */
   const cm=(col,rough,met)=>{const m=new THREE.Mesh(UCYL,new THREE.MeshStandardMaterial({color:col,roughness:rough,metalness:met}));m.castShadow=true;m.userData.noAir=true;scene.add(m);return m;};
-  const rams=[[-.32,'B'],[.32,'B'],[0,'S']].map(([x,k])=>({x,k,barrel:cm(0x1c1c1e,.45,.4),rod:cm(0xe4e8ee,.15,.95)}));const chains=[0,1,2,3].map(()=>cm(0x2a2b2d,.6,.6)),link=cm(0x2a2b2d,.6,.6);
+  const rams=[[-.32,'B'],[.32,'B'],[0,'S']].map(([x,k])=>({x,k,barrel:cm(0x1c1c1e,.45,.4),rod:cm(0xe4e8ee,.15,.95)}));const chains=[0,1,2,3].map(()=>cm(0x2a2b2d,.6,.6)),link=cm(0x2a2b2d,.6,.6);for(const c of[...chains,link])c.castShadow=false;
   const ent={kind:'crane',team:RED,pos:new THREE.Vector3(CX,0,CZ),vel:new THREE.Vector3(),hp:500,maxHp:500,r:3.3,hy:2.6,alive:true};   /* shootable (user 2026-12-13); joins ents in spawnJunkMen (ents does not exist yet while the town is built) */
   const tag=makeHealthTag(.13,.037);tag.sp.position.set(CX,15,CZ);scene.add(tag.sp);
   CRANE={ent,tag,M,base:bmesh,blk,cz:CZ,zdir:1,wait:0,up:upm,bp,sp,mag,rams,chains,link,rot:Math.PI*.3,dir:1,flipT:rand(5,9),a:1.15,b:-.15,t:rand(0,10),p:new THREE.Vector3(CX,0,CZ+8),v:new THREE.Vector3(),hold:null,cd:3,H:0,LC:1.0};}
@@ -608,29 +622,23 @@ function magHum(on,pos,dt){if(!actx)return;if(!MAGHUM.g){if(!on)return;const g=a
     for(const [f,ty,a] of[[60,'sawtooth',.5],[120,'sine',.6],[180,'square',.12],[240,'sine',.2]]){const o=actx.createOscillator();o.type=ty;o.frequency.value=f;const og=actx.createGain();og.gain.value=a;o.connect(og).connect(g);o.start();}
     const lfo=actx.createOscillator();lfo.frequency.value=7;const lg=actx.createGain();lg.gain.value=.12;lfo.connect(lg).connect(g.gain);lfo.start();MAGHUM.g=g;}
   const want=on&&!muted?.32*Math.max(.25,_sv(pos)):0;MAGHUM.g.gain.setTargetAtTime(want,actx.currentTime,on?.05:.15);}   /* electric 60 Hz hum with a slight throb */
-/* crane destroyed (user 2026-12-13): chain of blasts, drops the mech, boom crashes down, charred, burns with black smoke */
-function craneDown(){const C=CRANE;if(!C||C.dead!==undefined)return;C.dead=0;C.tag.sp.visible=false;magHum(false,C.mag.position,0);
+/* crane destroyed (user 2026-12-13): blows up and disappears, like the ice-cream truck */
+function craneDown(){const C=CRANE;if(!C||C.dead)return;C.dead=true;C.tag.sp.visible=false;magHum(false,C.mag.position,0);
   if(player.magT>0){player.magT=0;C.hold=null;player.vy=0;}
-  camShake=Math.max(camShake,.7);feed('Magnet crane destroyed!','b');const x=187,z=C.cz;
-  for(let i=0;i<8;i++)setTimeout(()=>{explosion(_t2.set(x+rand(-2.5,2.5),rand(1,7),z+rand(-3,3)),rand(4,7.5));camShake=Math.max(camShake,.4);},i*170);
-  setTimeout(()=>{fireballBurst(x,3,z);for(let i=0;i<18;i++)spawnFlame(x+rand(-3,3),0,z+rand(-3.5,3.5),rand(1.2,2.4));},350);
-  C.a0=C.a;C.b0=C.b;C.tilt=rand(-.12,.12);}
-function craneWreck(C,dt){const k=Math.min(1,(C.dead+=dt)/1.4),e=k*k;
-  if(k<1){C.a=lerp(C.a0,-.2,e);C.b=lerp(C.b0,-.45,e);C.up.rotation.z=C.tilt*e;C.M.color.setRGB(1-.72*k,1-.74*k,1-.76*k);   /* boom crashes down, metal chars */
-    C.bp.rotation.x=-C.a;C.sp.rotation.x=-(C.b-C.a);C.up.updateMatrixWorld(true);
-    setRam(C.rams[0],C.up.localToWorld(_ca.set(.03,1.25,2.05)),C.bp.localToWorld(_cb.set(-.32,-.45,3.6)),.26,.15);setRam(C.rams[1],C.up.localToWorld(_ca.set(.67,1.25,2.05)),C.bp.localToWorld(_cb.set(.32,-.45,3.6)),.26,.15);
-    setRam(C.rams[2],C.bp.localToWorld(_ca.set(0,.6,4.2)),C.sp.localToWorld(_cb.set(0,.55,-1.2)),.24,.14);
-    const tip=C.sp.localToWorld(_cw.set(0,-.7,CR_LS-.15));C.mag.position.y=lerp(C.mag.position.y,2.2,e);C.mag.rotation.x=lerp(C.mag.rotation.x,.25,e);
-    setCyl(C.link,tip,C.mag.position,.09);for(let i=0;i<4;i++){const a=i/4*Math.PI*2+Math.PI/4;C.mag.updateMatrixWorld(true);setCyl(C.chains[i],C.mag.position,C.mag.localToWorld(_ca.set(Math.cos(a),-1.15,Math.sin(a))),.06);}
-    if(k>=1){dustBurst(C.mag.position.x,0,C.mag.position.z,1.2);sfx('hit',C.mag.position,2);for(const c of C.chains)c.visible=false;}}   /* magnet slams into the dirt, chains snap */
-  const burn=C.dead<25?1:Math.max(.15,1-(C.dead-25)/20),x=187,z=C.cz;   /* burns hard for 25 s, then smoulders */
-  if(Math.random()<dt*14*burn)spawnFlame(x+rand(-1.6,1.6),rand(0,2.2),z+rand(-2.2,1.6),rand(.9,1.9)*burn+.3);
-  if(Math.random()<dt*5*burn){C.sp.localToWorld(_c.set(0,0,rand(-1,CR_LS)));spawnFlame(_c.x,Math.max(0,_c.y-.5),_c.z,rand(.6,1.2));}   /* the fallen boom burns too */
-  if(Math.random()<dt*9)dustP(x+rand(-1.5,1.5),rand(2.5,4),z+rand(-1.5,1.5),{color:[0x0c0c0d,0x151516,0x1e1e20][Math.floor(Math.random()*3)],life:rand(2.2,3.4),a:rand(1,1.6),b:rand(5,8),drag:.5,rot:rand(-.6,.6),alpha:.7*Math.max(.4,burn),vx:rand(-.4,.4),vy:rand(2.2,3.8),vz:rand(-.4,.4)});   /* black smoke column */
-  if(Math.random()<dt*4*burn)fireSpark(x+rand(-2,2),z+rand(-2,2));}
+  feed('Magnet crane destroyed!','b');explosion(_t2.set(187,4,C.cz),6);
+  for(const o of[C.base,C.up,C.mag,C.link,...C.chains,...C.rams.flatMap(r=>[r.barrel||r[0],r.rod||r[1]])])if(o&&o.isObject3D)scene.remove(o);
+  C.blk.h=0;C.blk.x0=C.blk.x1=C.blk.z0=C.blk.z1=-9999;}   /* collision gone */
+/* rust for the crane magnet: same brown flake-cluster patches + streaks as the ramming truck's texture, on a white base so the steel/yellow vertex colours still show */
+function magRustTex(){const S=256,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');let sd=919;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  g.fillStyle='#fff';g.fillRect(0,0,S,S);for(let i=0;i<90;i++){g.fillStyle=`rgba(${150+r()*60|0},${140+r()*50|0},${120+r()*40|0},.25)`;g.beginPath();g.ellipse(r()*S,r()*S,3+r()*14,2+r()*8,r()*3,0,7);g.fill();}   /* grime */
+  const rust=(x,y,R,a)=>{const rg=g.createRadialGradient(x,y,0,x,y,R);rg.addColorStop(0,`rgba(120,70,35,${.55*a})`);rg.addColorStop(1,'rgba(120,70,35,0)');g.fillStyle=rg;g.beginPath();g.ellipse(x,y,R,R*.7,r()*3,0,7);g.fill();
+    for(let k=0;k<22;k++){const px=x+(r()-.5)*R*1.5,py=y+(r()-.5)*R,rr=R*(.08+r()*.2);g.fillStyle=['#7a4a26','#8c5a2e','#5e3a1e','#a0632f','#4a2c17'][Math.floor(r()*5)];g.globalAlpha=a*(.5+r()*.5);g.beginPath();g.ellipse(px,py,rr,rr*(.6+r()*.5),r()*3,0,7);g.fill();}g.globalAlpha=1;};
+  for(let i=0;i<26;i++)rust(r()*S,r()*S,10+r()*28,.95);
+  for(let i=0;i<14;i++){const x=r()*S,y=r()*S*.6,w=2+r()*4,L=30+r()*90,gr=g.createLinearGradient(0,y,0,y+L);gr.addColorStop(0,'rgba(110,62,30,.55)');gr.addColorStop(1,'rgba(110,62,30,0)');g.fillStyle=gr;g.fillRect(x,y,w,L);}   /* rust streaks running down */
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;}
 function setCyl(m,a,b,d){_th.subVectors(b,a);const L=_th.length()||.001;m.position.copy(a).addScaledVector(_th,.5);m.quaternion.setFromUnitVectors(_cu,_th.divideScalar(L));m.scale.set(d,L,d);}
 function setRam(R,a,b,dB,dR){_th2.subVectors(b,a);const L=_th2.length(),u=_th2.clone().divideScalar(L||1),bl=Math.min(L*.62,2.6);_cw.copy(a).addScaledVector(u,bl);setCyl(R.barrel,a,_cw,dB);_cw.addScaledVector(u,-.15);setCyl(R.rod,_cw,b,dR);}
-function updateCrane(dt){const C=CRANE,P=player;if(!C)return;if(C.dead!==undefined){craneWreck(C,dt);return;}if(C.cd>0)C.cd-=dt;const caught=P.magT>0;C.t+=dt;
+function updateCrane(dt){const C=CRANE,P=player;if(!C)return;if(C.dead)return;if(C.cd>0)C.cd-=dt;const caught=P.magT>0;C.t+=dt;
   C.ent.pos.set(187,0,C.cz);C.tag.sp.position.set(187,15,C.cz);const td=Math.hypot(P.pos.x-187,P.pos.z-C.cz);C.tag.sp.visible=td<90;if(td<90)drawHealthTag(C.tag,Math.max(0,C.ent.hp/C.ent.maxHp),'MAGNET CRANE');   /* damage bar */
   const pdx=P.pos.x-187,pdz=P.pos.z-C.cz,pd=Math.hypot(pdx,pdz),hunt=!caught&&P.alive&&pd<40;C.pd=pd;C.hunt=hunt;
   if(hunt){const ta=Math.atan2(pdx,pdz);let df=ta-C.rot;df=Math.atan2(Math.sin(df),Math.cos(df));C.rot+=clamp(df,-.9*dt,.9*dt);   /* swings the boom at the mech (user 2026-12-13) */
@@ -913,7 +921,7 @@ function duskLayout(){if(DL)return DL;const _dn=SPOTS.donut;SPOTS.donut=DONUT_OL
       [173.6,160.5,0,[0,0]],[173.6,166.5,0,[2,0]],[173.6,172.5,0,[1]],[173.6,178.5,0,[0,0,0]],[173.6,184.5,0,[2]],[173.6,190,0,[0]],[176,156.4,-1.35,[2]],   /* Willow St fence row */
       [176.2,194.3,Math.PI/2,[0]],[181.6,194.3,Math.PI/2,[1,0]],[187.2,194.3,Math.PI/2,[2]],[192.6,194.3,Math.PI/2,[0,0]],[179,170,.4,[0]],[179.5,182,2.6,[1,0]]]   /* back row + a few loose ones; x 184-190 stays clear for the crane */){
       let y=0;const top=ks.reduce((a,k)=>a+ST[k],0)+.1;   /* smashed wrecks, some stacked 2-3 high */
-      ks.forEach((k,i)=>{const up=i>0;DL.cars.push({x:x+(up?(jr()-.5)*.4:0),z:z+(up?(jr()-.5)*.4:0),y,ry:ry+(jr()-.5)*(up?.4:.1)+(jr()<.3?Math.PI:0),rx:(jr()-.5)*(up?.1:.04),rz:(jr()-.5)*(up?.12:.05),kind:k,col:JC[Math.floor(jr()*JC.length)],junk:true,bh:top});y+=ST[k];});}}
+      ks.forEach((k,i)=>{const up=i>0;(DL.junk=DL.junk||[]).push({x:x+(up?(jr()-.5)*.4:0),z:z+(up?(jr()-.5)*.4:0),y,ry:ry+(jr()-.5)*(up?.4:.1)+(jr()<.3?Math.PI:0),rx:(jr()-.5)*(up?.1:.04),rz:(jr()-.5)*(up?.12:.05),kind:k,col:JC[Math.floor(jr()*JC.length)],junk:true,bh:top});y+=ST[k];});}}
   {let cs=4646;const cr=()=>(cs=(cs*16807)%2147483647)/2147483647,CC=[0x8a1c1c,0x1d3a66,0xd8d8d2,0x1b1b1e,0x6b6f75,0x2e5a3a,0xb8862a,0x5b2a5e];   /* chapel parking lots, both sides (user 2026-11-29) */
     for(const [z,ry] of[[-54.25,Math.PI],[-23.75,0]])for(let i=0;i<9;i++){if(cr()<.5)continue;const r=cr();
       DL.cars.push({x:19.5+i*2.9+(cr()-.5)*.6,z:z+(cr()-.5)*.5,ry:ry+(cr()-.5)*.25+(cr()<.25?Math.PI:0),kind:r<.6?0:r<.85?1:2,col:CC[Math.floor(cr()*CC.length)]});}}
@@ -1092,8 +1100,8 @@ function withBins(fn){const old=TB;TB={matte:[],metal:[],glow:[],stop:[],lab:[],
 /* ---- modern vehicles (user 2026-11-26): rounded bodies, sloped glass, rims, light bars, mirrors, door seams. kind 0 sedan, 1 pickup, 2 SUV/van. Local +z = front.
    vehBuild() emits parts to a callback, so the same model feeds the merged gang vans and the instanced parked cars (intact + crushed). */
 const VDIM=[{L:4.6,W:1.86},{L:5.3,W:1.96},{L:4.9,W:1.98}];
-const _segBox=new Map();function segBox(geo){let g=_segBox.get(geo);if(g)return g;geo.computeBoundingBox();const b=geo.boundingBox,sx=b.max.x-b.min.x,sy=b.max.y-b.min.y,sz=b.max.z-b.min.z;   /* finely divided box so crumpling shows */
-  g=new THREE.BoxGeometry(sx,sy,sz,Math.max(2,Math.round(sx*7)),Math.max(2,Math.round(sy*7)),Math.max(2,Math.round(sz*7)));g.translate((b.max.x+b.min.x)/2,(b.max.y+b.min.y)/2,(b.max.z+b.min.z)/2);_segBox.set(geo,g);return g;}
+let SEG_D=7;const _segBoxD=new Map();function segBox(geo){let _segBox=_segBoxD.get(SEG_D);if(!_segBox)_segBoxD.set(SEG_D,_segBox=new Map());let g=_segBox.get(geo);if(g)return g;   /* SEG_D: slices per unit (junk yard wrecks use a coarse 2.5, lag fix 2026-12-13) */geo.computeBoundingBox();const b=geo.boundingBox,sx=b.max.x-b.min.x,sy=b.max.y-b.min.y,sz=b.max.z-b.min.z;   /* finely divided box so crumpling shows */
+  g=new THREE.BoxGeometry(sx,sy,sz,Math.max(2,Math.round(sx*SEG_D)),Math.max(2,Math.round(sy*SEG_D)),Math.max(2,Math.round(sz*SEG_D)));g.translate((b.max.x+b.min.x)/2,(b.max.y+b.min.y)/2,(b.max.z+b.min.z)/2);_segBox.set(geo,g);return g;}
 function crumple(g,L,kind){const p=g.attributes.position,hf=L/2-1.4;   /* wrecked car (user 2026-11-26): wrinkled metal, caved-in roof, buckled shortened hood */
   for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),n1=Math.sin(x*6.1+z*2.3+kind)*Math.cos(z*4.9-y*5.3),n2=Math.sin(z*9.7+x*3.1)*Math.sin(y*12+z*2.7),n3=Math.sin(x*17+z*13)*Math.sin(z*19-x*7);
     let X=x+.06*n2+.02*n3,Y=y+.05*n1+.025*n3,Z=z+.05*n1;
@@ -1213,13 +1221,13 @@ function buildCars(){const L=duskLayout(),c=new THREE.Color(),T=120;   /* tiles 
     for(const list of tiles.values()){const set={k,list,m:{}};
       for(const st of['ok','crush'])for(const part of['paint','trim','decal']){const im=new THREE.InstancedMesh(geo[st+part],part==='decal'?DMAT.decal:CAR_MAT[part],list.length);im.castShadow=true;im.receiveShadow=true;im.userData.noAir=true;scene.add(im);set.m[st+part]=im;}
       {const im=new THREE.InstancedMesh(geo.okglass,CAR_MAT.glass,list.length);im.castShadow=false;im.receiveShadow=true;im.userData.noAir=true;scene.add(im);set.m.okglass=im;}
-      list.forEach((v,i)=>{v.set=set;v.i=i;v.mat=new THREE.Matrix4().compose(new THREE.Vector3(v.x,v.y||0,v.z),v.junk?new THREE.Quaternion().setFromEuler(new THREE.Euler(v.rx,v.ry,v.rz,'YXZ')):new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),v.ry),new THREE.Vector3(1,1,1));
+      list.forEach((v,i)=>{v.set=set;v.i=i;v.mat=new THREE.Matrix4().compose(new THREE.Vector3(v.x,v.y||0,v.z),new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),v.ry),new THREE.Vector3(1,1,1));
         set.m.okpaint.setMatrixAt(i,v.mat);set.m.oktrim.setMatrixAt(i,v.mat);set.m.okdecal.setMatrixAt(i,v.mat);set.m.okglass.setMatrixAt(i,v.mat);c.setHex(v.col);set.m.okpaint.setColorAt(i,c);
         const along=Math.abs(Math.sin(v.ry))<.5,D=VDIM[k];addBlock(v.x,v.z,along?D.W+.2:D.L+.2,along?D.L+.2:D.W+.2,k===2?2.1:1.7);v.block=buildings[buildings.length-1];});
-      set.m.okpaint.computeBoundingSphere();set.m.oktrim.computeBoundingSphere();set.m.okglass.computeBoundingSphere();set.m.okdecal.computeBoundingSphere();set.m.crushpaint.count=set.m.crushtrim.count=set.m.crushdecal.count=0;set.m.crushpaint.visible=set.m.crushtrim.visible=set.m.crushdecal.visible=false;   /* no draw calls until a car is wrecked */set.nc=0;CAR_SETS.push(set);for(const v of list)if(v.junk)smashCar(v,true);}}}   /* junk yard wrecks start crushed */
-function smashCar(v,quiet){v.smashed=true;const S=v.set,tilt=new THREE.Matrix4().makeRotationY((Math.random()-.5)*.25);
+      set.m.okpaint.computeBoundingSphere();set.m.oktrim.computeBoundingSphere();set.m.okglass.computeBoundingSphere();set.m.okdecal.computeBoundingSphere();set.m.crushpaint.count=set.m.crushtrim.count=set.m.crushdecal.count=0;set.m.crushpaint.visible=set.m.crushtrim.visible=set.m.crushdecal.visible=false;   /* no draw calls until a car is wrecked */set.nc=0;CAR_SETS.push(set);}}}
+function smashCar(v){v.smashed=true;const S=v.set,tilt=new THREE.Matrix4().makeRotationY((Math.random()-.5)*.25);
   S.m.okpaint.setMatrixAt(v.i,_Z0);S.m.oktrim.setMatrixAt(v.i,_Z0);S.m.okglass.setMatrixAt(v.i,_Z0);S.m.okdecal.setMatrixAt(v.i,_Z0);const m=v.mat.clone().multiply(tilt),j=S.nc++;S.m.crushpaint.setMatrixAt(j,m);S.m.crushtrim.setMatrixAt(j,m);S.m.crushdecal.setMatrixAt(j,m);S.m.crushpaint.setColorAt(j,new THREE.Color(v.col));S.m.crushpaint.instanceColor.needsUpdate=true;S.m.crushpaint.count=S.m.crushtrim.count=S.m.crushdecal.count=S.nc;S.m.crushpaint.visible=S.m.crushtrim.visible=S.m.crushdecal.visible=true;S.m.crushpaint.computeBoundingSphere();S.m.crushtrim.computeBoundingSphere();S.m.crushdecal.computeBoundingSphere();
-  for(const k in S.m)S.m[k].instanceMatrix.needsUpdate=true;v.block.h=quiet?v.bh:.55;if(quiet)return;   /* the mech can walk over the wreck; junk stacks keep their height */
+  for(const k in S.m)S.m[k].instanceMatrix.needsUpdate=true;v.block.h=.55;   /* the mech can walk over the wreck */
   for(let i=0;i<14;i++)puff(_c.set(v.x+rand(-1,1),rand(.6,1.4),v.z+rand(-1,1)),Math.random()<.5?0xeaf6ff:0x9fdcff,rand(.12,.25),.1,rand(.4,.8),rand(-6,6),rand(2,6),rand(-6,6));
   dustBurst(v.x,0,v.z,.6);sfx('hit',_c.set(v.x,1,v.z),2);playBoom(_c,2.5)||sfx('boom',_c,.3);camShake=Math.max(camShake,.25);}
 function updateCars(){const P=player;if(!P.alive||P.pos.y>2.6)return;
@@ -2284,8 +2292,11 @@ function flamerGear(){if(_FGEAR)return _FGEAR;const it=[],hand=s=>{const S=_pm(s
   _FNOZ=new THREE.Vector3(wx,wy+.02,wz1+.28);return (_FGEAR=mergeColored(it));}
 function spawnJunkMen(){if(CRANE&&!ents.includes(CRANE.ent))ents.push(CRANE.ent);[[184.2,143.5],[191.2,146.2],[181.5,158.6],[177.5,163.5],[182,175.5],[176.5,177],[182.5,189.5],[191.6,160.5]].forEach(([x,z],k)=>{const u=makeThug('flamer',x,z,0,k+1);u.hp=u.maxHp=30;u.face0=u.heading=Math.PI;u.cd=rand(.5,2);u.sprayT=0;u.tick=0;
   u.mesh.children[0].geometry=u.G.bodyPush;const gm=new THREE.Mesh(flamerGear(),THUG_MAT);gm.castShadow=true;u.mesh.add(gm);});}   /* arms forward holding the wand */
-const JETS=[];let jetI=0;const _jn=new THREE.Vector3(),_jd=new THREE.Vector3();
-function jetPool(){if(JETS.length)return;for(let i=0;i<300;i++){const s=new THREE.Sprite(FLAME_SPR);s.visible=false;s.userData.noAir=true;scene.add(s);JETS.push({s,p:new THREE.Vector3(),v:new THREE.Vector3(),life:0,max:1});}}
+const JETS=[];let jetI=0,JET_IM=null,JET_BLD=null;const _jn=new THREE.Vector3(),_jd=new THREE.Vector3(),_jm=new THREE.Matrix4(),_js=new THREE.Vector3();
+function jetPool(){if(JETS.length)return;for(let i=0;i<300;i++)JETS.push({p:new THREE.Vector3(),v:new THREE.Vector3(),life:0,max:1});   /* all flame puffs in ONE instanced mesh, camera-facing (lag fix 2026-12-13; was 300 sprites = up to 300 draw calls) */
+  JET_IM=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:FLAME_TEX,color:0xffa040,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}),300);JET_IM.frustumCulled=false;JET_IM.count=0;JET_IM.userData.noAir=true;scene.add(JET_IM);
+  const J=JUNK;JET_BLD=buildings.filter(b=>b.x1>J.x0-25&&b.x0<J.x1+25&&b.z1>J.z0-25&&b.z0<J.z1+25);}   /* flames only test the buildings near the yard */
+function jetHit(p){if(p.y<=0)return true;for(const b of JET_BLD)if(p.y<b.h&&(b.y0===undefined||p.y>b.y0)&&p.x>b.x0&&p.x<b.x1&&p.z>b.z0&&p.z<b.z1)return true;return false;}
 function flamerUpdate(u,P,dt,dx,dz,d){const J=JUNK,aggro=P.alive&&u.los&&d<32;let moving=false;
   if(aggro&&d>FJ_REACH*.8&&u.sprayT<=0){moveGround(u,P.pos,FJ_REACH*.75,2.8,dt);moving=u.vel.lengthSq()>.2;}else u.vel.set(0,0,0);
   u.pos.x=clamp(u.pos.x,J.x0+1.3,J.x1-1.3);u.pos.z=clamp(u.pos.z,J.z0+1.2,J.z1-1.2);if(u.pos.x<181.2&&u.pos.z<153.6){if(181.2-u.pos.x<153.6-u.pos.z)u.pos.x=181.2;else u.pos.z=153.6;}   /* stay in the yard, out of the building */
@@ -2297,15 +2308,16 @@ function flamerUpdate(u,P,dt,dx,dz,d){const J=JUNK,aggro=P.alive&&u.los&&d<32;le
     const hx=Math.sin(u.heading),hz=Math.cos(u.heading),ty=P.pos.y+P.hy;_jd.set(hx,clamp((ty-_jn.y)/Math.max(d,2),-.25,1.2),hz).normalize();   /* aims up at a lifted mech too, up to ~50 deg (user 2026-12-13) */
     const ex=1/Math.max(.6,Math.hypot(_jd.x,_jd.z));   /* angled stream reaches farther so it still gets there */
     for(let n=Math.ceil(dt*75);n>0;n--){const j=JETS[jetI=(jetI+1)%JETS.length];j.p.copy(_jn).addScaledVector(_jd,rand(0,.4));const sp=rand(21,25);
-      j.v.copy(_jd).multiplyScalar(sp).add(_c.set(rand(-1,1),rand(-.4,1),rand(-1,1)));j.life=j.max=FJ_REACH*ex/sp*rand(.85,1.05);j.s.visible=true;j.u=u;}
+      j.v.copy(_jd).multiplyScalar(sp).add(_c.set(rand(-1,1),rand(-.4,1),rand(-1,1)));j.life=j.max=FJ_REACH*ex/sp*rand(.85,1.05);j.u=u;}
     {const ang=Math.abs(Math.atan2(Math.sin(Math.atan2(dx,dz)-u.heading),Math.cos(Math.atan2(dx,dz)-u.heading)));
       if(P.alive&&u.los&&d<FJ_REACH+P.r&&ang<Math.atan2(P.r+1.2,Math.max(d,1))+.15)u.sprayT=Math.max(u.sprayT,.4);}   /* keeps the trigger down while the stream is on the mech (user 2026-12-13) */
     if(u.sprayT<=0)u.cd=rand(1.2,2);return;}
   u.cd-=dt;if(aggro&&d<FJ_REACH&&u.cd<=0&&Math.abs(df)<.35){u.sprayT=rand(1.5,2.1);u.tick=0;fireWhoosh(u.pos);}}
-function updateJets(dt){for(const j of JETS){if(j.life<=0)continue;j.life-=dt;j.v.y+=2.2*dt;j.v.multiplyScalar(Math.max(0,1-dt*.6));j.p.addScaledVector(j.v,dt);
-    if(j.life<=0||insideBuilding(j.p)){j.life=0;j.s.visible=false;if(Math.random()<.12)spawnFlame(j.p.x,0,j.p.z,rand(.6,1));if(Math.random()<.08)puff(_c.copy(j.p),0x231d19,.8,2.2,rand(.8,1.3),rand(-.4,.4),rand(1.5,3),rand(-.4,.4));continue;}
-    const k=1-j.life/j.max,sz=.3+k*2.1;j.s.position.copy(j.p);j.s.scale.set(sz*rand(.85,1.15),sz*rand(.75,1.1),1);
-    const P=player;if(P.alive&&j.u&&j.u.alive&&j.p.y>P.pos.y-.3&&j.p.y<P.pos.y+2*P.hy&&Math.hypot(j.p.x-P.pos.x,j.p.z-P.pos.z)<P.r+.5){j.u.burnHit=true;if(Math.random()<.25){j.life=0;j.s.visible=false;puff(_c.copy(j.p),0xffa040,.4,1.4,.25,rand(-2,2),rand(1,3),rand(-2,2));}}}   /* flame touching the mech */
+let JET_PUFF=0;function updateJets(dt){if(!JET_IM)return;let n=0;JET_PUFF=0;for(const j of JETS){if(j.life<=0)continue;j.life-=dt;j.v.y+=2.2*dt;j.v.multiplyScalar(Math.max(0,1-dt*.6));j.p.addScaledVector(j.v,dt);
+    if(j.life<=0||jetHit(j.p)){j.life=0;if(Math.random()<.12)spawnFlame(j.p.x,0,j.p.z,rand(.6,1));if(Math.random()<.08)puff(_c.copy(j.p),0x231d19,.8,2.2,rand(.8,1.3),rand(-.4,.4),rand(1.5,3),rand(-.4,.4));continue;}
+    const k=1-j.life/j.max,sz=.3+k*2.1;_jm.compose(j.p,camera.quaternion,_js.set(sz*rand(.85,1.15),sz*rand(.75,1.1),1));JET_IM.setMatrixAt(n++,_jm);
+    const P=player;if(P.alive&&j.u&&j.u.alive&&j.p.y>P.pos.y-.3&&j.p.y<P.pos.y+2*P.hy&&Math.hypot(j.p.x-P.pos.x,j.p.z-P.pos.z)<P.r+.5){j.u.burnHit=true;if(Math.random()<.25){j.life=0;if(JET_PUFF++<2)puff(_c.copy(j.p),0xffa040,.4,1.4,.25,rand(-2,2),rand(1,3),rand(-2,2));}}}   /* max 2 splash puffs a frame (lag fix 2026-12-13: 8 men made ~170 puff sprites on the mech) */   /* flame touching the mech */
+  JET_IM.count=n;JET_IM.instanceMatrix.needsUpdate=true;
   for(const u of THUGS){if(u.role!=='flamer')continue;if(u.burnHit){u.burnHit=false;u.jt=(u.jt||0)-dt;if(u.jt<=0){u.jt+=.2;damage(player,(7+DIFF.level*.6)*.2,RED,false,false);player.smokeT=Math.max(player.smokeT||0,2.5);}}else u.jt=0;}}   /* burns as long as any of his flame is on the mech: ~8-13 a second per man */
 function rollTire(u,P){const RG=rollGeo(),R=.47,root=new THREE.Group(),spin=new THREE.Group(),tm=new THREE.Mesh(RG.g,RG.mat);tm.rotation.z=Math.PI/2;tm.scale.set(1.35,1,1.35);tm.castShadow=true;spin.add(tm);root.add(spin);
   const fl=[];for(let i=0;i<6;i++){const f=new THREE.Sprite(FLAME_SPR);f.center.set(.5,.05);const a=i/6*Math.PI*2;f.position.set((i%2-.5)*.25,Math.max(-.1,Math.sin(a)*.42),Math.cos(a)*.42);root.add(f);fl.push(f);}   /* flames wrapped round the tire */
@@ -6967,7 +6979,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll
 document.addEventListener('gesturestart',e=>e.preventDefault());
 window.__pb={get player(){return player},get yaw(){return yaw},get pitch(){return pitch},get keys(){return keys},get started(){return started},get over(){return over},hit:a=>damage(player,a,RED,false,true),get paused(){return paused},get scene(){return scene},get pool(){return HEAD_POOL}};   // read-only test hook
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
-function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1213-2238'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
+function checkUpdate(){if(started&&!over)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(v=>{v=v.trim();if(v&&v!=='1213-2259'){const k='pbReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.reload();}}}).catch(()=>{});}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});checkUpdate();
 }
 </script>
