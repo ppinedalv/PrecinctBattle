@@ -5911,7 +5911,7 @@ addEventListener('mousemove',e=>{if(!locked)return;yaw-=e.movementX*.0022;pitch=
    lock (Esc pressed less than ~1 s before, page not focused, Safari), the game kept running but ignored the mouse. Now the mouse/trackpad still turns
    the view over the game (until the cursor reaches the screen edge), and any key press or click asks for the lock again. Real mouse only (not iPhone taps). */
 let _lkT=0;function relock(){if(locked||!started||over||paused||DEMO||GUEST)return;const t=performance.now();if(t-_lkT<1200)return;_lkT=t;lockPointer();}
-canvas.addEventListener('pointermove',e=>{if(locked||e.pointerType!=='mouse'||!started||over||paused||GUEST)return;yaw-=e.movementX*.0022;pitch=clamp(pitch+e.movementY*.0022,-.7118,.65);});
+addEventListener('pointermove',e=>{if(locked||e.pointerType!=='mouse'||!started||over||paused||GUEST)return;yaw-=e.movementX*.0022;pitch=clamp(pitch+e.movementY*.0022,-.7118,.65);});
 addEventListener('keydown',e=>{if(e.code!=='Escape'&&e.code!=='KeyP')relock();});
 document.addEventListener('pointerlockchange',()=>{if(GUEST)return;locked=document.pointerLockElement===canvas;
   if(!locked&&started&&!over){paused=true;mouseL=mouseR=false;shiftOff();$('pause').style.display='flex';$('musicCtl').style.display='flex';}
